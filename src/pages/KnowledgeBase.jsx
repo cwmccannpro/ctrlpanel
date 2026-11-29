@@ -5,10 +5,10 @@ import KnowledgeGraph from '../components/KnowledgeGraph.jsx';
 import ContextMarkdown from '../components/ContextMarkdown.jsx';
 import NoteConnections from '../components/ContextConnections.jsx';
 import { MOBILE_QUERY, useMediaQuery } from '../lib/useMediaQuery.js';
-import { cleanFolder } from '../lib/knowledgeTree.js';
+import { cleanFolder, CONTEXT_TREE_ORDER } from '../lib/knowledgeTree.js';
 import { contextFolderCatalog, contextFolderSection, contextFolderTarget, contextTreePath, PROJECTS_FOLDER, projectFolderPath } from '../lib/contextFolders.js';
 import KnowledgeTree from '../components/KnowledgeTree.jsx';
-import { deleteNote, loadNotes, resolveNote, saveNote, subscribeKnowledge } from '../lib/knowledge.js';
+import { deleteNote, loadNotes, moveContextFolder, resolveNote, saveNote, subscribeKnowledge } from '../lib/knowledge.js';
 import '../styles/knowledge.css';
 import { useAuth } from '../components/AuthProvider.jsx';
 import KnowledgeSync from '../components/KnowledgeSync.jsx';
@@ -17,7 +17,7 @@ const KnowledgeEditor = lazy(() => import('../components/KnowledgeEditor.jsx'));
 
 export default function KnowledgeBase({ projectId = null }) {
   const { projects } = useWorkspace();
-  const { user, settings, updateUiPreferences } = useAuth();
+  const { user, settings, refreshSettings, updateUiPreferences } = useAuth();
   const [syncOpen, setSyncOpen] = useState(false);
   const [tabKey] = useState(() => {
     try { const key=sessionStorage.getItem('ctrlpanel-draft-tab') || crypto.randomUUID(); sessionStorage.setItem('ctrlpanel-draft-tab',key); return key; }
@@ -183,27 +183,53 @@ export default function KnowledgeBase({ projectId = null }) {
     if (!folder || folder.includes(PROJECTS_FOLDER) || target.folder.length > 500) { setError('Enter a folder path of 1–500 characters.'); return false; }
     try {
       await updateUiPreferences(contextFolderSection(target.project_id), { [target.folder]: true });
-      setActiveFolder(contextTreePath(target)); setError(''); return true;
+      const created = contextTreePath(target);
+      setActiveFolder(created); setError(''); return created;
     } catch (e) { setError(e.message); return false; }
   }
-  async function moveNote(id, path) {
-    const note = scoped.find(n => n.id === id);
-    const target = contextFolderTarget(path, projectId);
-    if (!note || (note.folder === target.folder && note.project_id === target.project_id)) return;
-    if (savingRef.current || saving || (editing && dirty)) {
-      setError('Finish saving your edits before moving a note.'); return;
-    }
-    savingRef.current = true; mutationVersion.current++; setSaving(true);
+  async function moveEntry(entry, parent, orderPatch) {
+    if (savingRef.current || saving || dirty) return false;
+    savingRef.current = true; mutationVersion.current++; setSaving(true); setError('');
+    let moved = false;
     try {
+      if (entry.parent === parent) {
+        await updateUiPreferences(CONTEXT_TREE_ORDER, orderPatch);
+        return true;
+      }
+      if (entry.folder) {
+        const from = contextFolderTarget(entry.folder.path, projectId);
+        const path = [parent, entry.folder.path.split('/').at(-1)].filter(Boolean).join('/');
+        const to = contextFolderTarget(path, projectId);
+        await moveContextFolder(from, to, orderPatch);
+        moved = true;
+        setActiveFolder(path);
+        const [rows] = await Promise.all([loadNotes(), refreshSettings()]);
+        setNotes(rows);
+        const selected = rows.find(n => n.id === latest.current.draft?.id);
+        if (selected && !latest.current.dirty) { setDraft(selected); setOriginal(selected); }
+        return true;
+      }
+      const note = scoped.find(n => n.id === entry.note.id);
+      if (!note) return false;
+      const target = contextFolderTarget(parent, projectId);
       const previousSection = contextFolderSection(note.project_id);
       if (note.folder && !Object.hasOwn(preferences?.[previousSection] || {}, note.folder)) {
         await updateUiPreferences(previousSection, { [note.folder]: true });
       }
       const saved = await saveNote({ ...note, ...target }, note);
-      setNotes(rows => rows.map(n => n.id === id ? saved : n));
-      if (draft?.id === id) { setDraft(saved); setOriginal(saved); }
-      setActiveFolder(contextTreePath(saved)); setError('');
-    } catch (e) { setError(e.message); }
+      moved = true;
+      setNotes(rows => rows.map(n => n.id === saved.id ? saved : n));
+      if (latest.current.draft?.id === saved.id) {
+        setDraft(current => ({ ...current, folder: saved.folder, project_id: saved.project_id, updated_at: saved.updated_at, aliases: saved.aliases }));
+        setOriginal(saved);
+      }
+      setActiveFolder(contextTreePath(saved));
+      await updateUiPreferences(CONTEXT_TREE_ORDER, orderPatch);
+      return true;
+    } catch (e) {
+      setError(moved ? `${entry.folder ? 'Folder moved, but its notes could not refresh' : 'Note moved, but its position could not be saved'} (${e.message}).` : e.message);
+      return moved;
+    }
     finally { mutationVersion.current++; savingRef.current = false; setSaving(false); }
   }
   return <div className="kb-page ctx-page">
@@ -215,7 +241,8 @@ export default function KnowledgeBase({ projectId = null }) {
     {error && <div className="kb-error" role="alert">{error}<button className="btn btn--sm" onClick={() => setError('')}>Dismiss</button></div>}
     <div className={'ctx-workspace' + (treeOpen ? ' with-tree' : '')}>
       {treeOpen && <><KnowledgeTree notes={treeNotes} selectedId={draft?.id} query={query} onQueryChange={setQuery} onSelect={id => { const note = scoped.find(n => n.id === id); if (note) open(note); }} onCreate={targetFolder => create('', '', targetFolder)}
-        folders={catalog.paths} folderNames={catalog.names} moveDisabled={saving || dirty} activeFolder={activeFolder} onNewFolder={newFolder} onMove={moveNote} onFolderChange={setActiveFolder} storageKey={user?.id + ':' + scope} loading={loading} />
+        folders={catalog.paths} folderNames={catalog.names} order={preferences?.[CONTEXT_TREE_ORDER]} rootPath={projectId ? projectFolderPath(projectId) : ''}
+        moveDisabled={saving || dirty} activeFolder={activeFolder} onNewFolder={newFolder} onMove={moveEntry} onFolderChange={setActiveFolder} storageKey={user?.id + ':' + scope} loading={loading} />
         <button className="ctx-tree-scrim" aria-label="Close library" onClick={() => setTreeOpen(false)} /></>}
       <div className="ctx-stage">
         <div className="ctx-scene" hidden={editing}><KnowledgeGraph notes={scoped} allNotes={notes} selected={draft?.id} onSelect={open} onCreate={() => create()} loading={loading} error={error} /></div>

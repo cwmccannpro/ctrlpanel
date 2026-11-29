@@ -45,6 +45,14 @@ export async function deleteNote(id) {
   const { error } = await supabase.from('knowledge_notes').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }
+export async function moveContextFolder(from, to, order) {
+  if (!supabase) throw new Error('Connect Supabase to move folders.');
+  const { error } = await supabase.rpc('move_context_folder', {
+    p_from_project: from.project_id, p_from: from.folder,
+    p_to_project: to.project_id, p_to: to.folder, p_order: order,
+  });
+  if (error) throw new Error(error.message);
+}
 export async function saveSessionContext(input) {
   if (!supabase) throw new Error('Supabase is not configured.');
   if (!input.external_key || typeof input.title !== 'string' || typeof input.folder !== 'string' || typeof input.content !== 'string') throw new Error('external_key, title, folder and content are required.');
