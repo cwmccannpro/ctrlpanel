@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState, useRef, lazy, Suspense } from 'react';
 import { useBlocker, useSearchParams } from 'react-router-dom';
 import { useWorkspace } from '../components/WorkspaceProvider.jsx';
 import KnowledgeGraph from '../components/KnowledgeGraph.jsx';
-import ContextMarkdown from '../components/ContextMarkdown.jsx';
-import NoteConnections from '../components/ContextConnections.jsx';
 import { MOBILE_QUERY, useMediaQuery } from '../lib/useMediaQuery.js';
 import { cleanFolder, CONTEXT_TREE_ORDER } from '../lib/knowledgeTree.js';
 import { contextFolderCatalog, contextFolderSection, contextFolderTarget, contextTreePath, PROJECTS_FOLDER, projectFolderPath } from '../lib/contextFolders.js';
@@ -14,6 +12,7 @@ import { useAuth } from '../components/AuthProvider.jsx';
 import KnowledgeSync from '../components/KnowledgeSync.jsx';
 
 const KnowledgeEditor = lazy(() => import('../components/KnowledgeEditor.jsx'));
+const ContextNotePreview = lazy(() => import('../components/ContextNotePreview.jsx'));
 
 export default function KnowledgeBase({ projectId = null }) {
   const { projects } = useWorkspace();
@@ -248,13 +247,10 @@ export default function KnowledgeBase({ projectId = null }) {
         <div className="ctx-scene" hidden={editing}><KnowledgeGraph notes={scoped} allNotes={notes} selected={draft?.id} onSelect={open} onCreate={() => create()} loading={loading} error={error} /></div>
         {editing && draft && <Suspense fallback={<p className="body-text">Opening editor…</p>}><KnowledgeEditor key={editorKey} note={draft} notes={notes} projects={projects.rows} dirty={dirty} saving={saving}
           onChange={patch => { setError(''); setDraft(n => ({ ...n, ...patch })); }} onSave={save} onDelete={remove} onOpen={follow} onBack={leaveEditor} /></Suspense>}
-        {!editing && draft && <aside className="ctx-preview" aria-label="Note preview">
-          <div className="ctx-preview-bar"><span><i className="ti ti-file-text" /> Note preview</span><button className="btn btn--icon btn--ghost" aria-label="Close preview" onClick={() => { setDraft(null); setOriginal(null); updateUrl(null); }}><i className="ti ti-x" /></button></div>
-          <div className="ctx-preview-scroll"><small>{draft.folder || 'Library'}</small><h2>{draft.title}</h2>
-            <article className="ctx-prose"><ContextMarkdown content={draft.content} onOpen={follow} /></article>
-            <NoteConnections note={draft} notes={notes} onOpen={follow} /></div>
-          <button className="btn btn--accent ctx-edit" onClick={() => setEditing(true)}><i className="ti ti-pencil" /> Edit note</button>
-        </aside>}
+        {!editing && draft && <Suspense fallback={<p className="body-text">Opening preview…</p>}>
+          <ContextNotePreview note={draft} notes={notes} mobile={mobile} onOpen={follow} onEdit={() => setEditing(true)}
+            onClose={() => { setDraft(null); setOriginal(null); updateUrl(null); }} />
+        </Suspense>}
       </div>
     </div>
   </div>;

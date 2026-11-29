@@ -50,7 +50,7 @@ function liveFormat(open) {
   });
 }
 
-export default function ContextWriter({ content, notes, raw, onChange, onOpen, editorRef }) {
+export default function ContextWriter({ content, notes, raw, hidden, onChange, onOpen, editorRef }) {
   const host = useRef(null), latest = useRef(null), mode = useRef(new Compartment());
   const [ready, setReady] = useState(false);
   latest.current = { content, notes, raw, onChange, onOpen };
@@ -98,5 +98,5 @@ export default function ContextWriter({ content, notes, raw, onChange, onOpen, e
     const view = editorRef.current?.view;
     if (view && content !== view.state.doc.toString()) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: content } });
   }, [content, editorRef]);
-  return <div className={'ctx-writing-area' + (raw ? ' raw' : '')}><div ref={host} />{!ready && <ContextMarkdown content={content} onOpen={onOpen} />}</div>;
+  return <div className={'ctx-writing-area' + (raw ? ' raw' : '')} hidden={hidden}><div ref={host} />{!ready && <ContextMarkdown content={content} onOpen={onOpen} />}</div>;
 }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { downloadMarkdown } from '../lib/knowledge.js';
+import ContextMarkdown from './ContextMarkdown.jsx';
 import ContextWriter from './ContextWriter.jsx';
 
 import NoteConnections from './ContextConnections.jsx';
@@ -11,6 +12,7 @@ const tools = [
 ];
 export default function KnowledgeEditor({ note, notes, projects, onChange, onSave, onDelete, onOpen, onBack, saving, dirty }) {
   const [raw, setRaw] = useState(false);
+  const [preview, setPreview] = useState(false);
   const editor = useRef(null);
   return <section className="kb-document ctx-document" onKeyDown={e => {
     if (e.ctrlKey || e.metaKey) {
@@ -30,9 +32,13 @@ export default function KnowledgeEditor({ note, notes, projects, onChange, onSav
       <button className="btn btn--sm" onClick={() => downloadMarkdown(note)}>Export .md</button>
       <button className="btn btn--sm" disabled={saving} onClick={onDelete}>Delete note</button>
     </div></details>
-    <div className="ctx-format"><div>{tools.map(([label, icon, before, after]) => <button key={label} title={label} aria-label={label} onMouseDown={e => e.preventDefault()} onClick={() => editor.current?.wrap(before, after)}><i className={'ti ' + icon} /></button>)}</div>
-      <button className="ctx-source" aria-pressed={raw} onClick={() => setRaw(!raw)}><i className="ti ti-source-code" /> Source</button></div>
-    <ContextWriter editorRef={editor} content={note.content} notes={notes} raw={raw} onChange={content => onChange({ content })} onOpen={onOpen} />
+    <div className="ctx-format"><div className="ctx-format-tools" hidden={preview}>{tools.map(([label, icon, before, after]) => <button key={label} title={label} aria-label={label} onMouseDown={e => e.preventDefault()} onClick={() => editor.current?.wrap(before, after)}><i className={'ti ' + icon} /></button>)}</div>
+      <div className="ctx-format-modes">
+        <button aria-pressed={raw && !preview} onClick={() => { setRaw(preview || !raw); setPreview(false); }}><i className="ti ti-source-code" /> Source</button>
+        <button aria-pressed={preview} onClick={() => setPreview(!preview)}><i className="ti ti-eye" /> Preview</button>
+      </div></div>
+    <ContextWriter editorRef={editor} content={note.content} notes={notes} raw={raw} hidden={preview} onChange={content => onChange({ content })} onOpen={onOpen} />
+    {preview && <article className="ctx-writing-area ctx-prose" aria-label="Markdown preview"><ContextMarkdown content={note.content} onOpen={onOpen} /></article>}
     <NoteConnections note={note} notes={notes} onOpen={onOpen} />
   </section>;
 }
