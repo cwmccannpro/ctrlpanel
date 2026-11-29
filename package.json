@@ -34,12 +34,14 @@
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "maplibre-gl": "^5.24.1",
+    "pdfjs-dist": "5.7.284",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-markdown": "^9.0.1",
     "react-router-dom": "^6.22.0",
     "recharts": "^2.12.0",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "tus-js-client": "4.3.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.0",

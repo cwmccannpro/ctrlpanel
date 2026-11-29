@@ -11,6 +11,7 @@ export const TOP_LINKS = [
   { to: '/health', label: 'Health', icon: 'ti-heart' },
   { to: '/finance', label: 'Finance', icon: 'ti-coin' },
   { to: '/room', label: 'Room Control', icon: 'ti-bulb', dock: true },
+  { to: '/read', label: 'Read', icon: 'ti-book-2', dock: true },
   { to: '/drive', label: 'Drive', icon: 'ti-car', dock: true },
 ];
 
@@ -34,7 +35,11 @@ function orderEntries(entries, saved) {
 }
 
 export function orderedSidebarEntries(navigation, order) {
-  const saved = order?.[SIDEBAR_ROOT];
+  let saved = order?.[SIDEBAR_ROOT];
+  if (Array.isArray(saved) && saved.includes('/drive') && !saved.includes('/read')) {
+    const drive = saved.indexOf('/drive');
+    saved = [...saved.slice(0, drive), '/read', ...saved.slice(drive)];
+  }
   const dividerIndex = Array.isArray(saved) ? saved.indexOf(SIDEBAR_PINNED) : -1;
   const orderedIds = new Set(dividerIndex < 0 ? [] : saved);
   const aboveDivider = new Set(dividerIndex < 0 ? [] : saved.slice(0, dividerIndex));
