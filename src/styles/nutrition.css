@@ -101,7 +101,7 @@
 .nutrition-reference { font-size: 11px; line-height: 1.65; color: var(--text-secondary); margin: 12px 0 0; }
 .nutrition-reference a { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
 .nutrition-overview--compact .nutrition-macro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.nutrition-overview--compact .nutrient-box { border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 12px 0 10px; gap: 4px; }
+.nutrition-overview--compact .nutrient-box { border: 0; border-radius: 0; background: transparent; padding: 12px 0 10px; gap: 4px; }
 .nutrition-overview--compact .nutrient-box:hover { background: var(--accent-dim); }
 .nutrition-overview--compact .nutrient-box-value { font-size: 22px; }
 .nutrition-overview--compact .nutrition-micro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }

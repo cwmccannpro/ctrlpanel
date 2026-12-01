@@ -153,7 +153,7 @@ export default function DayPlanPanel({ cfg = {}, onCfg = () => {} }) {
         <div><b>{eventCount}</b><span>events</span></div>
         <div><b>{dayTasks.filter((t) => t.done).length}/{dayTasks.length}</b><span>tasks</span></div>
       </div>
-      <div className="dp-load" aria-hidden="true"><i style={{ width: `${Math.min(100, (load.busy / (18 * 60)) * 100)}%` }} /></div>
+      {load.busy > 0 && <div className="dp-load" aria-hidden="true"><i style={{ width: `${Math.min(100, (load.busy / (18 * 60)) * 100)}%` }} /></div>}
 
       <div ref={timeline} className={`dp-timeline ${resizing ? 'is-resizing' : ''}`} style={{ height }}>
         <CalendarWeekGrid
