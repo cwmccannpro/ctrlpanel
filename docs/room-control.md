@@ -4,12 +4,21 @@
 also available in the sidebar, command palette, and optional Home dashboard panel.
 Power, brightness, and color support individual lights or the room. Room white
 temperature applies only to bulbs, 2700–6500 K.
+On **Controls**, power and presets send on click, sliders send when released,
+and the color picker sends when a color is chosen. Keyboard adjustments settle
+briefly before sending. While the desktop sends, repeated unsent edits to a
+setting keep the latest value. Recent activity shows each light's result.
 
 Presets change the whole room. Day uses bright white, Relax uses warm white at
 40%, Work uses bright purple, Party uses red, and Night turns every light off.
-The daily schedule runs through the desktop heartbeat in Eastern time: Day at
-7 AM, Work at 5 PM, Party at 9 PM, and Night at midnight. Relax is manual. The
-paired bridge must connect during the scheduled minute for the preset to queue.
+On **Schedule**, change a rule's time, repeat days, lights, and action. A rule
+can run a preset, change power, or turn on the selected lights with brightness,
+color, or white temperature. Save schedule commits edits without sending a
+command. The migration preserves the old switch and rules (Eastern time, Day
+at 7 AM, Work at 5 PM, Party at 9 PM, and Night at midnight). The paired bridge
+must connect during the scheduled minute for a rule to queue. Missed runs are
+skipped, including a nonexistent time at a daylight-saving change. A repeated
+autumn minute runs once in standard time. The schedule runs with the app closed.
 
 ## Connection and security
 
@@ -105,6 +114,7 @@ Discovery never automatically controls an unknown nearby device.
 
 - Session: `GET /api/room/status`, `POST /api/room/command` `{target,patch}`,
   `POST /api/room/preset` `{preset}` (queues ordered single-setting commands),
+  `POST /api/room/schedule` `{enabled,timeZone,rules,revision}` (saves a versioned schedule),
   `POST /api/room/pair`, `POST /api/room/revoke`.
 - Desktop: `POST /api/room/bridge/poll`, `POST /api/room/bridge/ack` `{id,results}`.
 - Exactly one setting per command: `power:boolean`, `brightness:1..100`,

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { verifyUserToken } from './google.js';
 import { validateRoomCommand } from '../src/lib/roomControl.js';
+import { ROOM_PRESETS, validateRoomSchedule } from '../src/lib/roomSchedule.js';
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -42,11 +43,27 @@ export async function handleRoomRequest(request, { client, verify = verifyUserTo
     const rpc = async (action, payload = {}) => readResult(await db.rpc('room_relay', { p_action: action, p_user: user?.id || null, p_hash: bridge ? hash(token) : null, p_body: payload }));
     if (path === 'status' && request.method === 'GET') {
       const current = await rpc('status');
-      const settings = readResult(await db.from('room_controllers').select('preset_schedule_enabled').eq('user_id', user.id).maybeSingle());
-      return json({ ...current, presetScheduleEnabled: settings?.preset_schedule_enabled === true });
+      const result = await db.from('room_controllers')
+        .select('preset_schedule_enabled,schedule_time_zone,schedule_rules,schedule_revision').eq('user_id', user.id).maybeSingle();
+      if (result.error?.code === '42703') {
+        const legacy = readResult(await db.from('room_controllers').select('preset_schedule_enabled').eq('user_id', user.id).maybeSingle());
+        return json({ ...current, presetScheduleEnabled: legacy?.preset_schedule_enabled === true, schedule: null });
+      }
+      const settings = readResult(result);
+      return json({ ...current, presetScheduleEnabled: settings?.preset_schedule_enabled === true,
+        schedule: settings && { enabled: settings.preset_schedule_enabled, timeZone: settings.schedule_time_zone,
+          rules: settings.schedule_rules, revision: settings.schedule_revision } });
+    }
+    if (path === 'schedule' && request.method === 'POST') {
+      const current = await rpc('status');
+      let schedule;
+      try { schedule = validateRoomSchedule(body, current.controller?.devices || []); }
+      catch (e) { throw fail(e.message); }
+      return json(readResult(await db.rpc('room_save_schedule', { p_user: user.id, p_enabled: schedule.enabled,
+        p_time_zone: schedule.timeZone, p_rules: schedule.rules, p_revision: schedule.revision })));
     }
     if (path === 'preset' && request.method === 'POST') {
-      if (!['day', 'relax', 'party', 'night', 'work'].includes(body.preset)) throw fail('Choose a room preset.');
+      if (!ROOM_PRESETS.some(preset => preset.id === body.preset)) throw fail('Choose a room preset.');
       return json(readResult(await db.rpc('room_apply_preset', { p_user: user.id, p_preset: body.preset })), 202);
     }
     if (path === 'command' && request.method === 'POST') {

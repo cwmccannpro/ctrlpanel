@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { handleRoomRequest } from '../backend/room.js';
-import { roomOnline, validateRoomCommand } from '../src/lib/roomControl.js';
+import { appendRoomChange, roomOnline, validateRoomCommand } from '../src/lib/roomControl.js';
+import { nextRoomRule, validateRoomSchedule } from '../src/lib/roomSchedule.js';
 
 const devices = [{ id: 'bulb1', cct: true }, { id: 'bulb2', cct: true }, { id: 'bar', cct: false }];
 const owner = 'aa605c35-fc52-485c-9fe4-84aad8c6f2e7';
@@ -95,10 +96,61 @@ test('database failure closes access and oversized requests are rejected', async
   assert.equal((await handleRoomRequest(request('command', 'owner-session', { filler: 'a'.repeat(17000) }), big)).status, 413);
   assert.equal(big.calls.length, 0);
 });
+
+const scheduleRule = (overrides = {}) => ({ id: 'sunset', enabled: true, time: '21:30', days: [1, 2, 3, 4, 5],
+  targets: ['bar'], action: { kind: 'color', color: '#FFBF80', brightness: 25 }, ...overrides });
+const scheduleInput = (rules = [scheduleRule()]) => ({ enabled: true, timeZone: 'America/New_York', revision: 3, rules });
+
+test('schedules validate targets, days, hardware capabilities, and simultaneous changes', () => {
+  const input = scheduleInput();
+  assert.equal(validateRoomSchedule(input, devices).rules[0].action.color, '#ffbf80');
+  for (const rule of [scheduleRule({ days: [] }), scheduleRule({ time: '24:00' }), scheduleRule({ targets: ['a stranger'] }),
+    scheduleRule({ targets: ['all', 'bar'] }), scheduleRule({ action: { kind: 'white', temperature: 2700, brightness: 30 } })]) {
+    assert.throws(() => validateRoomSchedule(scheduleInput([rule]), devices));
+  }
+  assert.throws(() => validateRoomSchedule(scheduleInput([scheduleRule(), scheduleRule({ id: 'overlap', targets: ['all'] })]), devices), /two rules/);
+  assert.doesNotThrow(() => validateRoomSchedule(scheduleInput([scheduleRule(), scheduleRule({ id: 'off', targets: ['bulb1'], action: { kind: 'off' } })]), devices));
+  assert.throws(() => validateRoomSchedule(scheduleInput(devices.map(device => scheduleRule({ id: device.id, targets: [device.id] }))), devices), /Move some changes/);
+  assert.doesNotThrow(() => validateRoomSchedule(scheduleInput([scheduleRule(), scheduleRule({ id: 'paused', enabled: false })]), devices));
+});
+
+test('schedule saves use the verified owner and exact revision without queuing anything', async () => {
+  const deps = mock();
+  const input = scheduleInput();
+  const accepted = await handleRoomRequest(request('schedule', 'owner-session', { ...input, user_id: 'another-user' }), deps);
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(deps.calls[1], { name: 'room_save_schedule', p_user: owner, p_enabled: input.enabled,
+    p_time_zone: input.timeZone, p_rules: validateRoomSchedule(input, devices).rules, p_revision: 3 });
+  assert.equal(deps.calls.length, 2);
+  assert.equal((await handleRoomRequest(request('schedule', bridgeKey, input), mock())).status, 401);
+  assert.equal((await handleRoomRequest(request('schedule', 'other-session', input), mock())).status, 403);
+});
+
+test('next rule respects local weekdays, pause, midnight, and the DST transitions', () => {
+  const rule = scheduleRule({ days: [0], time: '02:30' });
+  const spring = nextRoomRule(scheduleInput([rule]), Date.parse('2026-03-08T06:00:00Z'));
+  assert.equal(new Date(spring.at).toISOString(), '2026-03-15T06:30:00.000Z');
+  const fall = nextRoomRule(scheduleInput([{ ...rule, time: '01:30' }]), Date.parse('2026-11-01T04:00:00Z'));
+  assert.equal(new Date(fall.at).toISOString(), '2026-11-01T06:30:00.000Z');
+  const midnight = nextRoomRule(scheduleInput([{ ...rule, time: '00:00' }]), Date.parse('2026-12-06T04:59:00Z'));
+  assert.equal(midnight.isTomorrow, true);
+  assert.equal(new Date(midnight.at).toISOString(), '2026-12-06T05:00:00.000Z');
+  assert.equal(nextRoomRule({ ...scheduleInput(), enabled: false }), null);
+});
+
+test('rapid edits replace only unsent values for the same setting, with preset order preserved', () => {
+  const brightness = brightness => ({ target: 'bar', patch: { brightness } });
+  const color = { target: 'bar', patch: { color: '#ffbf80' } };
+  const preset = { target: 'all', preset: 'night' };
+  assert.deepEqual(appendRoomChange([brightness(10), color], brightness(80)), [color, brightness(80)]);
+  assert.deepEqual(appendRoomChange([brightness(10), preset, brightness(20)], brightness(80)), [brightness(10), preset, brightness(80)]);
+});
 test('schema source contains identical additive migration, no browser access', () => {
   const migration = readFileSync(new URL('../migrations/20261115-room-control.sql', import.meta.url), 'utf8');
   assert.ok(readFileSync(new URL('../supabase-schema.sql', import.meta.url), 'utf8').replaceAll('\r\n','\n').includes(migration.replaceAll('\r\n','\n').trim()));
   assert.match(migration, /revoke all on function public.room_relay.*from public,anon,authenticated/);
   assert.match(migration, /security invoker/);
   assert.match(migration, /for update/);
+  const schedules = readFileSync(new URL('../migrations/20261205-room-schedules.sql', import.meta.url), 'utf8');
+  assert.ok(readFileSync(new URL('../supabase-schema.sql', import.meta.url), 'utf8').replaceAll('\r\n','\n').includes(schedules.replaceAll('\r\n','\n').trim()));
 });

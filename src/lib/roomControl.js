@@ -4,6 +4,16 @@ export const ROOM_ONLINE_MS = 30000;
 export function roomOnline(controller, now = Date.now()) {
   return Boolean(controller?.paired && controller?.last_seen && now - Date.parse(controller.last_seen) < ROOM_ONLINE_MS);
 }
+
+export function appendRoomChange(waiting, change) {
+  if (!change.patch) return [...waiting, change];
+  const field = Object.keys(change.patch)[0];
+  // Keep the newest unsent value in its original interaction order. A preset
+  // is an ordering boundary because it affects multiple settings and lights.
+  const boundary = waiting.findLastIndex(item => !item.patch);
+  return [...waiting.filter((item, index) => index <= boundary ||
+    item.target !== change.target || !Object.hasOwn(item.patch, field)), change];
+}
 export function validateRoomCommand(body, devices) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('A room command is required.');
   if (Object.keys(body).some(k => !['target', 'patch'].includes(k))) throw new Error('Unknown command field.');

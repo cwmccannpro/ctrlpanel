@@ -3,7 +3,7 @@ import { useRoomControl } from '../lib/useRoomControl.js';
 
 export default function RoomControlPanel() {
   const room = useRoomControl();
-  const status = room.loading ? 'Checking desktop…' : room.error || (room.online ? '' : 'Wake your Windows desktop to control your lights.');
+  const status = room.loading ? 'Checking desktop…' : room.error || room.sendError || (room.online ? '' : 'Wake your Windows desktop to control your lights.');
   return <>
     <div className="dash2-panel-head"><Link className="dash2-panel-title dash2-link" to="/room">Room Control</Link><span className="dash2-count">{room.online ? 'Connected' : 'Offline'}</span></div>
     {status && <p className="dash2-panel-note">{status}</p>}

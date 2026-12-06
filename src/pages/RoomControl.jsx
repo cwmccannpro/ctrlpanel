@@ -1,49 +1,95 @@
+import { useState } from 'react';
 import RoomLightControls from '../components/RoomLightControls.jsx';
 import RoomBridgeSetup from '../components/RoomBridgeSetup.jsx';
+import RoomSchedule from '../components/RoomSchedule.jsx';
+import { MOBILE_QUERY, useMediaQuery } from '../lib/useMediaQuery.js';
 import { useRoomControl } from '../lib/useRoomControl.js';
+import { formatRoomTime, nextRoomRule, ROOM_PRESETS, roomActionName } from '../lib/roomSchedule.js';
 import '../styles/room.css';
 
 const statusLabels = { queued: 'Queued', sending: 'Sending', sent: 'Sent over Bluetooth', partial: 'Partially sent', failed: 'Failed', expired: 'Expired', cancelled: 'Cancelled' };
-const presets = [
-  { id: 'day', name: 'Day Mode', color: '#ffffff', setting: 'Bright white', time: '7:00 AM' },
-  { id: 'work', name: 'Work Mode', color: '#a020ff', setting: 'Bright purple', time: '5:00 PM' },
-  { id: 'party', name: 'Party Mode', color: '#ff0000', setting: 'Red', time: '9:00 PM' },
-  { id: 'night', name: 'Night Mode', color: 'transparent', setting: 'All lights off', time: '12:00 AM' },
-  { id: 'relax', name: 'Relax Mode', color: '#ffbf80', setting: 'Warm white' },
-];
+
+function RoomActivity({ commands = [], devices }) {
+  const names = Object.fromEntries(devices.map(device => [device.id, device.name]));
+  return <details className="room-activity room-disclosure">
+    <summary>Recent activity</summary>
+    {!commands.length ? <p>No changes sent yet.</p> : <ul>{commands.map(command => <li key={command.id}>
+      <div>
+        <strong>{command.targets.map(id => names[id] || id).join(', ')}</strong>
+        <span>{Object.entries(command.patch).map(([key, value]) => {
+          const setting = key === 'temperature' ? 'White' : key[0].toUpperCase() + key.slice(1);
+          if (typeof value === 'boolean') return value ? 'Power on' : 'Power off';
+          return `${setting} ${value}${key === 'brightness' ? '%' : key === 'temperature' ? ' K' : ''}`;
+        }).join(' · ')}</span>
+        {command.results?.filter(result => !result.ok).map(result => <span className="room-failure" key={result.id}>
+          {names[result.id] || result.id} · {result.error || 'Bluetooth send failed.'}
+        </span>)}
+      </div>
+      <div className="room-receipt"><span>{statusLabels[command.status]}</span>
+        <time dateTime={command.created_at}>{new Date(command.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time>
+      </div>
+    </li>)}</ul>}
+  </details>;
+}
+
 export default function RoomControl() {
   const room = useRoomControl();
+  const mobile = useMediaQuery(MOBILE_QUERY);
+  const [view, setView] = useState('controls');
+  const [selection, setSelection] = useState(null);
   const devices = room.controller?.devices || [];
-  const names = Object.fromEntries(devices.map(d => [d.id, d.name]));
+  const selected = selection === 'all' || devices.some(device => device.id === selection) ? selection : mobile ? null : 'all';
+  const selectLight = id => setSelection(mobile && id === selected ? null : id);
+  const next = nextRoomRule(room.schedule, room.now);
+  const nextDay = next && (next.isToday ? 'Today' : next.isTomorrow ? 'Tomorrow' :
+    new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: room.schedule.timeZone }).format(next.at));
   return <div className="room-page">
-    <header className="room-page-head"><div><span className="room-eyebrow">Your space</span><h1>Room Control</h1><p>Set the room, or adjust one light.</p></div>
-      <div className="room-connection"><span className={`room-dot ${room.online ? 'is-online' : ''}`} /><span>{room.loading ? 'Checking desktop…' : room.online ? 'Desktop connected' : 'Desktop unavailable'}</span><button className="btn btn--sm" onClick={room.refresh} aria-label="Refresh room connection"><i className="ti ti-refresh" aria-hidden="true" /></button></div>
+    <header className="room-page-head">
+      <h1>Room Control</h1>
+      <div className="room-header-actions">
+        <div className="room-connection" role="status"><span className={`room-dot ${room.online ? 'is-online' : ''}`} aria-hidden="true" />
+          {room.loading ? 'Checking desktop…' : room.online ? 'Desktop connected' : 'Desktop unavailable'}
+        </div>
+        {devices.length > 0 && <div className="room-power-actions">
+          <button className="btn" type="button" disabled={!room.online} onClick={() => room.send('all', { power: true })}>All on</button>
+          <button className="btn" type="button" disabled={!room.online} onClick={() => room.send('all', { power: false })}>All off</button>
+        </div>}
+      </div>
     </header>
-    {room.error && <div className="room-notice" role="alert"><p>{room.error}</p><button className="btn" onClick={room.refresh}>Retry</button></div>}
+    {room.error && <div className="room-notice" role="alert"><span>{room.error}</span><button className="btn" onClick={room.refresh}>Retry</button></div>}
     {room.loading ? <p role="status">Loading your room…</p> : room.controller ? <>
-      {!room.online && <div className="room-notice" role="status">Wake your Windows desktop and check that the room bridge is running. Controls become available when it connects.</div>}
-      <section className="room-presets" aria-labelledby="room-presets-title">
-        <div className="room-section-heading">
-          <h2 id="room-presets-title">Presets</h2>
-          {room.presetScheduleEnabled && <span>Daily schedule · Eastern time</span>}
+      <nav className="room-views" aria-label="Room views">
+        <div className="room-view-buttons">
+          <button type="button" aria-current={view === 'controls' ? 'page' : undefined} onClick={() => setView('controls')}>Controls</button>
+          <button type="button" aria-current={view === 'schedule' ? 'page' : undefined} onClick={() => setView('schedule')}>Schedule</button>
         </div>
-        <div className="room-preset-buttons">
-          {presets.map(preset => <button key={preset.id} type="button" className="btn room-preset" disabled={!room.online || room.busy} onClick={() => room.applyPreset(preset.id)}>
-            <span className="room-preset-swatch" style={{ backgroundColor: preset.color }} aria-hidden="true" />
-            <span><strong>{preset.name}</strong><small>{preset.setting}{room.presetScheduleEnabled && preset.time ? ` · ${preset.time}` : ''}</small></span>
-          </button>)}
-        </div>
-      </section>
-      <RoomLightControls title="Whole room" subtitle={`${devices.length} lights · one change at a time`} target="all" cct={devices.some(d => d.cct)} room disabled={!room.online || room.busy} send={room.send} />
-      <div className="room-section-heading"><h2>Lights</h2><span>Settings show the last successful send, not live device readings.</span></div>
-      <div className="room-light-grid">{devices.map(d => <RoomLightControls key={d.id} title={d.name} subtitle={d.bluetooth_name} target={d.id} cct={d.cct} state={room.controller.last_sent?.[d.id]} disabled={!room.online || room.busy} send={room.send} />)}</div>
-      <section className="room-activity" aria-labelledby="room-activity-title"><h2 id="room-activity-title">Recent changes</h2>
-        {!room.commands?.length ? <p>No changes sent yet. Pick a setting above to get started.</p> : <ul aria-live="polite">{room.commands.map(c => <li key={c.id}>
-          <div><strong>{c.targets.map(id => names[id] || id).join(', ')}</strong><span>{Object.entries(c.patch).map(([key, value]) => `${key === 'temperature' ? 'White' : key}: ${typeof value === 'boolean' ? value ? 'on' : 'off' : value}${key === 'brightness' ? '%' : key === 'temperature' ? ' K' : ''}`).join(' · ')}</span>
-            {c.results?.filter(r => !r.ok).map(r => <span className="room-failure" key={r.id}>{names[r.id]}: {r.error || 'Bluetooth send failed. Check range and close the phone app.'}</span>)}</div>
-          <div className="room-receipt"><span className={`badge room-status-${c.status}`}>{statusLabels[c.status]}</span><time dateTime={c.created_at}>{new Date(c.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time></div>
-        </li>)}</ul>}
-      </section>
+        {next && view === 'controls' ? <button type="button" className="room-next" onClick={() => setView('schedule')}>
+          <i className="ti ti-calendar" aria-hidden="true" /><span>Next · {nextDay} {formatRoomTime(next.rule.time)} · {roomActionName(next.rule.action)}</span>
+        </button> : !next && room.schedule && <span className="room-next">{room.schedule.enabled ? 'No upcoming rules' : 'Schedule paused'}</span>}
+      </nav>
+      {!room.online && !room.error && <p className="room-notice" role="status">Wake the Windows desktop and start the room bridge to send light changes.</p>}
+      {room.sendError && <p className="room-notice room-failure" role="alert">{room.sendError}</p>}
+      <div hidden={view !== 'controls'}>
+        {devices.length > 0 ? <>
+          <section className="room-presets" aria-labelledby="room-presets-title">
+            <h2 id="room-presets-title">Presets</h2>
+            <div className="room-preset-buttons">
+              {ROOM_PRESETS.map(preset => <button key={preset.id} type="button" className="btn room-preset" disabled={!room.online} onClick={() => room.applyPreset(preset.id)}>
+                <span className="room-swatch" style={{ backgroundColor: preset.color }} aria-hidden="true">
+                  {!preset.color && <i className="ti ti-moon" aria-hidden="true" />}
+                </span>
+                {preset.name}
+              </button>)}
+            </div>
+          </section>
+          <RoomLightControls room={room} devices={devices} mobile={mobile} selected={selected} onSelect={selectLight} />
+          <p className="room-state-note">Light values reflect the last successful Bluetooth send when idle.</p>
+        </> : <p className="room-notice">No lights are configured for this desktop.</p>}
+        <RoomActivity commands={room.commands} devices={devices} />
+      </div>
+      <div hidden={view !== 'schedule'}>
+        <RoomSchedule schedule={room.schedule} devices={devices} next={next} save={room.saveSchedule} refresh={room.refresh} online={room.online} />
+      </div>
       <RoomBridgeSetup paired={room.controller.paired} refresh={room.refresh} />
     </> : null}
   </div>;
