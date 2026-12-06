@@ -1,5 +1,9 @@
+import { memo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
 
 function wikiPlugin() {
   return tree => {
@@ -25,10 +29,15 @@ function wikiPlugin() {
   };
 }
 
-export default function ContextMarkdown({ content, onOpen }) {
-  return <ReactMarkdown remarkPlugins={[remarkGfm, wikiPlugin]} components={{
-    a: ({ href, children }) => href?.startsWith('#wiki-')
-      ? <button className="kb-wikilink" onClick={() => onOpen(decodeURIComponent(href.slice(6)))}>{children}</button>
-      : <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
+const remarkPlugins = [remarkGfm, remarkMath, wikiPlugin];
+const rehypePlugins = [[rehypeKatex, { trust: false, maxSize: 30 }]];
+
+export default memo(function ContextMarkdown({ content, onOpen }) {
+  return <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={{
+    a: ({ node, href, children, ...props }) => href?.startsWith('#wiki-')
+      ? <button type="button" className="kb-wikilink" onClick={() => onOpen(decodeURIComponent(href.slice(6)))}>{children}</button>
+      : href?.startsWith('#')
+        ? <a {...props} href={href}>{children}</a>
+        : <a {...props} href={href} target="_blank" rel="noopener noreferrer">{children}</a>
   }}>{content}</ReactMarkdown>;
-}
+});

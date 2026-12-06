@@ -29,7 +29,10 @@ export default function X() {
     catch (e) { if (request.current === revision) setError(e.message); }
     finally { if (request.current === revision) setBusy(false); }
   };
-  const connect = async () => { setBusy(true); try { await x.connect(); } catch (e) { setError(e.message); setBusy(false); } };
+  const connect = async () => {
+    setError('');
+    try { await x.connect(); } catch (e) { setError(e.message); }
+  };
   const rename = async () => {
     const label = prompt('Rename section', accountLabel('x', account));
     if (label === null) return;

@@ -40,6 +40,16 @@ function useSocials() {
     })) }));
   }, [userId]);
   useEffect(() => { activeUser.current = userId; setState(emptySocialState()); if (userId) reload(); return () => { activeUser.current = null; revision.current++; }; }, [userId, reload]);
+  useEffect(() => {
+    if (!userId || typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel(`ctrlpanel-socials-${userId}`);
+    channel.onmessage = (event) => { if (event.data === 'connected') reload(); };
+    const params = new URLSearchParams(window.location.search);
+    if (window.location.pathname.startsWith('/socials') && Object.keys(socialApi).some(key => params.get(key) === 'connected')) {
+      channel.postMessage('connected');
+    }
+    return () => channel.close();
+  }, [userId, reload]);
   const visibleState = state.owner === userId ? state : emptySocialState();
   const actions = Object.fromEntries(Object.keys(socialApi).map(key => [key, {
     ...visibleState.platforms[key],

@@ -17,7 +17,7 @@
 // back ~30 days per request, hence the short ranges below. `follower_count`
 // is only returned for accounts with 100+ followers.
 // ============================================================
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
 const AUTH_URL = 'https://www.instagram.com/oauth/authorize';
@@ -114,16 +114,18 @@ export function instagramReady() {
 /* ---- Signed OAuth state (carries the user id) ---- */
 const stateSecret = () => process.env.INSTAGRAM_APP_SECRET || 'ctrlpanel-instagram-state';
 export function signInstagramState(userId) {
-  const body = `${userId}.${Date.now() + 10 * 60 * 1000}`;
+  const body = `${userId}.${Date.now() + 10 * 60 * 1000}.${randomBytes(16).toString('hex')}`;
   const sig = createHmac('sha256', stateSecret()).update(body).digest('base64url');
   return Buffer.from(`${body}.${sig}`).toString('base64url');
 }
 export function verifyInstagramState(state) {
-  const [userId, exp, sig] = Buffer.from(String(state), 'base64url').toString().split('.');
-  const expect = createHmac('sha256', stateSecret()).update(`${userId}.${exp}`).digest('base64url');
+  const parts = Buffer.from(String(state), 'base64url').toString().split('.');
+  const sig = parts.pop();
+  const [userId, exp] = parts;
+  const expect = createHmac('sha256', stateSecret()).update(parts.join('.')).digest('base64url');
   const provided = Buffer.from(sig || '');
   const expected = Buffer.from(expect);
-  if (!sig || provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+  if (parts.length !== 3 || provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
     throw new Error('Invalid Instagram connection state.');
   }
   if (!Number.isFinite(Number(exp)) || Date.now() > Number(exp)) {
@@ -137,8 +139,8 @@ export function instagramAuthUrl(state) {
     client_id: process.env.INSTAGRAM_APP_ID,
     redirect_uri: redirectUri(),
     response_type: 'code',
-    enable_fb_login: '0',
-    force_authentication: '1',
+    enable_fb_login: 'false',
+    force_reauth: 'true',
     scope: SCOPES,
     state,
   });

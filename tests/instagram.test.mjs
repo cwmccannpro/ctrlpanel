@@ -199,6 +199,8 @@ test('the authorize URL carries the app, redirect, scopes and state', () => {
   assert.equal(u.searchParams.get('client_id'), 'app-1');
   assert.equal(u.searchParams.get('redirect_uri'), process.env.INSTAGRAM_REDIRECT_URI);
   assert.equal(u.searchParams.get('response_type'), 'code');
+  assert.equal(u.searchParams.get('force_reauth'), 'true');
+  assert.equal(u.searchParams.get('enable_fb_login'), 'false');
   assert.equal(u.searchParams.get('scope'), 'instagram_business_basic,instagram_business_manage_insights');
   assert.equal(u.searchParams.get('state'), 'state-1');
 });
@@ -207,8 +209,8 @@ test('state round-trips the user id and rejects tampering and expiry', () => {
   const state = ig.signInstagramState('user-123');
   assert.equal(ig.verifyInstagramState(state), 'user-123');
 
-  const [uid, exp, sig] = Buffer.from(state, 'base64url').toString().split('.');
-  const forged = Buffer.from(`other-user.${exp}.${sig}`).toString('base64url');
+  const [uid, ...fields] = Buffer.from(state, 'base64url').toString().split('.');
+  const forged = Buffer.from(['other-user', ...fields].join('.')).toString('base64url');
   assert.throws(() => ig.verifyInstagramState(forged), /Invalid Instagram connection state/);
   assert.throws(() => ig.verifyInstagramState('garbage'), /Invalid/);
 

@@ -11,7 +11,7 @@
 // Plain REST `fetch` only, so the same module runs in Express dev and the
 // Cloudflare Worker.
 // ============================================================
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
 const OAUTH_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -55,16 +55,18 @@ export function youtubeReady() {
 /* ---- Signed OAuth state (carries the user id) ---- */
 const stateSecret = () => process.env.GOOGLE_CLIENT_SECRET || 'ctrlpanel-state';
 export function signYoutubeState(userId) {
-  const body = `${userId}.${Date.now() + 10 * 60 * 1000}`;
+  const body = `${userId}.${Date.now() + 10 * 60 * 1000}.${randomBytes(16).toString('hex')}`;
   const sig = createHmac('sha256', stateSecret()).update(body).digest('base64url');
   return Buffer.from(`${body}.${sig}`).toString('base64url');
 }
 export function verifyYoutubeState(state) {
-  const [userId, exp, sig] = Buffer.from(String(state), 'base64url').toString().split('.');
-  const expect = createHmac('sha256', stateSecret()).update(`${userId}.${exp}`).digest('base64url');
+  const parts = Buffer.from(String(state), 'base64url').toString().split('.');
+  const sig = parts.pop();
+  const [userId, exp] = parts;
+  const expect = createHmac('sha256', stateSecret()).update(parts.join('.')).digest('base64url');
   const provided = Buffer.from(sig || '');
   const expected = Buffer.from(expect);
-  if (!sig || provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+  if (parts.length !== 3 || provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
     throw new Error('Invalid YouTube connection state.');
   }
   if (!Number.isFinite(Number(exp)) || Date.now() > Number(exp)) {

@@ -4,7 +4,7 @@ import { NavLink } from 'react-router-dom';
 import { useWorkspace } from './WorkspaceProvider.jsx';
 import { useAuth } from './AuthProvider.jsx';
 import Modal from './shared/Modal.jsx';
-import { SIDEBAR_PINNED, orderedSidebarEntries, sidebarNavigation, visibleSidebarNavigation } from '../lib/sidebarNavigation.js';
+import { SIDEBAR_PINNED, SOCIAL_FOLDER_PREFIX, orderedSidebarEntries, sidebarNavigation, visibleSidebarNavigation } from '../lib/sidebarNavigation.js';
 
 const SidebarVisibility = lazy(() => import('./SidebarVisibility.jsx'));
 
@@ -28,16 +28,19 @@ function subClass({ isActive }) {
  * page (where new items get created) expose it through the small manage
  * button on the right of the header instead.
  */
-function Folder({ folder, collapsed, open, onToggle }) {
+function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
   const [flyTop, setFlyTop] = useState(null);
   const rowRef = useRef(null);
   const items = folder.items || [];
+  const open = isOpen(folder);
 
   const empty = items.length === 0 && folder.emptyLabel && (
     <div className="nav-subitem nav-subitem--empty">{folder.emptyLabel}</div>
   );
 
-  const links = items.map((item) => (
+  const links = items.map((item) => item.items ? (
+    <Folder key={item.id} folder={item} nested isOpen={isOpen} onToggle={onToggle} />
+  ) : (
     <NavLink key={item.to} to={item.to} end className={subClass}>
       {item.label}
     </NavLink>
@@ -50,14 +53,14 @@ function Folder({ folder, collapsed, open, onToggle }) {
       <div
         className="nav-folder nav-folder--rail"
         ref={rowRef}
-        onMouseEnter={() => setFlyTop(rowRef.current?.getBoundingClientRect().top ?? 0)}
+        onMouseEnter={() => setFlyTop(Math.max(0, Math.min(rowRef.current?.getBoundingClientRect().top ?? 0, window.innerHeight - 180)))}
         onMouseLeave={() => setFlyTop(null)}
       >
         <div className="nav-item" title={folder.label}>
           <i className={`ti ${folder.icon}`} />
         </div>
         {flyTop !== null && (
-          <div className="nav-flyout" style={{ top: flyTop }}>
+          <div className="nav-flyout" style={{ top: flyTop, maxHeight: `calc(100dvh - ${flyTop + 8}px)` }}>
             <div className="nav-flyout-title">{folder.label}</div>
             {empty}
             {links}
@@ -73,17 +76,17 @@ function Folder({ folder, collapsed, open, onToggle }) {
   }
 
   return (
-    <div className="nav-folder">
+    <div className={`nav-folder${nested ? ' nav-folder--nested' : ''}`}>
       <div
         className="nav-folder-header"
         role="button"
         tabIndex={0}
         aria-expanded={open}
-        onClick={() => onToggle(folder.label)}
+        onClick={() => onToggle(folder)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
-            onToggle(folder.label);
+            onToggle(folder);
           }
         }}
       >
@@ -149,9 +152,12 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
   }, [savedFolders]);
 
   // Folders default to open; only an explicit `false` collapses one.
-  const isOpen = (label) => openFolders[label] ?? label !== 'Socials';
-  const toggleFolder = (label) => {
-    const next = { ...openFolders, [label]: !isOpen(label) };
+  const isOpen = (folder) => {
+    const legacy = folder.id.startsWith(SOCIAL_FOLDER_PREFIX) ? undefined : openFolders[folder.label];
+    return openFolders[folder.id] ?? legacy ?? (folder.id !== 'folder:socials');
+  };
+  const toggleFolder = (folder) => {
+    const next = { ...openFolders, [folder.id]: !isOpen(folder) };
     setOpenFolders(next);
     hydratedRef.current = true;
     localStorage.setItem(FOLDERS_KEY, JSON.stringify(next));
@@ -194,14 +200,14 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
   // Projects and Socials are dynamic per-user. `indexTo`
   // is the section's overview page — reached from the header's manage button,
   // never by clicking the folder itself.
-  const navigation = sidebarNavigation({ projects: projects.rows, socials });
   const preferences = settings?.ui_preferences;
+  const navigation = sidebarNavigation({ projects: projects.rows, socials, socialFolders: preferences?.socialFolders });
   const visible = visibleSidebarNavigation(navigation, preferences?.sidebarVisibility);
   const entries = orderedSidebarEntries(visible, preferences?.sidebarOrder);
   const pinnedAt = entries.findIndex((entry) => entry.id === SIDEBAR_PINNED);
   const pinned = entries.slice(pinnedAt + 1);
   const renderEntry = (entry) => entry.items ? (
-    <Folder key={entry.id} folder={entry} collapsed={collapsed} open={isOpen(entry.label)} onToggle={toggleFolder} />
+    <Folder key={entry.id} folder={entry} collapsed={collapsed} isOpen={isOpen} onToggle={toggleFolder} />
   ) : (
     <NavLink key={entry.to} to={entry.to} end={entry.end} className={navClass} title={entry.label}>
       <i className={`ti ${entry.icon}`} />

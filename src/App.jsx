@@ -49,15 +49,16 @@ export default function App() {
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const [navOpen, setNavOpen] = useState(false);
   const { pathname } = useLocation();
+  const standalone = pathname === '/drive' || /^\/read\/[^/]+\/?$/i.test(pathname);
   useEffect(() => { setNavOpen(false); }, [pathname, isMobile]);
-  useEffect(() => pathname === '/drive' || window.CTRLDrive ? undefined : prefetchPages(pageLoaders), [pathname]);
+  useEffect(() => standalone || window.CTRLDrive ? undefined : prefetchPages(pageLoaders), [standalone, pathname]);
   useEffect(() => {
     if (!navOpen) return undefined;
     const onKey = (e) => e.key === 'Escape' && setNavOpen(false);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [navOpen]);
-  if (pathname === '/drive') return <ToastProvider><ErrorBoundary resetKey={pathname}><Suspense fallback={<PageLoading />}><Outlet /></Suspense></ErrorBoundary></ToastProvider>;
+  if (standalone) return <ToastProvider><ErrorBoundary resetKey={pathname}><Suspense fallback={<PageLoading />}><Outlet /></Suspense></ErrorBoundary></ToastProvider>;
   return (
     <WorkspaceProvider>
       <ToastProvider>

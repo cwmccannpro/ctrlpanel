@@ -175,6 +175,40 @@ test('every callback rejects mismatched browser state before exchanging any code
   }
   assert.equal(calls.some(c => c.url.hostname !== 'supabase.test'), false);
 });
+test('overlapping sign-ins for the same provider finish independently in reverse order', async () => {
+  for (const platform of ['youtube', 'instagram', 'x', 'tiktok']) {
+    const attempts = await Promise.all([1, 2].map(async () => {
+      const start = await handleSocialRequest(req(`/api/${platform}/connect`, { method: 'POST' }));
+      const state = new URL((await start.json()).url).searchParams.get('state');
+      const cookie = start.headers.get('set-cookie').split(';')[0];
+      return { cookie, state };
+    }));
+    const [first, second] = attempts;
+    assert.notEqual(first.state, second.state);
+    assert.notEqual(first.cookie.split('=')[0], second.cookie.split('=')[0]);
+    const complete = ({ state }, cookie) => handleSocialRequest(req(`/api/${platform}/callback?state=${state}&error=access_denied`, { auth: false, cookie }));
+    const wrong = await complete(first, second.cookie);
+    assert.equal(wrong.headers.get('set-cookie'), null);
+    const later = await complete(second, `${first.cookie}; ${second.cookie}`);
+    const earlier = await complete(first, first.cookie);
+    for (const [result, attempt] of [[later, second], [earlier, first]]) {
+      assert.match(new URL(result.headers.get('location')).searchParams.get('message'), /cancelled or denied/);
+      assert.ok(result.headers.get('set-cookie').startsWith(`${attempt.cookie.split('=')[0]}=;`));
+    }
+  }
+});
+
+test('Instagram role errors return setup steps without echoing provider details', async () => {
+  const start = await handleSocialRequest(req('/api/instagram/connect', { method: 'POST' }));
+  const state = new URL((await start.json()).url).searchParams.get('state');
+  const cookie = start.headers.get('set-cookie').split(';')[0];
+  const callback = await handleSocialRequest(req(`/api/instagram/callback?state=${state}&error=access_denied&error_description=Insufficient+Developer+Role+private-detail`, { auth: false, cookie }));
+  const params = new URL(callback.headers.get('location')).searchParams;
+  assert.equal(params.get('instagram'), 'error');
+  assert.match(params.get('message'), /pending Instagram Tester invitation/);
+  assert.doesNotMatch(params.get('message'), /private-detail/);
+});
+
 test('signed X state rejects tampering and expiration', () => {
   const state = x.signXState('user-one'); assert.equal(x.verifyXState(state), 'user-one');
   assert.throws(() => x.verifyXState(Buffer.from(Buffer.from(state, 'base64url').toString().replace('user-one', 'user-two')).toString('base64url')), /Invalid/);
@@ -357,8 +391,8 @@ test('Express carries the shared OAuth cookie and status errors just like the Wo
     const r = await realFetch(url, { headers: { Authorization: 'Bearer session-one' } });
     assert.equal(r.status, 200); assert.equal((await r.json()).accounts.length, 1);
     assert.equal((await realFetch(url)).status, 401);
-    // Callback still clears the browser cookie after a rejected connection.
+    // An unmatched callback leaves any other in-progress attempts alone.
     const callback = await realFetch(url.replace('status', 'callback?state=bad'), { redirect: 'manual' });
-    assert.equal(callback.status, 302); assert.match(callback.headers.get('set-cookie'), /Max-Age=0/);
+    assert.equal(callback.status, 302); assert.equal(callback.headers.get('set-cookie'), null);
   } finally { await new Promise(resolve => server.close(resolve)); }
 });

@@ -11,11 +11,13 @@ export const TOP_LINKS = [
   { to: '/health', label: 'Health', icon: 'ti-heart' },
   { to: '/finance', label: 'Finance', icon: 'ti-coin' },
   { to: '/room', label: 'Room Control', icon: 'ti-bulb', dock: true },
+  { to: '/read', label: 'Read', icon: 'ti-book-2', dock: true },
   { to: '/drive', label: 'Drive', icon: 'ti-car', dock: true },
 ];
 
 export const SIDEBAR_ROOT = 'root';
 export const SIDEBAR_PINNED = 'sidebar:pinned';
+export const SOCIAL_FOLDER_PREFIX = 'folder:socials:';
 export const sidebarEntryId = (entry) => entry.id || entry.to;
 
 const SETTINGS_LINK = { to: '/settings', label: 'Settings', icon: 'ti-settings', dock: true, alwaysVisible: true };
@@ -34,7 +36,11 @@ function orderEntries(entries, saved) {
 }
 
 export function orderedSidebarEntries(navigation, order) {
-  const saved = order?.[SIDEBAR_ROOT];
+  let saved = order?.[SIDEBAR_ROOT];
+  if (Array.isArray(saved) && saved.includes('/drive') && !saved.includes('/read')) {
+    const drive = saved.indexOf('/drive');
+    saved = [...saved.slice(0, drive), '/read', ...saved.slice(drive)];
+  }
   const dividerIndex = Array.isArray(saved) ? saved.indexOf(SIDEBAR_PINNED) : -1;
   const orderedIds = new Set(dividerIndex < 0 ? [] : saved);
   const aboveDivider = new Set(dividerIndex < 0 ? [] : saved.slice(0, dividerIndex));
@@ -43,11 +49,14 @@ export function orderedSidebarEntries(navigation, order) {
     return orderedIds.has(id) ? !aboveDivider.has(id) : Boolean(entry.dock);
   };
   const entries = [...navigation.links, ...navigation.folders, SETTINGS_LINK];
+  const orderChildren = (entry) => entry.items
+    ? { ...entry, items: orderEntries(entry.items, order?.[entry.id]).map(orderChildren) }
+    : entry;
   return [
     ...orderEntries(entries.filter((entry) => !pinned(entry)), saved),
     PINNED_DIVIDER,
     ...orderEntries(entries.filter(pinned), saved),
-  ].map((entry) => entry.items ? { ...entry, items: orderEntries(entry.items, order?.[entry.id]) } : entry);
+  ].map(orderChildren);
 }
 
 // Keep the saved slots of pages that haven't loaded or are temporarily unavailable.
@@ -60,7 +69,20 @@ export function mergeSidebarOrder(saved, moved) {
   return [...retained, ...moved.slice(index)];
 }
 
-export function sidebarNavigation({ projects = [], socials } = {}) {
+export function socialSidebarFolders(preferences) {
+  return Object.entries(preferences || {})
+    .filter(([id, label]) => id.startsWith(SOCIAL_FOLDER_PREFIX) && typeof label === 'string' && label.trim())
+    .map(([id, label]) => ({ id, label, icon: 'ti-folder', emptyLabel: 'No accounts in this folder', items: [] }));
+}
+
+export function sidebarNavigation({ projects = [], socials, socialFolders } = {}) {
+  const folders = socialSidebarFolders(socialFolders);
+  const folderItems = new Map(folders.map((folder) => [folder.id, folder.items]));
+  const socialItems = [...folders];
+  for (const { label, to } of socialSections(socials)) {
+    const items = folderItems.get(socialFolders?.[to]) || socialItems;
+    items.push({ label, to });
+  }
   return {
     links: TOP_LINKS,
     folders: [
@@ -70,7 +92,7 @@ export function sidebarNavigation({ projects = [], socials } = {}) {
       },
       {
         id: 'folder:socials', label: 'Socials', icon: 'ti-share', indexTo: '/socials', emptyLabel: 'No accounts yet',
-        items: socialSections(socials).map((s) => ({ label: s.label, to: s.to })),
+        items: socialItems,
       },
     ],
   };
@@ -81,14 +103,16 @@ export function sidebarNavigation({ projects = [], socials } = {}) {
 export const sidebarItemVisible = (visibility, id) => (visibility?.[id] ?? (id === '/context' ? visibility?.['/knowledge'] : undefined)) !== false;
 
 export function visibleSidebarNavigation(navigation, visibility) {
+  const visible = (entry) => sidebarItemVisible(visibility, sidebarEntryId(entry));
+  const filterChildren = (folder) => {
+    const items = folder.items.filter(visible).map((item) => item.items ? filterChildren(item) : item);
+    return { ...folder, items, emptyLabel: folder.items.length && !items.length ? 'All pages hidden' : folder.emptyLabel };
+  };
   return {
-    links: navigation.links.filter((link) => sidebarItemVisible(visibility, link.to)),
+    links: navigation.links.filter(visible),
     folders: navigation.folders
-      .filter((folder) => sidebarItemVisible(visibility, folder.id))
-      .map((folder) => {
-        const items = folder.items.filter((item) => sidebarItemVisible(visibility, item.to));
-        return { ...folder, items, emptyLabel: folder.items.length && !items.length ? 'All pages hidden' : folder.emptyLabel };
-      })
+      .filter(visible)
+      .map(filterChildren)
       // An empty static folder has no destinations; dynamic folders retain
       // their Manage link, including when no pages/accounts exist yet.
       .filter((folder) => folder.items.length || folder.indexTo),

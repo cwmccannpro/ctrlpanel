@@ -1,7 +1,7 @@
 import SocialAccountCard from './SocialAccountCard.jsx';
 import { PLATFORMS } from '../lib/socialPlatforms.js';
 
-export default function SocialPlatformSection({ platform, ready, accounts, busy, onConnect, onOpen, onRename, onDisconnect }) {
+export default function SocialPlatformSection({ platform, ready, accounts, busy, onConnect, onOpen, onRename, onDisconnect, renderFolderPicker }) {
   const { name } = PLATFORMS[platform];
   return (
     <section className="social-section" aria-label={name}>
@@ -9,7 +9,7 @@ export default function SocialPlatformSection({ platform, ready, accounts, busy,
       <div className="grid grid-3">
         {accounts.map(account => <SocialAccountCard key={account.id} platform={platform} account={account} busy={busy}
           onOpen={() => onOpen(account)} onRename={() => onRename(account)} onDisconnect={() => onDisconnect(account)}
-          onReconnect={onConnect} canConnect={ready} />)}
+          onReconnect={onConnect} canConnect={ready}>{renderFolderPicker(account)}</SocialAccountCard>)}
       </div>
     </section>
   );

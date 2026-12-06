@@ -376,6 +376,30 @@ export default function Dashboard() {
     };
   }, [updateNav, columns?.length, widths]);
 
+  // Capture scroll events from nested widgets and let each thumb disappear on its own.
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const timers = new Map();
+    const showScrollbar = ({ target }) => {
+      if (!target.closest('.dash2-panel-body')) return;
+      target.classList.add('is-scrolling');
+      clearTimeout(timers.get(target));
+      timers.set(target, setTimeout(() => {
+        target.classList.remove('is-scrolling');
+        timers.delete(target);
+      }, 400));
+    };
+    row.addEventListener('scroll', showScrollbar, { capture: true, passive: true });
+    return () => {
+      row.removeEventListener('scroll', showScrollbar, true);
+      for (const [target, timer] of timers) {
+        clearTimeout(timer);
+        target.classList.remove('is-scrolling');
+      }
+    };
+  }, []);
+
   const scrollByColumn = (dir) => {
     const c = canvasRef.current;
     if (!c) return;

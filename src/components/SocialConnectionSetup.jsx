@@ -12,8 +12,9 @@ const GUIDES = {
     url: 'https://developers.facebook.com/apps/', label: 'Meta for Developers',
     steps: ['Use an Instagram Business or Creator account. Add Instagram API with Instagram Login to a Meta app.',
       'Add the callback URL below to Instagram login settings. Use the Instagram app ID and secret from that product.',
-      'Grant instagram_business_basic and instagram_business_manage_insights. For your own account in Development mode, add it as an Instagram tester and accept its invitation.',
-      'Connect each Instagram account separately. If an account’s access expires, reconnect it here.'],
+      'Grant instagram_business_basic and instagram_business_manage_insights.',
+      'If you see “Insufficient Developer Role”, add the exact Instagram username in Meta App Dashboard → App Roles → Roles or Instagram → API setup with Instagram login.',
+      'While signed in to that Instagram account, accept any pending invitation under Settings → Apps and websites → Tester invites. Then retry with that account.'],
   },
   x: {
     url: 'https://console.x.com/', label: 'X Developer Console',
@@ -39,7 +40,7 @@ export default function SocialConnectionSetup({ platform, setup, error, onRetry,
     </div>
     <div className="social-setup-body">
       {error && <p role="alert">{error}</p>}
-      {setup?.ready && <p role="status">Ready to sign in.</p>}
+      {setup?.ready && <p role="status">Server setup is ready. {platform === 'instagram' && 'Meta checks account access during sign-in.'}</p>}
       {setup && !setup.ready && <p role="alert">Finish the one-time server setup to enable sign-in.</p>}
       {setup?.missing?.length > 0 && <p>Set these server credentials: <code>{setup.missing.join(', ')}</code>.</p>}
       {setup?.issues?.filter(issue => issue !== error).map(issue => <p key={issue}>{issue}</p>)}
@@ -50,6 +51,7 @@ export default function SocialConnectionSetup({ platform, setup, error, onRetry,
       <p className="list-row-meta">Save credentials in the server environment or Cloudflare Worker secrets, then restart or deploy.</p>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <a className="btn btn--sm" href={guide.url} target="_blank" rel="noopener noreferrer">Open {guide.label}<i className="ti ti-external-link" aria-hidden="true" /></a>
+        {platform === 'instagram' && <a className="btn btn--sm" href="https://www.instagram.com/accounts/manage_access/" target="_blank" rel="noopener noreferrer">Open Instagram tester invites<i className="ti ti-external-link" aria-hidden="true" /></a>}
         <button className="btn btn--sm" onClick={onRetry} disabled={busy}><i className="ti ti-refresh" aria-hidden="true" /> Check {PLATFORMS[platform].name} setup</button>
       </div>
     </div>

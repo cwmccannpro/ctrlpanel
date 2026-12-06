@@ -140,14 +140,27 @@ async function gfetch(path, options = {}) {
   return res.json();
 }
 
+async function openSocialSignIn(platform) {
+  // Open synchronously while the browser still has the click's user activation.
+  const tab = window.open('about:blank', '_blank');
+  if (!tab) throw new Error('Allow pop-ups for CTRLpanel, then try signing in again.');
+  try {
+    tab.opener = null;
+    tab.document.title = 'Opening sign-in';
+    tab.document.body.textContent = 'Opening sign-in…';
+    const { url } = await authApi.post(`/${platform}/connect`);
+    if (!tab.closed) tab.location.replace(url);
+  } catch (error) {
+    tab.close();
+    throw error;
+  }
+}
+
 // YouTube analytics — per-user OAuth managed server-side (tokens never reach
 // the browser). Channel metadata + analytics come back through these calls.
 export const youtube = {
   status: () => authApi.get('/youtube/status'),
-  connect: async () => {
-    const { url } = await authApi.post('/youtube/connect');
-    window.location.assign(url);
-  },
+  connect: () => openSocialSignIn('youtube'),
   analytics: (id, range) => authApi.get(`/youtube/analytics?id=${encodeURIComponent(id)}&range=${encodeURIComponent(range)}`),
   rename: (id, label) => authApi.post('/youtube/rename', { id, label }),
   disconnect: (id) => authApi.post('/youtube/disconnect', { id }),
@@ -157,10 +170,7 @@ export const youtube = {
 // live server-side; the browser only sees account metadata + analytics.
 export const instagram = {
   status: () => authApi.get('/instagram/status'),
-  connect: async () => {
-    const { url } = await authApi.post('/instagram/connect');
-    window.location.assign(url);
-  },
+  connect: () => openSocialSignIn('instagram'),
   analytics: (id, range) => authApi.get(`/instagram/analytics?id=${encodeURIComponent(id)}&range=${encodeURIComponent(range)}`),
   rename: (id, label) => authApi.post('/instagram/rename', { id, label }),
   disconnect: (id) => authApi.post('/instagram/disconnect', { id }),
@@ -168,14 +178,14 @@ export const instagram = {
 
 export const x = {
   status: () => authApi.get('/x/status'),
-  connect: async () => { const { url } = await authApi.post('/x/connect'); window.location.assign(url); },
+  connect: () => openSocialSignIn('x'),
   analytics: (id, range) => authApi.get(`/x/analytics?id=${encodeURIComponent(id)}&range=${encodeURIComponent(range)}`),
   rename: (id, label) => authApi.post('/x/rename', { id, label }),
   disconnect: id => authApi.post('/x/disconnect', { id }),
 };
 export const tiktok = {
   status: () => authApi.get('/tiktok/status'),
-  connect: async () => { const { url } = await authApi.post('/tiktok/connect'); window.location.assign(url); },
+  connect: () => openSocialSignIn('tiktok'),
   analytics: (id, range) => authApi.get(`/tiktok/analytics?id=${encodeURIComponent(id)}&range=${encodeURIComponent(range)}`),
   rename: (id, label) => authApi.post('/tiktok/rename', { id, label }),
   disconnect: id => authApi.post('/tiktok/disconnect', { id }),

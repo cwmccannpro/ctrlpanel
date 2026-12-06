@@ -2,6 +2,10 @@
 
 Socials connects YouTube channels, Instagram professional accounts, X accounts and TikTok accounts. Choose **Sign in with** a provider and approve read access. After sign-in, a single connected account opens directly. If YouTube returns multiple channels, choose one from **Connected accounts**. Each account has its own sidebar entry and analytics page. **Load analytics** on the overview compares connected accounts.
 
+To group accounts, open **Manage Socials**, then choose **New folder** under **Sidebar folders**. Use the folder picker on each account card to move it. Deleting a folder moves its accounts back to the top level of Socials.
+
+Each sign-in click opens a separate tab with its own OAuth attempt. A provider may still use its existing browser session. YouTube prompts for account selection and Instagram asks for credentials again. X and TikTok may require switching accounts on the provider's site first.
+
 ## Activate the integration
 
 1. Apply `migrations/20261011-social-connections.sql` and `migrations/20261119-tiktok-social.sql` to prepare token storage. Both are safe to rerun and also appear in `supabase-schema.sql`.
@@ -26,11 +30,11 @@ Official references: [YouTube channel reports](https://developers.google.com/you
 
 Set `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` and `INSTAGRAM_REDIRECT_URI`; optionally pin `INSTAGRAM_API_VERSION`. Use the app ID and secret from **Instagram API with Instagram Login**, rather than the top-level Meta app. A Facebook Page is not required. The account must be Business or Creator.
 
-Grant `instagram_business_basic` and `instagram_business_manage_insights`. For your own accounts in Development mode, assign the Instagram tester role and accept the invitation in Instagram. Connecting accounts outside app roles may require Meta App Review/Advanced Access. Register the callback in Instagram login settings.
+Grant `instagram_business_basic` and `instagram_business_manage_insights`. If Instagram says **Insufficient Developer Role**, add the exact professional account in **Meta App Dashboard → App Roles → Roles** or **Instagram → API setup with Instagram login**. Sign into that Instagram account and accept any pending invitation under **Settings → Apps and websites → Tester invites**, then retry. Connecting accounts you don't own or manage requires Advanced Access. Register the callback in Instagram login settings.
 
 Connect each account separately. The long-lived token lasts about 60 days and refreshes on use when fewer than 20 days remain. An expired account must reconnect. Totals use the requested 7/14/28/30-day window; recent content insights are lifetime metrics. Unsupported metrics display “—”; new-follower series requires sufficient followers.
 
-Official reference: [Instagram API with Instagram Login](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/).
+Official references [Meta app setup for Instagram](https://developers.facebook.com/documentation/instagram-platform/create-an-instagram-app) and [Business Login for Instagram](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login).
 
 ## X
 
@@ -55,7 +59,7 @@ Official references [Login Kit for Web](https://developers.tiktok.com/docs/en/lo
 All four providers use `backend/socials.js` in Express and the Worker.
 
 - `GET /api/<platform>/status`: bearer-authenticated configuration check and safe account metadata.
-- `POST /api/<platform>/connect`: returns the provider URL and sets a short-lived HttpOnly, SameSite=Lax cookie. Session tokens are never included in redirect URLs.
+- `POST /api/<platform>/connect`: returns the provider URL and sets a short-lived HttpOnly, SameSite=Lax cookie scoped to that attempt's callback. Session tokens stay in the Authorization header.
 - `GET /api/<platform>/callback`: validates signed, expiring state and the originating browser cookie; exchanges the provider code and clears the cookie. X includes PKCE.
 - `GET /api/<platform>/analytics?id=&range=`: verified owner's analytics only.
 - `POST /api/<platform>/rename` / `disconnect`: verified owner's account row only.

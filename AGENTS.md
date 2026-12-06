@@ -91,6 +91,8 @@
   (elkbledom bytes, write without response + 0.3 s settle via
   `NO_RESPONSE_PROFILES` / `SETTLE_SECONDS` in `room_protocol.py`). It advertises
   rarely, so commands can miss until it advertises again (power-cycle helps).
+- Fifth light (2026-12-05): `sunset`, "Sunset lamp" (Amazon sunset projector),
+  LEDnetWF02002791D541, product 0x27, profile `lednetwf-v5`, `cct: false` (RGB only).
 
 ## AI access + spend limits (2026-10-12)
 - **Every `/api/ai/*` route needs a signed-in user** (Bearer token only — never `?token=`). One dispatcher, `backend/ai.js`

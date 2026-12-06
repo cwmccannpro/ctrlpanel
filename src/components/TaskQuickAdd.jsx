@@ -43,7 +43,7 @@ export default function TaskQuickAdd({ board, column }) {
           id={id}
           ref={inputRef}
           className="input"
-          placeholder={`Add to ${column}…`}
+          placeholder="New task…"
           value={text}
           onChange={(e) => { setText(e.target.value); setError(''); }}
           readOnly={saving}

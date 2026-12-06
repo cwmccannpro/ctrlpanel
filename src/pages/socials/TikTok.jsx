@@ -50,10 +50,9 @@ function TikTokAnalytics({ account }) {
     catch (e) { setError(e.message); setAction(''); }
   };
   const reconnect = async () => {
-    setAction('reconnect');
     setError('');
     try { await tiktok.connect(); }
-    catch (e) { setError(e.message); setAction(''); }
+    catch (e) { setError(e.message); }
   };
 
   return <div className="fade-in social-sections">

@@ -20,6 +20,18 @@
 .dash2-idea-score { color: var(--accent); min-width: 24px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .dash2-idea-row .list-row-title { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .dash2-idea-row small { display: block; margin-top: 4px; color: var(--text-secondary); font-size: 11px; }
+.dash2 :is(.dash2-panel-body, .dash2-tasks, .dp-timeline .wk-body) {
+  --dash2-scroll-thumb: transparent;
+  scrollbar-color: var(--dash2-scroll-thumb) transparent;
+  scrollbar-width: thin;
+}
+.dash2 :is(.dash2-panel-body, .dash2-tasks, .dp-timeline .wk-body).is-scrolling {
+  --dash2-scroll-thumb: var(--text-muted);
+}
+.dash2 :is(.dash2-panel-body, .dash2-tasks, .dp-timeline .wk-body)::-webkit-scrollbar-thumb {
+  background: var(--dash2-scroll-thumb);
+}
+.dash2-panel-body .list-row:not(:has(+ .list-row)) { border-bottom: 0; }
 .dash2-instagram-range { margin-bottom: 14px; }
 .dash2-picker-modal { display: flex; flex-direction: column; overflow: hidden; }
 .dash2-picker-modal .modal-header { flex-shrink: 0; }

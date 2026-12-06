@@ -91,7 +91,7 @@ function SidebarOrderList({ entries, group, sensors, locked, visibilityDisabled 
             locked={locked} sortable={sortable} autoFocus={autoFocus && index === 0} onToggle={onToggle}>
             {entry.items?.length > 0 && <div className="sidebar-visibility-group">
               <SidebarOrderList entries={entry.items} group={entry.id} sensors={sensors} shown={shown}
-                locked={locked} visibilityDisabled={!shown(entry.id)} onToggle={onToggle} onReorder={onReorder} />
+                locked={locked} visibilityDisabled={visibilityDisabled || !shown(entry.id)} onToggle={onToggle} onReorder={onReorder} />
             </div>}
           </SidebarOrderRow>
         ))}
@@ -118,7 +118,7 @@ export default function SidebarVisibility({ autoFocus = false }) {
   const order = preferences?.sidebarOrder || {};
   const draftVisibility = pending?.section === 'sidebarVisibility' ? { ...visibility, ...pending.patch } : visibility;
   const shown = (id) => sidebarItemVisible(draftVisibility, id);
-  const entries = orderedSidebarEntries(sidebarNavigation({ projects: projects.rows, socials }),
+  const entries = orderedSidebarEntries(sidebarNavigation({ projects: projects.rows, socials, socialFolders: preferences?.socialFolders }),
     pending?.section === 'sidebarOrder' ? { ...order, ...pending.patch } : order);
   const locked = !settings || !!pending;
 

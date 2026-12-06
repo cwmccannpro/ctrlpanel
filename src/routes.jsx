@@ -9,6 +9,8 @@ import { projectCrmPath } from './lib/projectRoutes.js';
 // Every page is its own chunk: a first visit downloads the shell + the page you open; the
 // rest are fetched on demand (and warmed while idle — see lib/prefetch.js).
 const loaders = {
+  Read: () => import('./pages/Read.jsx'),
+  OpenReadPdf: () => import('./pages/OpenReadPdf.jsx'),
   Drive: () => import('./pages/Drive.jsx'),
   RoomControl: () => import('./pages/RoomControl.jsx'),
   Dashboard: () => import('./pages/Dashboard.jsx'),
@@ -28,6 +30,8 @@ const loaders = {
   TikTok: () => import('./pages/socials/TikTok.jsx'),
 };
 const Dashboard = lazy(loaders.Dashboard);
+const Read = lazy(loaders.Read);
+const OpenReadPdf = lazy(loaders.OpenReadPdf);
 const Drive = lazy(loaders.Drive);
 const RoomControl = lazy(loaders.RoomControl);
 const Calendar = lazy(loaders.Calendar);
@@ -48,6 +52,8 @@ const TikTok = lazy(loaders.TikTok);
 // Order = prefetch order (most-visited first). Dashboard loads with the first render.
 export const pageLoaders = [
   loaders.Drive,
+  loaders.Read,
+  loaders.OpenReadPdf,
   loaders.RoomControl,
   loaders.ToDo,
   loaders.Calendar,
@@ -78,6 +84,8 @@ function LegacyCrmRoute() {
 }
 
 export const appChildren = [
+  { path: 'read', element: <Read /> },
+  { path: 'read/:bookId', element: <OpenReadPdf /> },
   { path: 'drive', element: <Drive /> },
   { path: 'room', element: <RoomControl /> },
   { index: true, element: <Dashboard /> },

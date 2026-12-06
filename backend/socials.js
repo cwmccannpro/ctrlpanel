@@ -1,5 +1,5 @@
 // One social dispatcher shared by Express and Worker, including setup checks.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { verifyUserToken } from './google.js';
 import * as yt from './youtube.js';
@@ -29,14 +29,19 @@ const providers = {
 const response = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers },
 });
-const cookieName = p => `ctrlpanel_social_${p}`;
-function cookie(platform, value, uri, clear = false) {
-  return `${cookieName(platform)}=${value}; Path=/api/${platform}; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 600}${uri.startsWith('https:') ? '; Secure' : ''}`;
+const cookieName = (platform, state) => `ctrlpanel_social_${platform}_${createHash('sha256').update(state).digest('hex').slice(0, 32)}`;
+function cookie(platform, state, value, uri, clear = false) {
+  return `${cookieName(platform, state)}=${value}; Path=/api/${platform}/callback; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 600}${uri.startsWith('https:') ? '; Secure' : ''}`;
 }
-function readCookie(request, platform) {
-  const entry = (request.headers.get('cookie') || '').split(';').map(v => v.trim()).find(v => v.startsWith(`${cookieName(platform)}=`));
+function readCookie(request, platform, state) {
+  const name = cookieName(platform, state);
+  const entry = (request.headers.get('cookie') || '').split(';').map(v => v.trim()).find(v => v.startsWith(`${name}=`));
   try { return JSON.parse(Buffer.from(entry?.slice(entry.indexOf('=') + 1) || '', 'base64url').toString()); } catch { return null; }
 }
+
+const instagramRoleError = /insufficient[ _-]+developer[ _-]+role/i;
+const instagramRoleHelp = 'Instagram denied access for this account. In Meta App Dashboard, add the exact Instagram Business or Creator account. Accept any pending Instagram Tester invitation in Instagram under Apps and websites, then sign in again.';
+
 export async function socialSetup(platform, userId) {
   const p = providers[platform];
   const missing = p.required.filter(key => !process.env[key]);
@@ -75,21 +80,27 @@ export async function handleSocialRequest(request) {
     const uri = p.redirect();
     const base = process.env.FRONTEND_URL || url.origin;
     const back = new URL('/socials', base);
+    const state = url.searchParams.get('state');
+    const headers = new Headers({ 'Cache-Control': 'no-store' });
     try {
-      const state = url.searchParams.get('state');
-      const saved = readCookie(request, platform);
-      if (!state || saved?.state !== state) throw new Error('This connection must finish in the browser where it started. Please connect again.');
+      const saved = state && readCookie(request, platform, state);
+      if (!saved || saved.state !== state) throw new Error('This sign-in attempt expired or was opened in another browser. Please connect again.');
+      headers.set('Set-Cookie', cookie(platform, state, '', uri, true));
       const userId = p.verify(state);
+      if (platform === 'instagram' && ['error', 'error_reason', 'error_description'].some(key => instagramRoleError.test(url.searchParams.get(key)))) {
+        throw new Error(instagramRoleHelp);
+      }
       if (url.searchParams.get('error')) throw new Error('Sign-in was cancelled or denied. Please connect again and approve the requested permissions.');
       const ids = await p.exchange(userId, url.searchParams.get('code'), saved.verifier);
       if (ids.length === 1) back.pathname = `/socials/${platform}/${encodeURIComponent(ids[0])}`;
       back.searchParams.set(platform, 'connected');
     } catch (e) {
       back.searchParams.set(platform, 'error');
-      back.searchParams.set('message', e.message || 'Connection failed.');
+      const message = platform === 'instagram' && instagramRoleError.test(e.message) ? instagramRoleHelp : e.message;
+      back.searchParams.set('message', message || 'Connection failed.');
     }
-    return new Response(null, { status: 302, headers: { Location: back.toString(), 'Cache-Control': 'no-store',
-      'Set-Cookie': cookie(platform, '', uri, true) } });
+    headers.set('Location', back.toString());
+    return new Response(null, { status: 302, headers });
   }
   // Session tokens travel only in Authorization, never in OAuth redirect URLs.
   const authorization = request.headers.get('authorization') || '';
@@ -112,7 +123,7 @@ export async function handleSocialRequest(request) {
       const state = p.sign(user.id);
       const verifier = randomBytes(32).toString('base64url');
       return response({ url: p.auth(state, verifier) }, 200, {
-        'Set-Cookie': cookie(platform, Buffer.from(JSON.stringify({ state, verifier })).toString('base64url'), setup.redirectUri),
+        'Set-Cookie': cookie(platform, state, Buffer.from(JSON.stringify({ state, verifier })).toString('base64url'), setup.redirectUri),
       });
     }
     if (action === 'analytics' && method === 'GET') return response(await p.analytics(user.id, url.searchParams.get('id'), url.searchParams.get('range') || undefined));

@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { collectContext, containsSecret, syncDecision, noteHash } from '../tools/contentContext.mjs';
 import { fitCamera, projectStar, starPosition } from '../src/lib/knowledgeGraph.js';
-import { buildKnowledgeTree, filterKnowledgeNotes, knowledgeFolderPaths } from '../src/lib/knowledgeTree.js';
+import { buildKnowledgeTree, filterKnowledgeNotes, knowledgeDropOrder, knowledgeDropTarget, knowledgeFolderPaths } from '../src/lib/knowledgeTree.js';
+import { PROJECTS_FOLDER, projectFolderPath } from '../src/lib/contextFolders.js';
 
 test('context discovery excludes fluff and empty files; references build stable cross-links', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'ctrl-context-'));
@@ -76,4 +77,34 @@ test('explicit empty nested folders survive an empty note list', () => {
   const tree = buildKnowledgeTree([], ['Ideas/Research']);
   assert.equal(tree.folders[0].folders[0].path, 'Ideas/Research');
   assert.equal(tree.count, 0);
+});
+
+test('folder and note rows share a persistent order without losing hidden siblings', () => {
+  const notes = [{ id: 'a', title: 'First', pinned: true }, { id: 'z', title: 'Last' }];
+  const tree = buildKnowledgeTree(notes, ['Research', 'Work']);
+  const [research, work, first, last] = tree.children;
+  const target = knowledgeDropTarget(last, research, 'before', '', {});
+  const order = knowledgeDropOrder(tree, last, target);
+  assert.deepEqual(order[''], [last.key, research.key, work.key, first.key]);
+  assert.deepEqual(buildKnowledgeTree(notes, ['Research', 'Work'], {}, order).children.map(entry => entry.key), order['']);
+  assert.equal(knowledgeDropOrder(tree, work, knowledgeDropTarget(work, research, 'after', '', {})), null);
+});
+
+test('tree drops reparent notes and folders and reject collisions, cycles, and moves out of a project view', () => {
+  const project = projectFolderPath('project');
+  const names = { [PROJECTS_FOLDER]: 'Projects', [project]: 'Project' };
+  const tree = buildKnowledgeTree([{ id: 'note', title: 'File', folder: 'A' }], ['A/Child', 'B/Child', project], names);
+  const [a, b, wrapper] = tree.children;
+  const [child, note] = a.folder.children;
+  const [projectRow] = wrapper.folder.children;
+  assert.equal(knowledgeDropTarget(a, child, 'inside', '', names), null);
+  assert.equal(knowledgeDropTarget(projectRow, a, 'inside', '', names), null);
+  assert.equal(knowledgeDropTarget(note, b, 'after', project, names), null);
+  assert.equal(knowledgeDropOrder(tree, child, knowledgeDropTarget(child, b, 'inside', '', names)), null);
+  assert.deepEqual(knowledgeDropOrder(tree, a, knowledgeDropTarget(a, b, 'inside', '', names)), {
+    '': [b.key, wrapper.key], B: [child.key, a.key],
+  });
+  assert.deepEqual(knowledgeDropOrder(tree, note, knowledgeDropTarget(note, null, 'inside', '', names)), {
+    A: [child.key], '': [a.key, b.key, wrapper.key, note.key],
+  });
 });

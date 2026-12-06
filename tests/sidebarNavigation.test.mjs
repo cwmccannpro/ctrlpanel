@@ -116,15 +116,17 @@ test('sidebar visibility leaves widget settings and other preferences intact', (
 
 test('saved sidebar order can move folders, devices and Settings across the pinned divider', () => {
   const defaults = orderedSidebarEntries(all).map(sidebarEntryId);
-  assert.deepEqual(defaults.slice(-4), ['sidebar:pinned', '/room', '/drive', '/settings']);
+  assert.deepEqual(defaults.slice(-5), ['sidebar:pinned', '/room', '/read', '/drive', '/settings']);
   const order = { root: ['folder:projects', '/drive', '/settings', '/todo', 'sidebar:pinned', '/calendar', '/room'] };
   const visible = visibleSidebarNavigation(all, { '/todo': false, '/settings': false });
   const entries = orderedSidebarEntries(visible, order).map(sidebarEntryId);
-  assert.deepEqual(entries.slice(0, 3), ['folder:projects', '/drive', '/settings']);
+  assert.deepEqual(entries.slice(0, 4), ['folder:projects', '/read', '/drive', '/settings']);
   assert.deepEqual(entries.slice(-3), ['sidebar:pinned', '/calendar', '/room']);
   assert.ok(entries.indexOf('/context') < entries.indexOf('sidebar:pinned'));
   assert.equal(entries.includes('/todo'), false);
-  assert.equal(orderedSidebarEntries(all, order).map(sidebarEntryId)[3], '/todo');
+  assert.equal(orderedSidebarEntries(all, order).map(sidebarEntryId)[4], '/todo');
+  const explicit = orderedSidebarEntries(all, { root: [...order.root, '/read'] }).map(sidebarEntryId);
+  assert.ok(explicit.indexOf('/read') > explicit.indexOf('sidebar:pinned'));
 });
 
 test('folder order survives project renames and hidden pages, and new projects stay visible', () => {
@@ -140,4 +142,21 @@ test('folder order survives project renames and hidden pages, and new projects s
 test('reordering available items keeps a slot for pages temporarily missing from a folder', () => {
   assert.deepEqual(mergeSidebarOrder(['/socials/a', '/socials/offline', '/socials/b'], ['/socials/b', '/socials/a', '/socials/new']),
     ['/socials/b', '/socials/offline', '/socials/a', '/socials/new']);
+});
+
+test('Socials can group accounts across providers and keeps empty folders', () => {
+  const studio = 'folder:socials:studio';
+  const empty = 'folder:socials:empty';
+  const video = '/socials/youtube/youtube-1';
+  const instagram = '/socials/instagram/instagram-1';
+  const socialFolders = { [studio]: 'Studio', [empty]: 'Ideas', [video]: studio, [instagram]: studio };
+  const navigation = sidebarNavigation({ ...workspace, socialFolders });
+  const items = (nav, order) => orderedSidebarEntries(nav, order).find(folder => folder.id === 'folder:socials').items;
+  assert.deepEqual(items(navigation).map(sidebarEntryId), [studio, empty]);
+  assert.deepEqual(items(navigation, { [studio]: [instagram, video] })[0].items.map(sidebarEntryId), [instagram, video]);
+  assert.deepEqual(items(navigation)[1].items, []);
+  assert.deepEqual(items(visibleSidebarNavigation(navigation, { [video]: false }))[0].items.map(sidebarEntryId), [instagram]);
+  assert.deepEqual(items(visibleSidebarNavigation(navigation, { [studio]: false })).map(sidebarEntryId), [empty]);
+  const deleted = sidebarNavigation({ ...workspace, socialFolders: { ...socialFolders, [studio]: null } });
+  assert.deepEqual(items(deleted).map(sidebarEntryId), [empty, video, instagram]);
 });
