@@ -94,7 +94,8 @@ function normalize(saved, containerWidth, configs = []) {
     // Still on the previous default (now the Work layout, with or without the retired
     // Opportunities panel) and never customized -> move to Today.
     const oldWork = [['quick_add', 'upcoming_tasks', 'board'], ['schedule', 'projects'], ['knowledge', 'opportunities', 'crm']];
-    if ([LAYOUTS.work, oldWork].some((l) => idsOf(saved.columns) === JSON.stringify(l)) && untouched(saved.columns)) return fresh();
+    const previousWork = [['quick_add', 'upcoming_tasks', 'board'], ['schedule', 'projects'], ['knowledge', 'crm']];
+    if ([LAYOUTS.work, previousWork, oldWork].some((l) => idsOf(saved.columns) === JSON.stringify(l)) && untouched(saved.columns)) return fresh();
 
     const columns = saved.columns.slice(0, MAX_COLS).map(cleanColumn);
     const widths = Array.isArray(saved.widths)

@@ -196,6 +196,7 @@ export const sheets = {
   meta: (id) => authApi.get(`/sheets/meta?id=${encodeURIComponent(id)}`),
   values: (id, sheet) => authApi.get(`/sheets/values?id=${encodeURIComponent(id)}&sheet=${encodeURIComponent(sheet)}`),
   setCell: (id, sheet, row, col, value) => authApi.post('/sheets/cell', { id, sheet, row, col, value }),
+  callOutcome: (id, sheet, row, version, outcome) => authApi.post('/sheets/call-outcome', { id, sheet, row, version, outcome }),
   append: (id, sheet, values) => authApi.post('/sheets/append', { id, sheet, values }),
   deleteRows: (id, sheetId, rows) => authApi.post('/sheets/delete-rows', { id, sheetId, rows }),
 };

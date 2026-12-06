@@ -17,6 +17,7 @@ import FinancePanel from './FinancePanel.jsx';
 import NutritionPanel from './NutritionPanel.jsx';
 import RoomControlPanel from './RoomControlPanel.jsx';
 import DrivePanel from './DrivePanel.jsx';
+import DashboardCalls from './DashboardCalls.jsx';
 import NextTaskPanel from './NextTaskPanel.jsx';
 import NutritionMacrosPanel from './NutritionMacrosPanel.jsx';
 import InstagramPanel from './InstagramPanel.jsx';
@@ -829,6 +830,7 @@ export const PANELS = [
   { id: 'schedule', title: 'Day Plan', description: 'Calendar events and draggable task time blocks.', icon: 'ti-timeline-event', group: 'Work', Component: DayPlanPanel },
   { id: 'projects', title: 'Projects', description: 'Active projects, progress, and linked work.', icon: 'ti-folder', group: 'Work', Component: ProjectsPanel },
   { id: 'crm', title: 'CRM Pipeline', description: 'A snapshot of contacts in your CRM pages.', icon: 'ti-users', group: 'Work', Component: CrmPanel },
+  { id: 'todays_calls', title: 'Today’s Calls', description: 'Log outcomes for the five highest-priority calls across linked lead sheets.', icon: 'ti-phone', group: 'Work', Component: DashboardCalls },
   // Finance
   { id: 'networth', title: 'Assets', description: 'Account balances and total assets.', icon: 'ti-wallet', group: 'Finance', Component: (props) => <FinancePanel {...props} kind="networth" /> },
   { id: 'cashflow', title: 'Cashflow', description: 'Income, spending, and what remains this month.', icon: 'ti-arrows-exchange', group: 'Finance', Component: (props) => <FinancePanel {...props} kind="cashflow" /> },
@@ -865,7 +867,7 @@ export const LAYOUTS = {
   work: [
     ['quick_add', 'upcoming_tasks', 'board'],
     ['schedule', 'projects'],
-    ['knowledge', 'crm'],
+    ['knowledge', 'crm', 'todays_calls'],
   ],
 };
 export const DEFAULT_LAYOUT = LAYOUTS.today;

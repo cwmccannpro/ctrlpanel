@@ -1,11 +1,13 @@
 import { useState, useEffect, useMemo, useRef, useCallback, useId } from 'react';
 import CrmTextPreview from './CrmTextPreview.jsx';
 import CrmSheetTabs from './CrmSheetTabs.jsx';
+import TodaysCalls, { useCallDay } from './TodaysCalls.jsx';
 import Spinner from './shared/Spinner.jsx';
 import SheetsLogo from './SheetsLogo.jsx';
 import { useToast } from './Toaster.jsx';
 import { useMediaQuery } from '../lib/useMediaQuery.js';
 import { sheets } from '../lib/api.js';
+import { sheetCalls } from '../lib/callQueue.js';
 import {
   PAGE_SIZE, cellLink, distinctValues, filterRows, rowSignature, sortRows, staleSelection,
   withCell, withoutRows,
@@ -43,6 +45,7 @@ function SheetTable({ board, tab, onSetup, onRefreshMeta }) {
   const id = board.spreadsheet_id;
   const { title: sheetName, sheetId } = tab;
   const toast = useToast();
+  const today = useCallDay();
   const [initialData] = useState(() => getCachedSheet(id, sheetName));
   const [data, setData] = useState(initialData || EMPTY);
   const [phase, setPhase] = useState(initialData ? 'ready' : 'loading'); // loading | ready | error
@@ -179,6 +182,9 @@ function SheetTable({ board, tab, onSetup, onRefreshMeta }) {
     () => sortRows(filterRows(data.rows, search, filters), sort.col, sort.dir),
     [data.rows, search, filters, sort]
   );
+  const calls = useMemo(() => sheetCalls(data, today)?.map((lead) => ({
+    ...lead, id, tab: sheetName, data, key: lead.row.row,
+  })), [data, today, id, sheetName]);
   const page = filtered.slice(0, shown);
   const visibleCols = useMemo(() => data.headers.map((_, i) => i).filter((i) => !hidden.includes(i)), [data.headers, hidden]);
   const activeFilters = Object.keys(filters).length;
@@ -289,6 +295,13 @@ function SheetTable({ board, tab, onSetup, onRefreshMeta }) {
 
   return (
     <>
+      {calls && <TodaysCalls leads={calls} error={error?.message} onRefresh={refreshSheet} onReadOnly={() => markAccess('view')}
+        onSaved={(_, next) => {
+          dataRef.current = next;
+          setData(next);
+          markAccess('edit');
+          refresh();
+        }} />}
       <div className="toolbar crm-view-toolbar">
         <div className="search-input">
           <i className="ti ti-search" />
@@ -352,7 +365,7 @@ function SheetTable({ board, tab, onSetup, onRefreshMeta }) {
         </div>
       )}
 
-      {error && (
+      {error && !calls && (
         <p className="body-text crm-error" role="alert">
           Couldn’t refresh from Google ({error.message}). Showing the last copy.
         </p>

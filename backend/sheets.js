@@ -23,6 +23,8 @@
 // fake Google.
 // ============================================================
 
+import { CALL_OUTCOMES, callColumns, callDay, callLead, callRowVersion, callWrite } from '../src/lib/callQueue.js';
+
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
 const tokenUrl = () => process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token';
 const sheetsApi = () => process.env.GOOGLE_SHEETS_API_BASE || 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -356,10 +358,10 @@ export async function getSpreadsheet(spreadsheetId) {
  * percentages), blank rows are dropped, and `truncated` is set when the tab has
  * more than `maxRows` data rows.
  */
-export async function readSheet(spreadsheetId, sheetTitle, { maxRows = MAX_ROWS } = {}) {
+export async function readSheet(spreadsheetId, sheetTitle, { maxRows = MAX_ROWS, layout } = {}) {
   const id = assertId(spreadsheetId);
   const title = assertTitle(sheetTitle);
-  const { headerRow, checkboxColumns } = await sheetLayout(id, title);
+  const { headerRow, checkboxColumns } = layout || await sheetLayout(id, title);
   const range = `${quoteTitle(title)}!A${headerRow}:${MAX_COLS_RANGE}${headerRow + maxRows + 1}`; // header + maxRows + 1 sentinel row
   const data = await gapi(
     `${sheetsApi()}/${encodeURIComponent(id)}/values/${encodeURIComponent(range)}?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE`
@@ -450,11 +452,74 @@ export async function deleteRows(spreadsheetId, sheetId, rowNumbers = []) {
   return { ok: true, deleted: sorted.length };
 }
 
+function callCell(sheetId, row, { col, value, date }) {
+  const data = {};
+  if (date && value) {
+    data.userEnteredValue = { numberValue: Date.parse(value) / 86400000 + 25569 };
+    data.userEnteredFormat = { numberFormat: { type: 'DATE', pattern: 'yyyy-mm-dd' } };
+  } else if (value) {
+    data.userEnteredValue = { stringValue: value };
+  }
+  return { updateCells: {
+    start: { sheetId, rowIndex: row - 1, columnIndex: col },
+    rows: [{ values: [data] }],
+    fields: date && value ? 'userEnteredValue,userEnteredFormat.numberFormat' : 'userEnteredValue',
+  } };
+}
+
+// Serialize outcomes within a workbook in this runtime so two writes cannot
+// both allocate new columns from the same header. Google applies each batch together.
+const callWrites = new Map();
+async function logCall(id, { sheet, row, version, outcome }) {
+  const title = assertTitle(sheet);
+  if (!Number.isInteger(row) || row < 2 || !/^[a-f0-9]{64}$/.test(version)
+    || !CALL_OUTCOMES.some(({ label }) => label === outcome)) {
+    throw new SheetsError('bad_request', 'Choose a valid call outcome and lead.', 400);
+  }
+  const previous = callWrites.get(id) || Promise.resolve();
+  const write = previous.catch(() => {}).then(async () => {
+    const meta = await getSpreadsheet(id);
+    const tab = meta.sheets.find((entry) => entry.title === title);
+    if (!tab) throw new SheetsError('tab_missing', 'That tab no longer exists. Refresh the queue.', 409);
+    const data = await readSheet(id, title, { layout: tab });
+    const live = data.rows.find((entry) => entry.row === row);
+    const today = callDay();
+    if (!live || await callRowVersion(data.headers, live) !== version || !callLead(live, callColumns(data.headers), today)) {
+      throw new SheetsError('stale_call', 'This lead changed. Review the refreshed queue before logging an outcome.', 409);
+    }
+    const result = callWrite(data.headers, outcome, today);
+    const needed = data.headers.length + result.additions.length;
+    if (needed > 702) throw new SheetsError('bad_request', 'Make room for the call tracking columns before logging an outcome.', 400);
+    const requests = [];
+    if (tab.cols < needed) {
+      requests.push({ appendDimension: { sheetId: tab.sheetId, dimension: 'COLUMNS', length: needed - tab.cols } });
+    }
+    requests.push(...result.additions.map((cell) => callCell(tab.sheetId, tab.headerRow, cell)));
+    requests.push(...result.cells.map((cell) => callCell(tab.sheetId, row, cell)));
+    await gapi(`${sheetsApi()}/${encodeURIComponent(id)}:batchUpdate`,
+      { method: 'POST', body: JSON.stringify({ requests }) }, { write: true });
+    return result;
+  });
+  callWrites.set(id, write);
+  try {
+    return await write;
+  } finally {
+    if (callWrites.get(id) === write) callWrites.delete(id);
+  }
+}
+
+/* ---- One dispatcher for both runtimes ---- */
+
+/**
+ * `/api/sheets/<action>` after authentication. Express (backend/routes/sheets.js)
+ * and the Worker (worker/index.js) both call this, so the route surface cannot
+ * drift between them. Returns `{ status, json }`, or null for an unknown action.
+ */
 export async function handleSheetsRequest(method, action, query = {}, body = {}, { user, maxRows, excludeFinance = false } = {}) {
   try {
     const id = method === 'GET' ? query.id : body.id;
     let sheet = query.sheet;
-    if (id && ['meta', 'values', 'cell', 'append', 'delete-rows'].includes(action)) {
+    if (id && ['meta', 'values', 'cell', 'append', 'delete-rows', 'call-outcome'].includes(action)) {
       // The generic CRM surface must not bypass Finance's owner checks.
       const meta = await getSpreadsheet(id);
       if (meta.sheets.some((s) => s.title === '_CTRLpanel')) {
@@ -474,6 +539,7 @@ export async function handleSheetsRequest(method, action, query = {}, body = {},
       if (action === 'check') return { status: 200, json: await checkSheetsConnection() };
     }
     if (method === 'POST') {
+      if (action === 'call-outcome') return { status: 200, json: await logCall(assertId(id), body) };
       if (action === 'cell') {
         return { status: 200, json: await updateCell(body.id, body.sheet, Number(body.row), Number(body.col), body.value) };
       }

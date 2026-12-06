@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
+import { callDay, callRowVersion } from '../src/lib/callQueue.js';
 import {
   MAX_ROWS,
   SheetsError,
@@ -393,6 +394,43 @@ test('appending to a native table anchors below the summary area', async () => {
   nativeTable();
   await appendRow(ID, 'Contacts', ['Ada', 0, false]);
   assert.equal(sheetsCalls().at(-1).path, `${ID}/values/'Contacts'!A6:append`);
+});
+
+test('call outcomes add tracking headers and update the native table row in one Google batch', async () => {
+  nativeTable();
+  mode.meta.sheets[0].properties.gridProperties = { rowCount: 30, columnCount: 3 };
+  mode.values = [['Business', 'Phone', 'Do not contact'], ['Ada', '212-555-0123', false]];
+  const { headers, rows: [lead] } = await readSheet(ID, 'Contacts');
+  const result = await handleSheetsRequest('POST', 'call-outcome', {}, {
+    id: ID, sheet: 'Contacts', row: lead.row, version: await callRowVersion(headers, lead), outcome: 'Voicemail',
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.json.additions.map(({ value }) => value), ['Call outcome', 'Last touch', 'Next follow-up date', 'Next step']);
+  const [write] = sheetsCalls().filter((call) => call.method === 'POST');
+  const [extend, ...updates] = write.body.requests;
+  assert.deepEqual(extend, { appendDimension: { sheetId: 0, dimension: 'COLUMNS', length: 4 } });
+  assert.deepEqual(updates.map(({ updateCells }) => updateCells.start.rowIndex), [5, 5, 5, 5, 6, 6, 6, 6]);
+  const values = updates.slice(-4).map(({ updateCells }) => updateCells.rows[0].values[0].userEnteredValue);
+  assert.deepEqual(values, [
+    { stringValue: 'Voicemail' }, { numberValue: Date.parse(callDay()) / 86400000 + 25569 },
+    { numberValue: Date.parse(result.json.due) / 86400000 + 25569 }, { stringValue: 'Follow up on voicemail' },
+  ]);
+  assert.equal(Date.parse(result.json.due) - Date.parse(callDay()), 2 * 86400000);
+});
+
+test('call outcomes stop before writing if the row moved or the lead opted out', async () => {
+  mode.values = [['Business', 'Phone', 'DNC'], ['Ada', '212-555-0123', 'FALSE']];
+  const { headers, rows: [lead] } = await readSheet(ID, 'Contacts');
+  const body = { id: ID, sheet: 'Contacts', row: lead.row, version: await callRowVersion(headers, lead), outcome: 'Booked' };
+  mode.values[1][0] = 'Bert';
+  const moved = await handleSheetsRequest('POST', 'call-outcome', {}, body);
+  assert.equal(moved.status, 409);
+  assert.equal(moved.json.code, 'stale_call');
+  mode.values[1][2] = 'TRUE';
+  const { rows: [optedOut] } = await readSheet(ID, 'Contacts');
+  const optOut = await handleSheetsRequest('POST', 'call-outcome', {}, { ...body, version: await callRowVersion(headers, optedOut) });
+  assert.equal(optOut.status, 409);
+  assert.equal(sheetsCalls().some((call) => call.method === 'POST'), false);
 });
 
 test('plain tabs retain FALSE values and ambiguous tables keep row 1 behavior', async () => {
