@@ -12,6 +12,7 @@
 // ============================================================
 import { handleAiRequest } from '../backend/ai.js';
 import { runScheduledWorkspaceReview } from '../backend/workspaceReview.js';
+import { handleAgentUsage } from '../backend/agentUsage.js';
 import { contextRequest } from '../backend/knowledge.js';
 import { handleRoomRequest } from '../backend/room.js';
 import { getPrices, getHistory, getPortfolioHistory } from '../backend/finance.js';
@@ -67,6 +68,7 @@ export default {
       }
 
       /* ---- AI: signed-in users only, with per-user limits (backend/ai.js) ---- */
+      if (pathname === '/api/agent-usage') return handleAgentUsage(request);
       if (pathname.startsWith('/api/ai/')) {
         const response = await handleAiRequest(request, { waitUntil: (p) => ctx.waitUntil(p) });
         if (response) return response;

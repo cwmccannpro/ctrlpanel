@@ -11,6 +11,7 @@ import { useMediaQuery, MOBILE_QUERY } from './lib/useMediaQuery.js';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import PageLoading from './components/PageLoading.jsx';
+import AgentUsage from './components/AgentUsage.jsx';
 import { pageLoaders } from './routes.jsx';
 import { prefetchPages } from './lib/prefetch.js';
 
@@ -24,6 +25,7 @@ function Topbar({ showMenu, navOpen, onMenu }) {
           <i className={`ti ${navOpen ? 'ti-x' : 'ti-menu-2'}`} />
         </button>
       )}
+      {user?.id && <AgentUsage key={user.id} userId={user.id} />}
       <button className="topbar-search" onClick={palette.open} aria-label="Search or jump to anything" title={`Search & quick add (${palette.modKey}+K)`}>
         <i className="ti ti-search" />
         <span className="topbar-search-label">Search or add</span>

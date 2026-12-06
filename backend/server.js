@@ -7,6 +7,7 @@ import express from 'express';
 import cors from 'cors';
 
 import aiRoutes from './routes/ai.js';
+import agentUsageRoutes from './routes/agentUsage.js';
 import calendarRoutes from './routes/calendar.js';
 import icalRoutes from './routes/ical.js';
 import caldavRoutes from './routes/caldav.js';
@@ -40,6 +41,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/ai', aiRoutes);
+app.use('/api/agent-usage', agentUsageRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/ical', icalRoutes); // read-only .ics feeds (iCloud public calendars etc.)
 app.use('/api/caldav', caldavRoutes); // iCloud Calendar read + write (CalDAV, app-specific password)
