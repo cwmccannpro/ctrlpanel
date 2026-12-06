@@ -1,13 +1,14 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import CrmSheet from './CrmSheet.jsx';
 import LinkSheetModal from './LinkSheetModal.jsx';
 import SheetsLogo from './SheetsLogo.jsx';
 import { useWorkspace } from './WorkspaceProvider.jsx';
-import { update, insert, remove } from '../lib/supabase.js';
+import { update, insert, remove, linkProjectCrm } from '../lib/supabase.js';
 import { clearSheetCache } from '../lib/sheetsCache.js';
 import { useProjectContacts } from '../lib/useProjectContacts.js';
-import { projectCrmPath } from '../lib/projectRoutes.js';
+import { crmPath, projectPath } from '../lib/projectRoutes.js';
+import Modal from './shared/Modal.jsx';
 import '../styles/crm.css';
 
 export default function ProjectCrm({ project, boardId = project?.crm_board_id, onBoardChange }) {
@@ -16,10 +17,11 @@ export default function ProjectCrm({ project, boardId = project?.crm_board_id, o
   const [linkNonce, setLinkNonce] = useState(0); // bump after (re)connecting so the sheet view reloads
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const available = project ? crmBoards.rows : crmBoards.rows.filter(
-    (board) => !projects.rows.some((item) => item.crm_board_id === board.id)
-  );
+  const [showProjects, setShowProjects] = useState(false);
+  const projectsTrigger = useRef(null);
+  const available = crmBoards.rows;
   const board = available.find((b) => b.id === boardId);
+  const linkedProjects = board ? projects.rows.filter((item) => item.crm_board_id === board.id) : [];
   const legacy = useProjectContacts(board && !board.spreadsheet_id ? board.id : null);
 
   const saveBoard = async (patch) => {
@@ -65,11 +67,11 @@ export default function ProjectCrm({ project, boardId = project?.crm_board_id, o
   return (
     <div className="crm-page">
       <div className="toolbar crm-page-toolbar">
-        <select className="select" aria-label={project ? 'Project CRM page' : 'Unassigned CRM page'} value={boardId || ''} disabled={busy || crmBoards.loading} onChange={(e) => {
+        <select className="select" aria-label={project ? 'Project CRM page' : 'CRM page'} value={boardId || ''} disabled={busy || crmBoards.loading} onChange={(e) => {
           const next = e.target.value || null;
           run(() => onBoardChange(next));
         }}>
-          <option value="">{project ? 'Select a CRM page' : 'Unassigned CRM pages'}</option>
+          <option value="">{project ? 'Select a CRM page' : 'All CRM pages'}</option>
           {available.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
         <button className="btn btn--ghost btn--icon" aria-label="New CRM page" title="New CRM page" onClick={newBoard} disabled={busy}><i className="ti ti-plus" /></button>
@@ -83,9 +85,14 @@ export default function ProjectCrm({ project, boardId = project?.crm_board_id, o
                 {board.spreadsheet_id && <button className="btn btn--ghost" onClick={() => setLinking(true)}>Change spreadsheet</button>}
                 {project
                   ? <button className="btn btn--ghost" onClick={() => run(() => onBoardChange(null))} disabled={busy}>Unlink from project</button>
-                  : <button className="btn btn--ghost" onClick={deleteBoard} disabled={busy}>Delete page</button>}
+                  : !projects.loading && !projects.error && !linkedProjects.length && <button className="btn btn--ghost" onClick={deleteBoard} disabled={busy}>Delete page</button>}
               </div>
             </details>
+            {project
+              ? <Link className="btn btn--ghost" to={crmPath(board.id)}><i className="ti ti-address-book" aria-hidden="true" /> Open in CRM</Link>
+              : <button type="button" className="btn btn--ghost" ref={projectsTrigger} aria-haspopup="dialog" onClick={() => setShowProjects(true)}>
+                <i className="ti ti-link" aria-hidden="true" /> {linkedProjects.length ? 'Linked projects' : 'Link to project'}
+              </button>}
           </>
         )}
       </div>
@@ -118,10 +125,66 @@ export default function ProjectCrm({ project, boardId = project?.crm_board_id, o
             <button className="btn btn--accent" onClick={newBoard} disabled={busy}><i className="ti ti-plus" /> Create CRM page</button>
           </div>
         : <div className="crm-page-list">
-            {available.map((b) => <Link className="list-row" key={b.id} to={projectCrmPath(projects.rows, b.id)}><SheetsLogo /><span>{b.name}</span><span className="list-row-meta">{b.spreadsheet_title || 'Connect a sheet'}</span><i className="ti ti-chevron-right" /></Link>)}
-            {!available.length && <div className="crm-empty"><p>No unassigned CRM pages.</p><button className="btn" onClick={newBoard} disabled={busy}><i className="ti ti-plus" /> New CRM</button></div>}
+            {available.map((b) => <Link className="list-row" key={b.id} to={crmPath(b.id)}><SheetsLogo /><span>{b.name}</span><span className="list-row-meta">{b.spreadsheet_title || (b.spreadsheet_id ? 'Google Sheets' : 'Connect a sheet')}</span><i className="ti ti-chevron-right" /></Link>)}
+            {!available.length && <div className="crm-empty"><p>No CRM pages yet.</p><button className="btn" onClick={newBoard} disabled={busy}><i className="ti ti-plus" /> New CRM page</button></div>}
           </div>}
       {linking && board && <LinkSheetModal key={board.id} board={board} onClose={() => setLinking(false)} onLinked={async (patch) => { await saveBoard(patch); setLinkNonce((n) => n + 1); }} />}
+      {showProjects && board && <CrmProjectLinks board={board} projects={projects} linkedProjects={linkedProjects} onClose={() => {
+        setShowProjects(false);
+        projectsTrigger.current?.focus();
+      }} />}
     </div>
+  );
+}
+
+function CrmProjectLinks({ board, projects, linkedProjects, onClose }) {
+  const navigate = useNavigate();
+  const [projectId, setProjectId] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const available = projects.rows.filter((project) => !project.crm_board_id && !project.id.startsWith('tmp-'));
+  const canLink = !saving && !projects.loading && !projects.error && available.some((project) => project.id === projectId);
+
+  async function link(event) {
+    event.preventDefault();
+    if (!canLink) return;
+    setSaving(true);
+    setError('');
+    try {
+      const { data, error: failure } = await linkProjectCrm(projectId, board.id);
+      if (failure) throw new Error(failure.message);
+      if (!data?.length) {
+        await projects.reload();
+        throw new Error('This project is no longer available to link. Choose another project.');
+      }
+      projects.setRows((rows) => rows.map((project) => project.id === projectId ? { ...project, crm_board_id: board.id } : project));
+      navigate(projectPath(projectId, 'crm'));
+    } catch (failure) {
+      setError(failure.message || 'Could not link this project.');
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal title={linkedProjects.length ? 'Linked projects' : 'Link to project'} onClose={() => { if (!saving) onClose(); }}>
+      {linkedProjects.map((project) => (
+        <Link className="list-row" key={project.id} to={projectPath(project.id, 'crm')}>
+          <span className="list-row-title">{project.name}</span><i className="ti ti-arrow-right" aria-hidden="true" />
+        </Link>
+      ))}
+      {projects.loading ? <p className="body-text" role="status">Loading projects…</p>
+        : projects.error ? <p className="crm-error" role="alert">Could not load projects. <button type="button" className="btn btn--ghost" onClick={projects.reload}>Retry</button></p>
+        : available.length ? <form onSubmit={link}>
+          <label className="field"><span className="field-label">Project</span>
+            <select className="select" value={projectId} onChange={(event) => setProjectId(event.target.value)} disabled={saving} autoFocus>
+              <option value="">Choose a project</option>
+              {available.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+            </select>
+          </label>
+          <button className="btn btn--accent" type="submit" disabled={!canLink}>{saving ? 'Linking…' : 'Link to project'}</button>
+        </form>
+        : !linkedProjects.length && <p className="body-text">Choose a CRM page in Project Settings to replace an existing link, or <Link to="/projects">create a project</Link>.</p>}
+      {error && <p className="crm-error" role="alert">{error}</p>}
+    </Modal>
   );
 }

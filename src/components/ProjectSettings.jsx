@@ -5,14 +5,14 @@ import { useWorkspace } from './WorkspaceProvider.jsx';
 import Modal from './shared/Modal.jsx';
 import { columnsOf } from '../lib/boards.js';
 import { KANBAN_COLUMNS } from '../lib/mockData.js';
-import { projectCrmPath } from '../lib/projectRoutes.js';
+import { crmPath } from '../lib/projectRoutes.js';
 
 const STATUSES = ['Active', 'Paused', 'Complete'];
 
 export default function ProjectSettings({ project, onSave, onDelete, onClose }) {
   const formId = useId();
   const { user } = useAuth();
-  const { todoBoards, crmBoards, projects } = useWorkspace();
+  const { todoBoards, crmBoards } = useWorkspace();
   const [initial] = useState(() => ({
     name: project.name || '',
     status: project.status || 'Active',
@@ -124,7 +124,7 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
           </label>
           {crmBoards.loading ? <p className="body-text">Loading CRM pages…</p>
             : crmBoards.error ? <p className="project-error" role="alert">Could not load CRM pages. <button className="btn btn--ghost" type="button" onClick={crmBoards.reload}>Retry</button></p>
-            : !crmPages.length && <p className="body-text">Create a page in <Link to={projectCrmPath(projects.rows)}>Unassigned CRM</Link> to link it here.</p>}
+            : !crmPages.length && <p className="body-text">Create a page in <Link to={crmPath()}>CRM</Link> to link it here.</p>}
         </fieldset>
 
         {error && <p className="project-error" role="alert">{error}</p>}

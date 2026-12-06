@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { projectCrmPath } from '../src/lib/projectRoutes.js';
-import { sidebarNavigation } from '../src/lib/sidebarNavigation.js';
 import { contextFolderCatalog, contextFolderTarget, contextTreePath, projectFolderPath } from '../src/lib/contextFolders.js';
 import { buildKnowledgeTree } from '../src/lib/knowledgeTree.js';
 import { DEFAULT_PROJECT_LAYOUT, moveProjectWidget, projectLayout, projectWidgetHeights } from '../src/lib/projectDashboard.js';
 import { sheetCrmPriorities } from '../src/lib/projectCrmPriority.js';
 
-test('legacy CRM links lead to the project or the unassigned CRM view', () => {
+test('contextual CRM links lead to the linked project or the standalone CRM page', () => {
   const projects = [{ id: 'one', crm_board_id: 'linked' }];
   assert.equal(projectCrmPath(projects, 'linked'), '/projects/one/crm');
-  assert.equal(projectCrmPath(projects, 'loose'), '/projects?view=crm&board=loose');
-  assert.equal(sidebarNavigation({ projects }).folders.some((item) => item.id === 'folder:crm'), false);
+  assert.equal(projectCrmPath(projects, 'loose'), '/crm/loose');
 });
 
 test('Context keeps one folder per project, including empty projects and duplicate names', () => {

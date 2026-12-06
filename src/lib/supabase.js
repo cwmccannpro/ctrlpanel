@@ -100,6 +100,11 @@ export async function update(table, id, patch) {
   return supabase.from(table).update(patch).eq('id', id).select();
 }
 
+export async function linkProjectCrm(projectId, boardId) {
+  if (!supabase) return { data: null, error: { message: 'Supabase is not configured.' } };
+  return supabase.from('projects').update({ crm_board_id: boardId }).eq('id', projectId).is('crm_board_id', null).select('id');
+}
+
 export async function remove(table, id) {
   if (!supabase) return { data: null, error: { message: 'supabase-not-configured' } };
   return supabase.from(table).delete().eq('id', id);

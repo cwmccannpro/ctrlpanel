@@ -34,6 +34,17 @@ test('all existing sections and newly added pages are visible by default', () =>
   assert.equal(sidebarItemVisible({ '/todo': null }, '/todo'), true);
 });
 
+test('CRM lists linked and standalone pages with stable sidebar URLs', () => {
+  const navigation = sidebarNavigation({
+    projects: [{ id: 'project-1', name: 'Launch', crm_board_id: 'crm-1' }],
+    crmBoards: [...workspace.crmBoards, { id: 'crm-2', name: 'Referrals' }],
+  });
+  const crm = navigation.folders.find((folder) => folder.id === 'folder:crm');
+  assert.equal(crm.indexTo, '/crm');
+  assert.deepEqual(crm.items.map(sidebarEntryId), ['/crm/crm-1', '/crm/crm-2']);
+  assert.ok(paths(all).includes('/crm/crm-1'));
+});
+
 test('every top-level link and folder can be hidden independently', () => {
   for (const link of all.links) {
     const visible = visibleSidebarNavigation(all, { [link.to]: false });

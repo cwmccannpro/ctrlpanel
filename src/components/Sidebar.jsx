@@ -119,7 +119,7 @@ function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
 }
 
 export default function Sidebar({ collapsed = false, drawer = false, open = false, onClose }) {
-  const { projects, socials } = useWorkspace();
+  const { projects, crmBoards, socials } = useWorkspace();
   const { settings, updateUiPreferences } = useAuth();
   const [customizing, setCustomizing] = useState(false);
   const customizeButtonRef = useRef(null);
@@ -204,11 +204,11 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
     };
   }, [updateUiPreferences, width]);
 
-  // Projects and Socials are dynamic per-user. `indexTo`
+  // CRM, Projects and Socials are dynamic per-user. `indexTo`
   // is the section's overview page — reached from the header's manage button,
   // never by clicking the folder itself.
   const preferences = settings?.ui_preferences;
-  const navigation = sidebarNavigation({ projects: projects.rows, socials, socialFolders: preferences?.socialFolders });
+  const navigation = sidebarNavigation({ projects: projects.rows, crmBoards: crmBoards.rows, socials, socialFolders: preferences?.socialFolders });
   const visible = visibleSidebarNavigation(navigation, preferences?.sidebarVisibility);
   const entries = orderedSidebarEntries(visible, preferences?.sidebarOrder);
   const pinnedAt = entries.findIndex((entry) => entry.id === SIDEBAR_PINNED);

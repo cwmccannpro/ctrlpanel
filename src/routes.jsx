@@ -2,9 +2,7 @@
 // src/main.jsx and the test harness so both render exactly the same pages.
 
 import { lazy } from 'react';
-import { Navigate, useLocation, useParams } from 'react-router-dom';
-import { useWorkspace } from './components/WorkspaceProvider.jsx';
-import { projectCrmPath } from './lib/projectRoutes.js';
+import { Navigate, useLocation } from 'react-router-dom';
 
 // Every page is its own chunk: a first visit downloads the shell + the page you open; the
 // rest are fetched on demand (and warmed while idle — see lib/prefetch.js).
@@ -19,6 +17,7 @@ const loaders = {
   Habits: () => import('./pages/Habits.jsx'),
   Projects: () => import('./pages/Projects.jsx'),
   ProjectDetail: () => import('./pages/ProjectDetail.jsx'),
+  Crm: () => import('./pages/Crm.jsx'),
   KnowledgeBase: () => import('./pages/KnowledgeBase.jsx'),
   Settings: () => import('./pages/Settings.jsx'),
   Health: () => import('./pages/health/Health.jsx'),
@@ -39,6 +38,7 @@ const ToDo = lazy(loaders.ToDo);
 const Habits = lazy(loaders.Habits);
 const Projects = lazy(loaders.Projects);
 const ProjectDetail = lazy(loaders.ProjectDetail);
+const Crm = lazy(loaders.Crm);
 const KnowledgeBase = lazy(loaders.KnowledgeBase);
 const Settings = lazy(loaders.Settings);
 const Health = lazy(loaders.Health);
@@ -61,6 +61,7 @@ export const pageLoaders = [
   loaders.KnowledgeBase,
   loaders.Projects,
   loaders.ProjectDetail,
+  loaders.Crm,
   loaders.Settings,
   loaders.Health,
   loaders.Finance,
@@ -74,13 +75,6 @@ export const pageLoaders = [
 function LegacyKnowledgeRoute() {
   const { search, hash } = useLocation();
   return <Navigate replace to={{ pathname: '/context', search, hash }} />;
-}
-
-function LegacyCrmRoute() {
-  const { boardId } = useParams();
-  const { projects } = useWorkspace();
-  if (boardId && projects.loading) return <p className="body-text">Loading projects…</p>;
-  return <Navigate replace to={projectCrmPath(projects.rows, boardId)} />;
 }
 
 export const appChildren = [
@@ -97,8 +91,7 @@ export const appChildren = [
   { path: 'projects/:id/:tab?', element: <ProjectDetail /> },
   { path: 'context', element: <KnowledgeBase /> },
   { path: 'knowledge', element: <LegacyKnowledgeRoute /> },
-  { path: 'crm', element: <LegacyCrmRoute /> },
-  { path: 'crm/:boardId', element: <LegacyCrmRoute /> },
+  { path: 'crm/:boardId?', element: <Crm /> },
   { path: 'health', element: <Health /> },
   // Existing links open the combined page at their section; queries are retained.
   { path: 'health/nutrition', element: <Health /> },

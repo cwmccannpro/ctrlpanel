@@ -1,11 +1,8 @@
-import { lazy, Suspense } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import Card from '../components/shared/Card.jsx';
 import Badge from '../components/shared/Badge.jsx';
 import { useWorkspace } from '../components/WorkspaceProvider.jsx';
-import { projectCrmPath } from '../lib/projectRoutes.js';
-
-const ProjectCrm = lazy(() => import('../components/ProjectCrm.jsx'));
+import { crmPath } from '../lib/projectRoutes.js';
 
 const statusVariant = { Active: 'green', Paused: 'warm', Complete: 'accent' };
 
@@ -13,7 +10,7 @@ export default function Projects() {
   const { projects } = useWorkspace();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const showCrm = params.get('view') === 'crm';
+  if (params.get('view') === 'crm') return <Navigate replace to={crmPath(params.get('board'))} />;
 
   const addProject = async () => {
     const name = prompt('Project name?');
@@ -25,21 +22,11 @@ export default function Projects() {
   return (
     <div className="fade-in">
       <div className="page-header">
-        <div>
-          <h1 className="page-title">{showCrm ? 'Unassigned CRM' : 'Projects'}</h1>
-        </div>
-        {showCrm
-          ? <Link className="btn" to="/projects"><i className="ti ti-arrow-left" /> All projects</Link>
-          : <div className="row">
-              <Link className="btn btn--ghost" to={projectCrmPath(projects.rows)}><i className="ti ti-address-book" /> Unassigned CRM</Link>
-              <button className="btn btn--accent" onClick={addProject}><i className="ti ti-plus" /> Add Project</button>
-            </div>}
+        <h1 className="page-title">Projects</h1>
+        <button className="btn btn--accent" onClick={addProject}><i className="ti ti-plus" /> Add Project</button>
       </div>
 
-      {showCrm ? <Suspense fallback={<p className="body-text">Loading CRM…</p>}>
-        {projects.loading ? <p className="body-text">Loading projects…</p>
-          : <ProjectCrm boardId={params.get('board')} onBoardChange={(id) => navigate(projectCrmPath(projects.rows, id))} />}
-      </Suspense> : projects.loading ? <p className="body-text">Loading projects…</p>
+      {projects.loading ? <p className="body-text">Loading projects…</p>
       : projects.rows.length === 0 ? (
         <div className="placeholder">
           <i className="ti ti-folder" />

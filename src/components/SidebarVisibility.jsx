@@ -102,7 +102,7 @@ function SidebarOrderList({ entries, group, sensors, locked, visibilityDisabled 
 
 export default function SidebarVisibility({ autoFocus = false }) {
   const { settings, updateUiPreferences } = useAuth();
-  const { projects, socials } = useWorkspace();
+  const { projects, crmBoards, socials } = useWorkspace();
   const [pending, setPending] = useState(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -118,7 +118,7 @@ export default function SidebarVisibility({ autoFocus = false }) {
   const order = preferences?.sidebarOrder || {};
   const draftVisibility = pending?.section === 'sidebarVisibility' ? { ...visibility, ...pending.patch } : visibility;
   const shown = (id) => sidebarItemVisible(draftVisibility, id);
-  const entries = orderedSidebarEntries(sidebarNavigation({ projects: projects.rows, socials, socialFolders: preferences?.socialFolders }),
+  const entries = orderedSidebarEntries(sidebarNavigation({ projects: projects.rows, crmBoards: crmBoards.rows, socials, socialFolders: preferences?.socialFolders }),
     pending?.section === 'sidebarOrder' ? { ...order, ...pending.patch } : order);
   const locked = !settings || !!pending;
 
