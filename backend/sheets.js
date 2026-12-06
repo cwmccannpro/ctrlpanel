@@ -450,29 +450,27 @@ export async function deleteRows(spreadsheetId, sheetId, rowNumbers = []) {
   return { ok: true, deleted: sorted.length };
 }
 
-/* ---- One dispatcher for both runtimes ---- */
-
-/**
- * `/api/sheets/<action>` after authentication. Express (backend/routes/sheets.js)
- * and the Worker (worker/index.js) both call this, so the route surface cannot
- * drift between them. Returns `{ status, json }`, or null for an unknown action.
- */
-export async function handleSheetsRequest(method, action, query = {}, body = {}, { user } = {}) {
+export async function handleSheetsRequest(method, action, query = {}, body = {}, { user, maxRows, excludeFinance = false } = {}) {
   try {
     const id = method === 'GET' ? query.id : body.id;
+    let sheet = query.sheet;
     if (id && ['meta', 'values', 'cell', 'append', 'delete-rows'].includes(action)) {
       // The generic CRM surface must not bypass Finance's owner checks.
       const meta = await getSpreadsheet(id);
       if (meta.sheets.some((s) => s.title === '_CTRLpanel')) {
+        if (excludeFinance) throw new SheetsError('finance_managed', 'Read this workbook through Finance.', 403);
         const config = await financeGoogleRequest(id, `/values/${encodeURIComponent("'_CTRLpanel'!A1:B10")}?valueRenderOption=UNFORMATTED_VALUE`);
         const owner = (config.values || []).find((r) => r[0] === 'owner_email')?.[1];
         if (!user?.email || String(owner || '').trim().toLowerCase() !== user.email.toLowerCase()) throw new SheetsError('owner', 'This finance workbook belongs to a different account.', 403);
         if (method !== 'GET') throw new SheetsError('finance_managed', 'Edit this workbook through Finance, which preserves its record IDs and formulas.', 403);
       }
+      if (excludeFinance && action === 'values' && !meta.sheets.some((tab) => tab.title === sheet)) {
+        sheet = meta.sheets[0]?.title;
+      }
     }
     if (method === 'GET') {
       if (action === 'meta') return { status: 200, json: await getSpreadsheet(query.id) };
-      if (action === 'values') return { status: 200, json: await readSheet(query.id, query.sheet) };
+      if (action === 'values') return { status: 200, json: await readSheet(query.id, sheet, { maxRows }) };
       if (action === 'check') return { status: 200, json: await checkSheetsConnection() };
     }
     if (method === 'POST') {

@@ -4,7 +4,8 @@
   // Deploy:   npm run build && npx wrangler deploy
   // Secrets:  npx wrangler secret put <NAME>   for each of:
   //   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
-  //   ANTHROPIC_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+  //   MOONSHOT_API_KEY, KIMI_REVIEW_OWNER_ID, ANTHROPIC_API_KEY (optional),
+  //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
   //   GOOGLE_REDIRECT_URI (https://<your-domain>/api/calendar/callback),
   //   YOUTUBE_REDIRECT_URI (https://<your-domain>/api/youtube/callback),
   //   INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET,

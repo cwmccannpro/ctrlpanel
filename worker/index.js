@@ -11,6 +11,7 @@
 // process.env populated from Worker secrets/vars).
 // ============================================================
 import { handleAiRequest } from '../backend/ai.js';
+import { runScheduledWorkspaceReview } from '../backend/workspaceReview.js';
 import { contextRequest } from '../backend/knowledge.js';
 import { handleRoomRequest } from '../backend/room.js';
 import { getPrices, getHistory, getPortfolioHistory } from '../backend/finance.js';
@@ -33,6 +34,10 @@ async function userFrom(request, url) {
 }
 
 export default {
+  async scheduled(controller) {
+    await runScheduledWorkspaceReview(controller.scheduledTime);
+  },
+
   async fetch(request, env, ctx) {
     // nodejs_compat populates process.env from env on modern compat dates,
     // but assign defensively so module code always sees the bindings.

@@ -1,5 +1,5 @@
 // ============================================================
-// CTRLpanel — who may spend the server's Anthropic key, and how much.
+// CTRLpanel — who may spend the server's AI keys, and how much.
 //
 // Every AI endpoint needs a signed-in user. Calls that would use the *server*
 // key are then bounded per user: a burst limit (per minute, held in memory by
@@ -19,6 +19,7 @@
 // Workers-compatible: supabase-js over fetch, process.env read at call time.
 // ============================================================
 import { createClient } from '@supabase/supabase-js';
+import { kimiAvailableFor, kimiConfigured } from './kimi.js';
 
 export class AiLimitError extends Error {
   constructor(message, status, code, retryAfter) {
@@ -136,12 +137,15 @@ const FREE_LEASE = Object.freeze({ billable: false, settle: async () => {}, rele
  * `release()` refunds the reservation after a call that spent nothing.
  * `deps.db` / `deps.now` let tests inject a fake Supabase client and clock.
  */
-export async function reserveAi({ user, apiKey, estimateUsd = 0.05 } = {}, deps = {}) {
+export async function reserveAi({ user, apiKey, provider = 'claude', estimateUsd = 0.05 } = {}, deps = {}) {
   if (!user?.id) throw new AiLimitError('Sign in to use AI features.', 401, 'auth');
+  if (provider === 'kimi' && kimiConfigured() && !kimiAvailableFor(user)) {
+    throw new AiLimitError('This Kimi key is limited to the workspace owner.', 403, 'forbidden');
+  }
   // The user's own key, or no server key at all: the server pays nothing.
-  if (apiKey || !process.env.ANTHROPIC_API_KEY) return FREE_LEASE;
+  if (apiKey || !(provider === 'kimi' ? kimiConfigured() : process.env.ANTHROPIC_API_KEY)) return FREE_LEASE;
   if (!mayUseServerKey(user)) {
-    throw new AiLimitError('AI on the shared server key is limited to approved accounts. Add your own Anthropic key in Settings → Connectors.', 403, 'forbidden');
+    throw new AiLimitError('AI on the shared server key is limited to approved accounts.', 403, 'forbidden');
   }
 
   const limits = aiLimits();
@@ -197,21 +201,22 @@ export async function reserveAi({ user, apiKey, estimateUsd = 0.05 } = {}, deps 
 
 // Token usage from an Anthropic response → what settle() records.
 export const spendFromUsage = (usage) =>
-  usage ? { usd: sonnetCostUsd(usage), input_tokens: usage.input_tokens || 0, output_tokens: usage.output_tokens || 0 } : {};
+  usage ? { usd: usage.estimated_cost_usd ?? sonnetCostUsd(usage), input_tokens: usage.input_tokens || 0, output_tokens: usage.output_tokens || 0 } : {};
 
 /**
  * Run `fn` under a lease. `fn(track)` calls track(usage) with the Anthropic
  * usage it saw; a thrown error refunds the reservation.
  */
-export async function withAiLease({ user, apiKey, estimateUsd }, fn, deps) {
-  const lease = await reserveAi({ user, apiKey, estimateUsd }, deps);
+export async function withAiLease(options, fn, deps) {
+  const lease = await reserveAi(options, deps);
   let spend = {};
   try {
     const result = await fn((usage) => { spend = spendFromUsage(usage); });
     await lease.settle(spend);
     return result;
   } catch (e) {
-    await lease.release();
+    if (Number.isFinite(spend.usd)) await lease.settle(spend);
+    else await lease.release();
     throw e;
   }
 }
@@ -223,7 +228,8 @@ export async function getAiUsage(user, deps = {}) {
   const now = deps.now ? deps.now() : Date.now();
   const day = utcDay(now);
   const base = {
-    day, limits, server_key: Boolean(process.env.ANTHROPIC_API_KEY),
+    day, limits, server_key: kimiAvailableFor(user) || Boolean(process.env.ANTHROPIC_API_KEY),
+    provider: kimiAvailableFor(user) ? 'kimi' : 'claude',
     allowed: mayUseServerKey(user),
   };
   const db = deps.db === undefined ? adminDb() : deps.db;

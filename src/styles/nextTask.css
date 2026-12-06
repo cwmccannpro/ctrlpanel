@@ -1,0 +1,13 @@
+.dash2-next-task :is(.list-row-meta, .dash2-empty) {
+  color: var(--text-secondary);
+}
+
+.dash2-next-task a {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.dash2-next-task summary {
+  cursor: pointer;
+}

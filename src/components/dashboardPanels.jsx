@@ -17,6 +17,7 @@ import FinancePanel from './FinancePanel.jsx';
 import NutritionPanel from './NutritionPanel.jsx';
 import RoomControlPanel from './RoomControlPanel.jsx';
 import DrivePanel from './DrivePanel.jsx';
+import NextTaskPanel from './NextTaskPanel.jsx';
 import NutritionMacrosPanel from './NutritionMacrosPanel.jsx';
 import InstagramPanel from './InstagramPanel.jsx';
 import XPanel from './XPanel.jsx';
@@ -817,6 +818,7 @@ export const PANELS = [
   { id: 'room_control', title: 'Room Control', description: 'Room lights, desktop connection, and all-on / all-off controls.', icon: 'ti-bulb', group: 'Home', Component: RoomControlPanel },
   // Today
   { id: 'today_tasks', title: 'Today', description: 'Tasks due today, overdue work, and your next priorities.', icon: 'ti-sun', group: 'Today', Component: TodayTasksPanel },
+  { id: 'next_task', title: 'Suggested next task', description: 'Kimi’s next action from your To Do, Calendar, CRM, and Projects.', icon: 'ti-bulb', group: 'Today', Component: NextTaskPanel },
   { id: 'today_habits', title: 'Habits Today', description: 'Tick off today’s habits and see what remains.', icon: 'ti-circle-check', group: 'Today', Component: TodayHabitsPanel },
   { id: 'knowledge', title: 'Context', description: 'Pinned notes and recently updated context.', icon: 'ti-notebook', group: 'Work', Component: KnowledgePanel },
   // Tasks & work

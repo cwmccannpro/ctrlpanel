@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { analyzeNutritionMeal } from './claude.js';
+import { estimateKimiUsd, estimateMealWithKimi, kimiAvailableFor } from './kimi.js';
 import { validateMealInput } from './mealPrompt.js';
 import { estimateOnDesktop, handleLocalAiBridge, handleLocalAiUser, localAiStatus } from './localAi.js';
 import { AI_ESTIMATE_USD, withAiLease } from './aiGuard.js';
@@ -137,6 +138,7 @@ export async function handleNutritionRequest(method, url, headers, body) {
     const { client, user } = await sessionClient(headers);
     const settings = await settingsFor(client, user.id);
     const desktopDb = credentials().service ? admin() : null;
+    const cloudProvider = kimiAvailableFor(user) ? 'kimi' : settings.apiKey || process.env.ANTHROPIC_API_KEY ? 'claude' : null;
     if (method === 'GET') {
       const [keys, logs, local] = await Promise.all([
         client.from('api_keys').select('id').limit(1), client.from('nutrition_logs').select('id,notes').limit(1),
@@ -144,8 +146,9 @@ export async function handleNutritionRequest(method, url, headers, body) {
       ]);
       return {
         ready: Boolean(credentials().service) && !keys.error && !logs.error,
-        photoReady: Boolean(settings.apiKey || process.env.ANTHROPIC_API_KEY || local.online) && !logs.error,
-        claudeReady: Boolean(settings.apiKey || process.env.ANTHROPIC_API_KEY),
+        photoReady: Boolean(cloudProvider || local.online) && !logs.error,
+        claudeReady: cloudProvider === 'claude',
+        cloudProvider,
         local,
         timezone: settings.timezone,
         message: keys.error || logs.error ? 'Apply the nutrition tables in supabase-schema.sql before logging.' :
@@ -154,11 +157,14 @@ export async function handleNutritionRequest(method, url, headers, body) {
     }
     let input;
     try { input = validateMealInput(body || {}); } catch (e) { throw fail(e.message); }
-    // The owner's desktop model goes first when it's on: no API cost and no
-    // AI spend-limit use. Off, busy, slow or unusable → Claude, as before.
+    // The owner's desktop model goes first when it's on, with no API cost.
     const desktop = desktopDb ? await estimateOnDesktop(desktopDb, user.id, input) : { skipped: 'offline' };
     if (desktop.result) return desktop.result;
-    if (!settings.apiKey && !process.env.ANTHROPIC_API_KEY) {
+    if (cloudProvider === 'kimi') {
+      const estimateUsd = estimateKimiUsd(input.byText ? input.description : input.context) + (input.byText ? 0.01 : 0.05);
+      return withAiLease({ user, provider: 'kimi', estimateUsd }, (track) => estimateMealWithKimi(input, track));
+    }
+    if (!cloudProvider) {
       throw fail(desktop.skipped === 'failed'
         ? 'Your desktop model could not estimate this meal. Try again with more detail, or add an Anthropic key in Settings → Connectors as a fallback.'
         : 'Turn on your desktop model or add an Anthropic key in Settings → Connectors to estimate meals from a photo or description.', 503);

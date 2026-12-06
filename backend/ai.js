@@ -1,7 +1,7 @@
 // ============================================================
 // CTRLpanel — /api/ai/* dispatcher shared by Express (backend/routes/ai.js)
 // and the Worker, so both enforce the same rules: a signed-in user (Bearer
-// token only — never ?token=), per-user limits on the server's Anthropic key
+// token only — never ?token=), per-user limits on the server's AI keys
 // (backend/aiGuard.js), and bounded request bodies.
 //
 //   GET  /api/ai/usage                 today's usage + limits (Settings)
@@ -12,7 +12,9 @@
 // Returns a Response, or null when the path isn't an AI route.
 // ============================================================
 import { verifyUserToken } from './google.js';
-import { streamChatCore, supplementAnalyze, interactionCheck } from './claude.js';
+import { controllerSystem, TOOLS, streamChatCore, supplementAnalyze, interactionCheck } from './claude.js';
+import { completeWithKimi, estimateKimiUsd, kimiAvailableFor, streamKimiChat } from './kimi.js';
+import { getWorkspaceReview, refreshWorkspaceReview } from './workspaceReview.js';
 import {
   AI_ESTIMATE_USD,
   aiErrorResponse,
@@ -54,6 +56,12 @@ async function readBody(request) {
 // The user's own key (Settings → Connectors) bills them, not the server.
 const ownKey = (body) => (typeof body.apiKey === 'string' && body.apiKey.trim() ? body.apiKey.trim() : undefined);
 
+function providerOptions(user, body, claudeEstimate, kimiInput = body) {
+  return kimiAvailableFor(user)
+    ? { provider: 'kimi', estimateUsd: estimateKimiUsd(kimiInput) }
+    : { provider: 'claude', apiKey: ownKey(body), estimateUsd: claudeEstimate };
+}
+
 // A chat turn is billed on its prompt size plus the longest reply it may write.
 export function estimateChatUsd(body) {
   const prompt = JSON.stringify({ messages: body.messages, context: body.context }).length;
@@ -61,21 +69,30 @@ export function estimateChatUsd(body) {
   return Math.max(AI_ESTIMATE_USD.chat, Math.ceil(usd * 10000) / 10000);
 }
 
-async function chat(user, body, waitUntil) {
+async function chat(user, body, waitUntil, signal) {
   const messages = body.messages;
   if (!Array.isArray(messages) || !messages.length || messages.length > MAX_CHAT_MESSAGES) {
     throw new BadRequest('Send between 1 and 200 messages.');
   }
-  const apiKey = ownKey(body);
-  const lease = await reserveAi({ user, apiKey, estimateUsd: estimateChatUsd(body) });
+  const system = controllerSystem(body.context || {});
+  const options = providerOptions(user, body, estimateChatUsd(body), { system, messages, tools: TOOLS });
+  const lease = await reserveAi({ user, ...options });
 
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
   const enc = new TextEncoder();
   const write = (obj) => writer.write(enc.encode(JSON.stringify(obj) + '\n')).catch(() => {});
   let usage = null;
-  const work = streamChatCore({ messages, context: body.context || {}, apiKey }, write, { onUsage: (u) => { usage = u; } })
-    .catch((e) => write({ type: 'error', message: e?.message || 'Claude API error' }))
+  const track = { signal, onUsage: (value) => { usage = value; } };
+  const stream = options.provider === 'kimi'
+    ? streamKimiChat({ messages, system, tools: TOOLS }, write, track)
+    : streamChatCore({
+      messages: messages.map((message) => Array.isArray(message.content)
+        ? { ...message, content: message.content.filter((block) => block.type !== 'kimi_reasoning') } : message),
+      context: body.context || {}, apiKey: options.apiKey,
+    }, write, track);
+  const work = stream
+    .catch((e) => write({ type: 'error', message: e instanceof SyntaxError ? 'AI returned an invalid tool response.' : e?.message || 'AI request failed.' }))
     .finally(async () => {
       await lease.settle(spendFromUsage(usage)); // no usage (the turn failed) keeps the estimate
       writer.close().catch(() => {});
@@ -87,20 +104,20 @@ async function chat(user, body, waitUntil) {
 async function supplements(user, body) {
   const list = body.supplements;
   if (!Array.isArray(list) || list.length > MAX_SUPPLEMENTS) throw new BadRequest('Send your supplement stack as a list of up to 200 items.');
-  const apiKey = ownKey(body);
+  const options = providerOptions(user, body, AI_ESTIMATE_USD.supplement, list);
   return reply(
-    await withAiLease({ user, apiKey, estimateUsd: AI_ESTIMATE_USD.supplement }, (track) =>
-      supplementAnalyze({ supplements: list, apiKey }, { onUsage: track })),
+    await withAiLease({ user, ...options }, (track) =>
+      supplementAnalyze({ supplements: list, apiKey: options.apiKey }, { onUsage: track, generate: options.provider === 'kimi' ? completeWithKimi : undefined })),
   );
 }
 
 async function interactions(user, body) {
   const names = [body.a, body.b].map((v) => (typeof v === 'string' ? v.trim() : ''));
   if (names.some((v) => !v || v.length > MAX_NAME_CHARS)) throw new BadRequest('Name both supplements or drugs (up to 200 characters each).');
-  const apiKey = ownKey(body);
+  const options = providerOptions(user, body, AI_ESTIMATE_USD.interaction, names);
   return reply(
-    await withAiLease({ user, apiKey, estimateUsd: AI_ESTIMATE_USD.interaction }, (track) =>
-      interactionCheck({ a: names[0], b: names[1], apiKey }, { onUsage: track })),
+    await withAiLease({ user, ...options }, (track) =>
+      interactionCheck({ a: names[0], b: names[1], apiKey: options.apiKey }, { onUsage: track, generate: options.provider === 'kimi' ? completeWithKimi : undefined })),
   );
 }
 
@@ -108,7 +125,9 @@ export async function handleAiRequest(request, { waitUntil } = {}) {
   const path = new URL(request.url).pathname.replace(/\/$/, '');
   const method = request.method;
   const routes = {
-    'GET /api/ai/usage': null,
+    'GET /api/ai/usage': getAiUsage,
+    'GET /api/ai/workspace-review': getWorkspaceReview,
+    'POST /api/ai/workspace-review': refreshWorkspaceReview,
     'POST /api/ai/chat': chat,
     'POST /api/ai/supplement-analyze': supplements,
     'POST /api/ai/interaction-check': interactions,
@@ -121,12 +140,13 @@ export async function handleAiRequest(request, { waitUntil } = {}) {
   if (!user) return reply({ error: 'Sign in to use AI features.', code: 'auth' }, 401);
 
   try {
-    if (method === 'GET') return reply(await getAiUsage(user));
-    return await routes[key](user, await readBody(request), waitUntil);
+    if (method === 'GET') return reply(await routes[key](user));
+    const result = await routes[key](user, await readBody(request), waitUntil, request.signal);
+    return result instanceof Response ? result : reply(result);
   } catch (e) {
     const limited = aiErrorResponse(e);
     if (limited) return limited;
-    if (e instanceof BadRequest) return reply({ error: e.message }, e.status);
+    if (e instanceof BadRequest || e?.status) return reply({ error: e.message }, e.status);
     return reply({ error: e?.message || 'AI request failed.' }, 500);
   }
 }

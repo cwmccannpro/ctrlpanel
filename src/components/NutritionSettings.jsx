@@ -104,10 +104,10 @@ export default function NutritionSettings() {
           <Link className="btn" to="/health/nutrition?log=text">Describe a meal</Link>
           <span className="list-row-meta">{status?.photoReady ? 'Meal analyzer ready' : status ? 'Enable Anthropic in Connectors above, or connect your desktop model below' : 'Checking meal analyzer…'}</span>
         </div>
-        <p className="list-row-meta">When your desktop model is on, estimates run there at no cost. Otherwise analysis uses Claude and usually costs about 0.5–2¢ USD per meal, billed to your Anthropic API key. Each result says where it ran and, for Claude, a token-based cost estimate. CTRLpanel saves the reviewed numbers and notes, not the photo.</p>
+        <p className="list-row-meta">Estimates use your desktop model when available. Cloud estimates show the provider and estimated API cost. CTRLpanel saves the reviewed nutrition numbers and notes.</p>
       </div>
 
-      <LocalAiSetup local={status?.local} claudeReady={status?.claudeReady} refresh={refresh} />
+      <LocalAiSetup local={status?.local} cloudProvider={status?.cloudProvider} refresh={refresh} />
 
       <div className="nutrition-setup-section">
         <div className="nutrition-setup-heading"><i className="ti ti-clock" aria-hidden="true" /><h3>Meal day</h3></div>

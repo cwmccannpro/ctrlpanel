@@ -119,7 +119,7 @@ export function MasterControllerProvider({ children }) {
                   {
                     id: nextId(),
                     role: 'assistant',
-                    text: `⚠️ ${event.message}\n\nMake sure the backend is running (npm run server) and your Anthropic key is set in Settings → Connectors (or ANTHROPIC_API_KEY in .env).`,
+                    text: `⚠️ ${event.message}`,
                   },
                 ]);
               }

@@ -52,7 +52,7 @@ Do NOT set user_id or id on create — the database fills those. Use ids returne
 // Generic, table-driven tools. Executed client-side by the MasterController
 // against the RLS-scoped Supabase client; the backend only relays requests
 // and feeds tool results back into the model.
-const TOOLS = [
+export const TOOLS = [
   {
     name: 'save_context',
     description: 'Save user-requested context as Markdown in Context. First query knowledge_notes by external_key or folder. Reuse stable keys; pass the exact updated_at as expected_updated_at to update an existing note. Read and merge conflicts instead of overwriting. Preserve useful context, sources, decisions and next actions; exclude credentials. Do not claim saved until this tool succeeds.',
@@ -126,6 +126,10 @@ function getClient(apiKey) {
 const NO_KEY_MSG =
   'No Anthropic API key. Add one in Settings → Connectors, or set ANTHROPIC_API_KEY in the backend .env.';
 
+export function controllerSystem(context = {}) {
+  return `${SYSTEM_PROMPT.replace('{{USER}}', context.user || 'the user')}\n\n## Current Account Snapshot\n${JSON.stringify(context, null, 2)}`;
+}
+
 /**
  * Stream one Master Controller turn as newline-delimited JSON. Emits:
  *   { type: 'text', text }                       — incremental assistant text
@@ -145,14 +149,11 @@ export async function streamChatCore({ messages = [], context = {}, apiKey } = {
     return;
   }
 
-  const userName = context.user || 'the user';
-  const system = `${SYSTEM_PROMPT.replace('{{USER}}', userName)}\n\n## Current Account Snapshot\n${JSON.stringify(context, null, 2)}`;
-
   try {
     const stream = anthropic.messages.stream({
       model: MODEL,
       max_tokens: 2048,
-      system,
+      system: controllerSystem(context),
       tools: TOOLS,
       messages,
     });
@@ -199,18 +200,18 @@ async function complete(system, prompt, maxTokens = 1024, apiKey, onUsage) {
   return msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
 }
 
-export async function supplementAnalyze({ supplements = [], apiKey }, { onUsage } = {}) {
+export async function supplementAnalyze({ supplements = [], apiKey }, { onUsage, generate } = {}) {
   const system =
     'You are a supplement and nutrition expert. Analyze the stack for interactions, redundancies, timing optimizations, and insights. Use clear sections with short bullet points. Be precise; do not give medical advice beyond general guidance.';
   const prompt = `Analyze this supplement stack:\n${JSON.stringify(supplements, null, 2)}`;
-  return { result: await complete(system, prompt, 1500, apiKey, onUsage) };
+  return { result: await (generate ? generate(system, prompt, { onUsage }) : complete(system, prompt, 1500, apiKey, onUsage)) };
 }
 
-export async function interactionCheck({ a, b, apiKey }, { onUsage } = {}) {
+export async function interactionCheck({ a, b, apiKey }, { onUsage, generate } = {}) {
   const system =
     'You are a pharmacology expert. Given two supplements or drugs, describe any known interactions, severity, and timing guidance in a short, clear analysis. Note when to consult a professional.';
   const prompt = `Check the interaction between "${a}" and "${b}".`;
-  return { result: await complete(system, prompt, 1000, apiKey, onUsage) };
+  return { result: await (generate ? generate(system, prompt, { onUsage }) : complete(system, prompt, 1000, apiKey, onUsage)) };
 }
 
 // Vision produces a draft only. The browser reviews and saves it with RLS.

@@ -110,7 +110,7 @@ async function authRequest(path, options = {}) {
 }
 
 export const authApi = {
-  get: (path) => authRequest(path),
+  get: (path, options) => authRequest(path, options),
   post: (path, body) => authRequest(path, { method: 'POST', body: JSON.stringify(body || {}) }),
   del: (path) => authRequest(path, { method: 'DELETE' }),
 };
@@ -204,6 +204,8 @@ export const sheets = {
 // spend on its own Anthropic key per user (calls with the user's own key aren't counted).
 export const aiApi = {
   usage: () => authApi.get('/ai/usage'),
+  workspaceReview: (options) => authApi.get('/ai/workspace-review', options),
+  refreshWorkspaceReview: () => authApi.post('/ai/workspace-review'),
   supplementAnalyze: (supplements, apiKey) => authApi.post('/ai/supplement-analyze', { supplements, apiKey }),
   interactionCheck: (a, b, apiKey) => authApi.post('/ai/interaction-check', { a, b, apiKey }),
 };

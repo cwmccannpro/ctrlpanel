@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { containsSecret } from '../src/lib/containsSecret.js';
+export { containsSecret };
 
 export const hash = content => createHash('sha256').update(content).digest('hex');
 export const noteHash = note => hash(JSON.stringify([note.title, note.folder, note.content]));
@@ -142,11 +144,6 @@ export async function collectProject(project, { globalExclude = [], projectId } 
 // Backward-compatible single-channel entry point.
 export async function collectContext(root) {
   return (await collectProject({ ...CONFUZED_GUY, root })).notes;
-}
-
-export function containsSecret(content) {
-  return /\b(?:sk-ant-[a-zA-Z0-9_-]{20,}|sk-[a-zA-Z0-9]{32,}|AIza[a-zA-Z0-9_-]{30,}|ctpk_[a-f0-9]{48}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abpr]-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16})\b|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\beyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/.test(content)
-    || /^\s*(?:[A-Z_]*(?:API_KEY|ACCESS_TOKEN|REFRESH_TOKEN|SECRET|SERVICE_ROLE_KEY)|PASSWORD)\s*[:=]\s*["']?(?!\$|<|your[-_ ]|os\.|process\.|None|false|true)[a-zA-Z0-9_+/.=-]{20,}/mi.test(content);
 }
 
 // Refuse to clobber browser edits or adopt an unrelated existing note.

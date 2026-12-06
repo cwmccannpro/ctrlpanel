@@ -521,6 +521,11 @@ async function requireAccount(db, userId) {
   return acct;
 }
 
+export async function listConnectedIcloudEvents(db, userId, range) {
+  const account = await loadAccount(db, userId);
+  return account ? listEvents(account, range) : null;
+}
+
 export async function connectAccount(db, userId, body = {}) {
   const username = String(body.username || '').trim();
   const password = String(body.password || '').replace(/\s+/g, '');

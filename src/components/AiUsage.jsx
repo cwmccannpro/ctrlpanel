@@ -20,7 +20,7 @@ function Meter({ label, used, max, format }) {
   );
 }
 
-// Today's AI use on the server's Anthropic key, against the per-user daily limits.
+// Today's AI use on the active server provider, against the per-user daily limits.
 export default function AiUsage() {
   const [usage, setUsage] = useState(null);
   const [error, setError] = useState('');
@@ -32,6 +32,7 @@ export default function AiUsage() {
   }, []);
 
   const shared = usage?.server_key && usage?.allowed;
+  const provider = usage?.provider === 'kimi' ? 'Kimi' : 'Claude';
   return (
     <Card className="card-section" static>
       <div className="card-section-title">AI usage today</div>
@@ -41,10 +42,10 @@ export default function AiUsage() {
         <>
           <p className="body-text" style={{ marginBottom: 12 }}>
             {!usage.server_key
-              ? 'This server has no shared Anthropic key, so AI features use the key you add under Connectors.'
+              ? 'Set up a Moonshot API key on the server to use Kimi. You can add a Claude key under Connectors.'
               : !usage.allowed
-                ? 'Your account is not approved to use the shared Anthropic key. Add your own key under Connectors.'
-                : 'Limits for AI that runs on the shared Anthropic key. Anything you run with your own key under Connectors is not counted.'}
+                ? 'Your account is not approved to use the shared AI key.'
+                : `Usage and limits for the shared ${provider} API key.`}
           </p>
           {shared && (
             <>
