@@ -12,7 +12,7 @@
 //   ALLOW_DIRTY_DEPLOY=1 npm run deploy
 // ============================================================
 import { spawnSync } from 'node:child_process';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirtyFiles, formatDirty, versionStamp } from './lib/deployGate.mjs';
 
@@ -49,11 +49,28 @@ if (dirty.length && !allowDirty) {
 }
 if (dirty.length) console.warn(`\n⚠ ALLOW_DIRTY_DEPLOY=1: deploying ${dirty.length} uncommitted file(s). The build is stamped dirty.`);
 
+const authEnv = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY'];
+const { loadEnv } = await import('vite');
+const buildEnv = loadEnv('production', root);
+const missing = authEnv.filter((name) => !buildEnv[name]?.trim());
+if (missing.length) fail(`Set ${missing.join(' and ')} for the production frontend build.`);
+
 const commit = git('rev-parse', 'HEAD');
 const subject = git('log', '-1', '--format=%s');
 console.log(`Deploying ${commit.slice(0, 7)} — ${subject}`);
 
 step('Build', 'npm run build');
+const bundles = readdirSync('dist/assets').filter((file) => file.endsWith('.js'));
+const unbundled = new Set(authEnv);
+for (const file of bundles) {
+  const source = readFileSync(`dist/assets/${file}`, 'utf8');
+  for (const name of unbundled) {
+    if (source.includes(buildEnv[name])) unbundled.delete(name);
+  }
+  if (unbundled.size === 0) break;
+}
+if (unbundled.size) fail(`The frontend bundle is missing ${[...unbundled].join(' and ')} — nothing was deployed.`);
+
 step('Tests', 'npm test');
 
 writeFileSync('dist/version.json', JSON.stringify(versionStamp({ commit, subject, dirty: dirty.length > 0 }), null, 2) + '\n');
