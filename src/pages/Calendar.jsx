@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import Modal from '../components/shared/Modal.jsx';
 import { loadCalendarEvents } from '../lib/calendarData.js';
 import CalendarFeeds from '../components/CalendarFeeds.jsx';
+import CalendarGoogle from '../components/CalendarGoogle.jsx';
 import CalendarICloud from '../components/CalendarICloud.jsx';
 import CalendarEventEditor from '../components/CalendarEventEditor.jsx';
 import CalendarWeekGrid from '../components/CalendarWeekGrid.jsx';
@@ -11,10 +12,11 @@ import TaskBlockDetail from '../components/TaskBlockDetail.jsx';
 import { useAuth } from '../components/AuthProvider.jsx';
 import { useTaskPlanner } from '../lib/useTaskPlanner.js';
 import { gcal, ical, icloud } from '../lib/api.js';
-import { canEditEvent, mergeCalendarSources, newDraft } from '../lib/calendarEdit.js';
+import { canEditEvent, mergeCalendarSources, newDraft, writableCalendarProviders } from '../lib/calendarEdit.js';
 import { calendarDays, dateKey, eventsForDay, moveCalendar, sameDate } from '../lib/calendarView.js';
 import { feedName } from '../lib/icalFeeds.js';
 import { useIcalFeeds } from '../lib/useIcalFeeds.js';
+import { refreshCalendarEvents, useCalendarRevision } from '../lib/useCalendarEvents.js';
 import '../styles/calendar.css';
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const time = value => new Date(value).toLocaleTimeString([], {
@@ -34,6 +36,8 @@ export default function Calendar() {
   const feedKey = JSON.stringify(feeds);
   const [feedHealth, setFeedHealth] = useState({});
   const [managing, setManaging] = useState(false);
+  const [managingGoogle, setManagingGoogle] = useState(false);
+  const [googleMessage, setGoogleMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [status, setStatus] = useState({
     connected: false,
@@ -41,7 +45,7 @@ export default function Calendar() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [revision, setRevision] = useState(0);
+  const revision = useCalendarRevision();
   const [detail, setDetail] = useState(null);
   const [icloudStatus, setIcloudStatus] = useState({ connected: false, configured: true });
   const [managingIcloud, setManagingIcloud] = useState(false);
@@ -54,7 +58,12 @@ export default function Calendar() {
   const firstDay = dateKey(days[0]),
     lastDay = dateKey(days.at(-1));
   useEffect(() => {
-    if (!params.get('google')) return;
+    const result = params.get('google');
+    if (!result) return;
+    if (result === 'error') {
+      setGoogleMessage(params.get('message') || 'Could not connect Google Calendar.');
+      setManagingGoogle(true);
+    }
     const next = new URLSearchParams(params);
     next.delete('google');
     next.delete('message');
@@ -69,7 +78,7 @@ export default function Calendar() {
       setError('');
       try {
         const [connection, apple] = await Promise.all([
-          gcal.status().catch(() => ({ connected: false, ready: false })),
+          gcal.status().catch(e => ({ connected: false, ready: false, error: e.message })),
           icloud.status().catch(() => ({ connected: false, configured: true })),
         ]);
         if (!active) return;
@@ -88,6 +97,8 @@ export default function Calendar() {
             });
             if (!result.connected) throw new Error('Reconnect Google Calendar to load events.');
             rows = result.events || [];
+            if (connection.writable === false) rows = rows.map(e => ({ ...e, editable: false }));
+            if (result.errors?.length) sourceNote = result.errors.map(x => `${x.calendar}: ${x.error}`).join(' · ');
           } else {
             rows = await loadCalendarEvents(from, until.toISOString());
           }
@@ -125,12 +136,11 @@ export default function Calendar() {
         } else if (active) {
           setFeedHealth({});
         }
-        // The same event from a public feed and from iCloud shows once (iCloud's editable copy).
+        // Keep the connected account's copy of any event mirrored by a feed.
         if (active) setEvents(mergeCalendarSources({ base: rows, icloud: appleRows, feeds: feedRows }));
       } catch (e) {
         if (active) {
           setError(e.message || 'Events could not load.');
-          setEvents([]);
         }
       } finally {
         if (active) setLoading(false);
@@ -174,8 +184,8 @@ export default function Calendar() {
       mins: 30
     });
   };
-  // iCloud events from writable calendars open in the editor; everything else is read-only detail.
-  const writable = Boolean(icloudStatus.connected);
+  const providers = writableCalendarProviders(status, icloudStatus);
+  const writable = providers.length > 0;
   const openEvent = e => canEditEvent(e) ? setEditing({ event: e }) : setDetail(e);
   const createAt = (date, startMin) => setEditing({ draft: newDraft(date, { startMin }) });
   const newEvent = () => {
@@ -183,7 +193,7 @@ export default function Calendar() {
     const next = Math.min(22 * 60 + 30, Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30);
     createAt(selected, sameDate(selected, now) ? next : 9 * 60);
   };
-  const saved = () => setRevision(r => r + 1);
+  const saved = refreshCalendarEvents;
   const choose = date => {
     setSelected(date);
     if (!days.some(d => sameDate(d, date))) setCursor(date);
@@ -218,12 +228,12 @@ export default function Calendar() {
     });
     return a.getMonth() === b.getMonth() ? `${m(a)} ${a.getDate()} – ${b.getDate()}` : `${m(a)} ${a.getDate()} – ${m(b)} ${b.getDate()}`;
   };
-  const appleCalendars = [...new Map(events.filter(e => e.source === 'icloud').map(e => [e.cal_id, {
-    id: e.cal_id,
+  const connectedCalendars = [...new Map(events.filter(e => e.source === 'icloud' || e.source === 'google').map(e => [`${e.source}:${e.cal_id}`, {
+    id: `${e.source}:${e.cal_id}`,
     name: e.calendar,
     color: e.color
   }])).values()];
-  const legend = [...appleCalendars, ...feeds.map(f => ({
+  const legend = [...connectedCalendars, ...feeds.map(f => ({
     id: f.id,
     name: feedName(f),
     color: f.color
@@ -234,15 +244,14 @@ export default function Calendar() {
     dashed: true
   }] : [])];
   const sourceFooter = <footer className={`calendar-source ${weekMode ? 'calendar-source--bar' : ''}`}>
-    <span>{[status.connected ? 'Google Calendar' : feeds.length || writable ? '' : 'Saved events', writable ? 'iCloud' : '', feeds.length ? `${feeds.length} iCal feed${feeds.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ')} · {writable ? 'Click an empty slot to add · iCloud events are editable' : 'Read only'}</span>
+    <span>{[status.connected ? 'Google Calendar' : '', icloudStatus.connected ? 'iCloud' : '', feeds.length ? `${feeds.length} iCal feed${feeds.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') || 'Saved events'} · {writable ? 'Click an empty slot to add' : 'Read only'}</span>
     {weekMode && legend.length > 0 && <div className="calendar-legend">{legend.map(l => <span key={l.id} className={l.dashed ? 'dashed' : ''} style={{
       '--event-color': l.color
     }}><i />{l.name}</span>)}</div>}
-    <button className="btn btn--ghost btn--icon" aria-label="Refresh events" disabled={loading} onClick={() => setRevision(r => r + 1)}><i className="ti ti-refresh" /></button>
-    <button className="btn btn--sm" onClick={() => setManagingIcloud(true)}><i className="ti ti-brand-apple" /> {writable ? 'iCloud' : 'Connect iCloud'}</button>
+    <button className="btn btn--ghost btn--icon" aria-label="Refresh events" disabled={loading} onClick={saved}><i className="ti ti-refresh" /></button>
+    <button className="btn btn--sm" onClick={() => setManagingGoogle(true)}><i className="ti ti-brand-google" /> {status.connected ? 'Google Calendar' : 'Connect Google'}</button>
+    <button className="btn btn--sm" onClick={() => setManagingIcloud(true)}><i className="ti ti-brand-apple" /> {icloudStatus.connected ? 'iCloud' : 'Connect iCloud'}</button>
     <button className="btn btn--sm" onClick={() => setManaging(true)}><i className="ti ti-rss" /> Feeds</button>
-    {!status.connected && status.ready && !feeds.length && <button className="btn btn--sm" onClick={() => gcal.connect().catch(e => setError(e.message))}>Connect Google</button>}
-    {status.connected && <a href="https://calendar.google.com" target="_blank" rel="noopener noreferrer">Open Google Calendar ↗</a>}
   </footer>;
   return <section className="calendar-page fade-in" aria-label="Calendar">
     <header className="calendar-toolbar"><h1>{weekMode ? <>{rangeLabel()} <span>{days.at(-1).getFullYear()}</span></> : <>{cursor.toLocaleDateString([], {
@@ -251,8 +260,8 @@ export default function Calendar() {
             setCursor(selected);
             setView(v);
           }}>{v}</button>)}</div>{writable && <button className="btn btn--accent calendar-new" onClick={newEvent}><i className="ti ti-plus" /> New event</button>}{weekMode && <button className={`btn btn--ghost calendar-tray-toggle ${tray ? 'on' : ''}`} aria-pressed={tray} onClick={() => setTray(t => !t)}><i className="ti ti-checkbox" /> Tasks{planner.unscheduled.length > 0 && <small>{planner.unscheduled.length}</small>}</button>}<button className="btn btn--ghost" onClick={today}>Today</button><div className="row"><button className="btn btn--ghost btn--icon" aria-label={`Previous ${view.toLowerCase()}`} onClick={() => move(-1)}><i className="ti ti-chevron-left" /></button><button className="btn btn--ghost btn--icon" aria-label={`Next ${view.toLowerCase()}`} onClick={() => move(1)}><i className="ti ti-chevron-right" /></button></div></div></header>
-    {error && <div className="calendar-error" role="alert">{error}<button className="btn btn--sm" onClick={() => setRevision(r => r + 1)}>Retry</button></div>}
-    {!error && notice && <div className="calendar-error" role="status"><span>{notice}</span>{status.connected && <button className="btn btn--sm" onClick={() => gcal.connect().catch(e => setError(e.message))}>Reconnect</button>}</div>}
+    {error && <div className="calendar-error" role="alert">{error}<button className="btn btn--sm" onClick={saved}>Retry</button></div>}
+    {!error && notice && <div className="calendar-error" role="status"><span>{notice}</span></div>}
     {!error && brokenFeeds.length > 0 && <div className="calendar-error" role="alert"><span>{brokenFeeds.map(f => `${feedName(f)}: ${feedHealth[f.id].error}`).join(' · ')}</span><button className="btn btn--sm" onClick={() => setManaging(true)}>Feeds</button></div>}
     {weekMode ? <><div className={`calendar-layout calendar-layout--week ${tray ? 'has-tray' : ''}`}>
       <div className="calendar-sheet" aria-busy={loading}>
@@ -284,10 +293,18 @@ export default function Calendar() {
             dateStyle: 'full'
           })}</p><p>{eventTime(detail)}</p>{detail.location && <p><i className="ti ti-map-pin" /> {detail.location}</p>}{detail.calendar && <p>{detail.calendar}</p>}{detail.notes && <p className="calendar-detail-notes">{detail.notes}</p>}{detail.source === 'icloud' && <p className="calendar-detail-note"><i className="ti ti-lock" /> {detail.recurring ? 'Repeating event: edit it in Apple Calendar.' : 'This iCloud calendar is read-only.'}</p>}{detail.html_link && /^https:\/\//.test(detail.html_link) && <a className="btn" href={detail.html_link} target="_blank" rel="noopener noreferrer">Open event ↗</a>}</div></Modal>)}
     {managing && <CalendarFeeds feeds={feeds} health={feedHealth} onSave={saveFeeds} onClose={() => setManaging(false)} />}
+    {managingGoogle && <CalendarGoogle status={status} message={googleMessage} onDisconnected={() => {
+      setStatus({ ...status, connected: false, writable: false, email: null });
+      setEvents(current => current.filter(e => e.source !== 'google'));
+      saved();
+    }} onClose={() => {
+      setManagingGoogle(false);
+      setGoogleMessage('');
+    }} />}
     {managingIcloud && <CalendarICloud status={icloudStatus} onChanged={next => {
       setIcloudStatus(next);
       saved();
     }} onClose={() => setManagingIcloud(false)} />}
-    {editing && <CalendarEventEditor event={editing.event} draft={editing.draft} onSaved={saved} onClose={() => setEditing(null)} />}
+    {editing && <CalendarEventEditor event={editing.event} draft={editing.draft} providers={providers} onSaved={saved} onClose={() => setEditing(null)} />}
   </section>;
 }

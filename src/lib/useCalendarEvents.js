@@ -1,15 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRows } from './useData.js';
 import { gcal, ical, icloud } from './api.js';
-import { mergeCalendarSources } from './calendarEdit.js';
+import { mergeCalendarSources, writableCalendarProviders } from './calendarEdit.js';
 import { useIcalFeeds } from './useIcalFeeds.js';
 
 const DAY = 86400000;
 const CHANGED = 'ctrlpanel:calendar-changed';
 
-/** Tell every mounted useCalendarEvents to reload (after an iCloud write). */
+/** Refresh mounted calendar views after a write or connection change. */
 export function refreshCalendarEvents() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(CHANGED));
+}
+
+export function useCalendarRevision() {
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const bump = () => setRevision((r) => r + 1);
+    window.addEventListener(CHANGED, bump);
+    window.addEventListener('focus', bump);
+    return () => {
+      window.removeEventListener(CHANGED, bump);
+      window.removeEventListener('focus', bump);
+    };
+  }, []);
+  return revision;
 }
 
 /**
@@ -18,26 +32,27 @@ export function refreshCalendarEvents() {
  * .ics feeds. The same event from a feed and from iCloud appears once.
  * Shared by the dashboard and projects.
  */
-export function useCalendarEvents() {
+export function useCalendarSources() {
   const { rows: localRows } = useRows('calendar_events', []);
   const [gEvents, setGEvents] = useState(null);
+  const [google, setGoogle] = useState(null);
   const [appleEvents, setAppleEvents] = useState([]);
+  const [apple, setApple] = useState(null);
   const [feedEvents, setFeedEvents] = useState([]);
-  const [revision, setRevision] = useState(0);
+  const revision = useCalendarRevision();
   const feeds = useIcalFeeds();
   const feedKey = JSON.stringify(feeds);
 
   useEffect(() => {
-    const bump = () => setRevision((r) => r + 1);
-    window.addEventListener(CHANGED, bump);
-    return () => window.removeEventListener(CHANGED, bump);
-  }, []);
-
-  useEffect(() => {
     let on = true;
+    const now = Date.now();
     gcal.status()
-      .then((s) => (s.connected ? gcal.list() : null))
-      .then((r) => { if (on && r) setGEvents(r.events || []); })
+      .then(async (s) => {
+        if (!on) return;
+        setGoogle(s);
+        const result = s.connected ? await gcal.list({ timeMin: new Date(now - 14 * DAY).toISOString(), timeMax: new Date(now + 90 * DAY).toISOString() }) : null;
+        if (on) setGEvents(result?.events?.map((e) => s.writable === false ? { ...e, editable: false } : e) ?? null);
+      })
       .catch(() => {});
     return () => { on = false; };
   }, [revision]);
@@ -46,7 +61,11 @@ export function useCalendarEvents() {
     let on = true;
     const now = Date.now();
     icloud.status()
-      .then((s) => (s.connected ? icloud.list({ timeMin: new Date(now - 14 * DAY).toISOString(), timeMax: new Date(now + 90 * DAY).toISOString() }) : null))
+      .then((s) => {
+        if (!on) return null;
+        setApple(s);
+        return s.connected ? icloud.list({ timeMin: new Date(now - 14 * DAY).toISOString(), timeMax: new Date(now + 90 * DAY).toISOString() }) : null;
+      })
       .then((r) => { if (on) setAppleEvents(r?.events || []); })
       .catch(() => {});
     return () => { on = false; };
@@ -68,8 +87,13 @@ export function useCalendarEvents() {
   }, [feedKey, revision]);
 
   const base = gEvents ?? localRows;
-  return useMemo(
+  const events = useMemo(
     () => mergeCalendarSources({ base, icloud: appleEvents, feeds: feedEvents }),
     [base, appleEvents, feedEvents]
   );
+  return { events, providers: writableCalendarProviders(google, apple) };
+}
+
+export function useCalendarEvents() {
+  return useCalendarSources().events;
 }

@@ -9,19 +9,27 @@
 // Implemented with plain REST `fetch` (no googleapis) so the exact same
 // module runs in local Express dev AND the Cloudflare Worker in production.
 // ============================================================
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
 const OAUTH_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const OAUTH_TOKEN = 'https://oauth2.googleapis.com/token';
-const OAUTH_REVOKE = 'https://oauth2.googleapis.com/revoke';
 const USERINFO = 'https://www.googleapis.com/oauth2/v2/userinfo';
 const CAL_API = 'https://www.googleapis.com/calendar/v3';
 
-const SCOPES = [
-  'https://www.googleapis.com/auth/calendar',
-  'https://www.googleapis.com/auth/userinfo.email',
-].join(' ');
+const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar';
+const SCOPES = [CALENDAR_SCOPE, 'https://www.googleapis.com/auth/userinfo.email'].join(' ');
+const hasWriteScope = (scope) => !scope || scope.split(/\s+/).includes(CALENDAR_SCOPE);
+export const CALENDAR_CALLBACK = '/api/calendar/callback';
+export const googleRedirectUri = () => {
+  try {
+    const uri = new URL(process.env.GOOGLE_REDIRECT_URI);
+    if (uri.pathname === CALENDAR_CALLBACK && !uri.search && !uri.hash && !uri.username && !uri.password &&
+      (uri.protocol === 'https:' || (uri.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(uri.hostname)))) return uri;
+  } catch { /* missing or malformed */ }
+  return null;
+};
+const failure = (message, status) => Object.assign(new Error(message), { status });
 
 // Lazily created so process.env is read at call time (Workers populate it on
 // first request via the nodejs_compat flag).
@@ -42,11 +50,8 @@ function anon() {
   return _anon;
 }
 
-export function googleConfigured() {
-  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_REDIRECT_URI);
-}
 export function backendReady() {
-  return Boolean(googleConfigured() && admin() && anon());
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && googleRedirectUri() && admin() && anon());
 }
 
 /* ---- Color mapping -------------------------------------------------------
@@ -99,17 +104,19 @@ const COLOR_BY_ID = Object.fromEntries(
 const ID_BY_COLOR = { '#e11d48': '11', '#f97316': '6', '#f59e0b': '5', '#10b981': '10', '#14b8a6': '7', '#3b82f6': '9', '#8b5cf6': '3', '#ec4899': '4' };
 
 /* ---- Stateless signed OAuth state (carries the user id round-trip) ---- */
-const stateSecret = () => process.env.GOOGLE_CLIENT_SECRET || 'ctrlpanel-state';
+const sign = (body) => createHmac('sha256', process.env.GOOGLE_CLIENT_SECRET).update(body).digest();
 export function signState(userId) {
-  const body = `${userId}.${Date.now() + 10 * 60 * 1000}`;
-  const sig = createHmac('sha256', stateSecret()).update(body).digest('base64url');
+  const body = `${userId}.${Date.now() + 10 * 60 * 1000}.${randomBytes(24).toString('base64url')}`;
+  const sig = sign(body).toString('base64url');
   return Buffer.from(`${body}.${sig}`).toString('base64url');
 }
 export function verifyState(state) {
-  const [userId, exp, sig] = Buffer.from(String(state), 'base64url').toString().split('.');
-  const expect = createHmac('sha256', stateSecret()).update(`${userId}.${exp}`).digest('base64url');
-  if (!sig || sig !== expect) throw new Error('bad state');
-  if (Date.now() > Number(exp)) throw new Error('state expired');
+  const [userId, exp, nonce, sig] = Buffer.from(String(state), 'base64url').toString().split('.');
+  const received = Buffer.from(sig || '', 'base64url');
+  const expect = sign(`${userId}.${exp}.${nonce}`);
+  if (received.length !== expect.length || !timingSafeEqual(received, expect) || !(Number(exp) > Date.now())) {
+    throw new Error('This Google sign-in attempt expired. Please connect again.');
+  }
   return userId;
 }
 
@@ -141,7 +148,7 @@ export async function verifyUser(req) {
 }
 
 /* ---- Token storage + refresh ---- */
-async function saveTokens(userId, tokens, email) {
+async function saveTokens(userId, tokens, { email, refreshing } = {}) {
   const row = { user_id: userId, updated_at: new Date().toISOString() };
   if (tokens.access_token) row.access_token = tokens.access_token;
   if (tokens.refresh_token) row.refresh_token = tokens.refresh_token; // absent on refresh — keep existing
@@ -149,12 +156,17 @@ async function saveTokens(userId, tokens, email) {
   if (tokens.token_type) row.token_type = tokens.token_type;
   if (tokens.expires_in) row.expiry_date = Date.now() + Number(tokens.expires_in) * 1000;
   if (tokens.expiry_date) row.expiry_date = tokens.expiry_date;
-  if (email) row.google_email = email;
-  await admin().from('google_tokens').upsert(row, { onConflict: 'user_id' });
+  if (email !== undefined) row.google_email = email;
+  const table = admin().from('google_tokens');
+  const { error } = refreshing
+    ? await table.update(row).eq('user_id', userId).eq('refresh_token', refreshing)
+    : await table.upsert(row, { onConflict: 'user_id' });
+  if (error) throw failure('Google Calendar connection storage is unavailable.', 503);
 }
 
 async function tokenRow(userId) {
-  const { data } = await admin().from('google_tokens').select('*').eq('user_id', userId).maybeSingle();
+  const { data, error } = await admin().from('google_tokens').select('*').eq('user_id', userId).maybeSingle();
+  if (error) throw failure('Google Calendar connection storage is unavailable.', 503);
   return data || null;
 }
 
@@ -169,9 +181,12 @@ async function refreshAccessToken(userId, refreshToken) {
       grant_type: 'refresh_token',
     }),
   });
-  if (!res.ok) return null; // e.g. invalid_grant after revocation / 7-day test expiry
+  if (!res.ok) {
+    if ((await res.json().catch(() => ({}))).error === 'invalid_grant') return null;
+    throw failure('Google Calendar could not refresh access. Try again shortly.', 502);
+  }
   const tokens = await res.json();
-  await saveTokens(userId, tokens);
+  await saveTokens(userId, tokens, { refreshing: refreshToken });
   return tokens.access_token;
 }
 
@@ -184,21 +199,24 @@ async function getAccessToken(userId, force = false) {
   return refreshAccessToken(userId, row.refresh_token);
 }
 
-// Authenticated Google API call with a single retry on 401.
-async function gapi(userId, url, init = {}) {
-  let token = await getAccessToken(userId);
-  if (!token) throw new Error('Google Calendar not connected');
-  let res = await fetch(url, { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` } });
-  if (res.status === 401) {
-    token = await getAccessToken(userId, true);
-    if (!token) throw new Error('Google Calendar not connected');
-    res = await fetch(url, { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` } });
-  }
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Google API ${res.status}: ${text.slice(0, 300)}`);
-  }
-  return res.status === 204 ? null : res.json();
+// Share the token and any forced refresh across the calendar reads in one request.
+function googleApi(userId) {
+  const access = getAccessToken(userId);
+  let refreshed;
+  return async (url, init = {}) => {
+    const call = (token) => {
+      if (!token) throw failure('Reconnect Google Calendar to restore access.', 422);
+      return fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+    };
+    let res = await call(await (refreshed || access));
+    if (res.status === 401) res = await call(await (refreshed ||= getAccessToken(userId, true)));
+    if (res.status === 401) throw failure('Reconnect Google Calendar to restore access.', 422);
+    if (res.status === 412) throw failure('This event changed in Google Calendar. Refresh and reopen it.', 409);
+    if (res.status === 404 || res.status === 410) throw failure('This calendar or event is no longer available.', 404);
+    if (res.status === 403) throw failure('Google Calendar denied access. Check your calendar permissions and try again.', 403);
+    if (!res.ok) throw failure('Google Calendar could not complete the request.', 502);
+    return res.status === 204 ? null : res.json();
+  };
 }
 
 /* ---- OAuth flow ---- */
@@ -214,8 +232,14 @@ export async function exchangeCode(userId, code) {
       redirect_uri: process.env.GOOGLE_REDIRECT_URI,
     }),
   });
-  if (!res.ok) throw new Error(`token exchange failed: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error('Google could not complete sign-in. Please connect again.');
   const tokens = await res.json();
+  if (!tokens.access_token || !tokens.refresh_token) throw new Error('Google did not grant offline access. Please connect again.');
+  if (!tokens.scope || !hasWriteScope(tokens.scope)) throw new Error('Approve read and write access to Google Calendar when connecting.');
+  const calendars = await fetch(`${CAL_API}/users/me/calendarList?maxResults=1`, {
+    headers: { Authorization: `Bearer ${tokens.access_token}` },
+  });
+  if (!calendars.ok) throw new Error('Google Calendar could not be accessed. Check that the Calendar API is enabled for CTRLpanel.');
 
   let email = null;
   try {
@@ -223,29 +247,28 @@ export async function exchangeCode(userId, code) {
     if (me.ok) email = (await me.json()).email;
   } catch { /* email optional */ }
 
-  await saveTokens(userId, tokens, email);
+  await saveTokens(userId, tokens, { email });
   return email;
 }
 
 export async function getStatus(userId) {
   if (!admin()) return { connected: false };
   const row = await tokenRow(userId);
-  return { connected: Boolean(row?.refresh_token), email: row?.google_email || null };
+  return { connected: Boolean(row?.refresh_token), writable: Boolean(row?.refresh_token) && hasWriteScope(row?.scope), email: row?.google_email || null };
 }
 
 export async function disconnect(userId) {
-  try {
-    const row = await tokenRow(userId);
-    const tok = row?.refresh_token || row?.access_token;
-    if (tok) await fetch(`${OAUTH_REVOKE}?token=${encodeURIComponent(tok)}`, { method: 'POST' });
-  } catch { /* best-effort revoke */ }
-  await admin().from('google_tokens').delete().eq('user_id', userId);
+  // Keep separate Google integrations using the same OAuth client connected.
+  const { error } = await admin().from('google_tokens').delete().eq('user_id', userId);
+  if (error) throw failure('Could not disconnect Google Calendar. Please try again.', 503);
 }
 
 /* ---- Calendars + events ---- */
 function mapEvent(e, ctx = {}) {
   return {
     id: e.id,
+    uid: e.iCalUID,
+    source: 'google',
     cal_id: ctx.calId || 'primary',
     title: e.summary || '(no title)',
     starts_at: e.start?.dateTime || e.start?.date,
@@ -254,14 +277,26 @@ function mapEvent(e, ctx = {}) {
     calendar: ctx.calName || 'Google',
     color: (e.colorId && COLOR_BY_ID[e.colorId]) || ctx.calColor || '#3b82f6',
     html_link: e.htmlLink,
+    notes: e.description,
+    location: e.location,
+    start_zone: e.start?.timeZone,
+    end_zone: e.end?.timeZone,
+    etag: e.etag,
+    recurring: Boolean(e.recurringEventId),
+    editable: Boolean(ctx.writable) && !e.locked && (!e.eventType || e.eventType === 'default'),
   };
 }
 
-export async function listCalendars(userId) {
-  const token = await getAccessToken(userId);
-  if (!token) return { connected: false, calendars: [] };
-  const data = await gapi(userId, `${CAL_API}/users/me/calendarList?maxResults=250`);
-  const calendars = (data.items || []).map((c) => ({
+async function readCalendars(api) {
+  const items = [];
+  const query = new URLSearchParams({ maxResults: '250', minAccessRole: 'reader' });
+  do {
+    const data = await api(`${CAL_API}/users/me/calendarList?${query}`);
+    items.push(...(data.items || []));
+    if (!data.nextPageToken) break;
+    query.set('pageToken', data.nextPageToken);
+  } while (true);
+  const calendars = items.map((c) => ({
     id: c.id,
     name: c.summaryOverride || c.summary || c.id,
     color: mapCalendarColor(c.backgroundColor),
@@ -269,97 +304,103 @@ export async function listCalendars(userId) {
     writable: c.accessRole === 'owner' || c.accessRole === 'writer',
   }));
   calendars.sort((a, b) => (b.primary - a.primary) || (b.writable - a.writable) || a.name.localeCompare(b.name));
-  return { connected: true, calendars };
+  return calendars;
 }
 
-async function fetchCalendarEvents(userId, calendarId, tMin, tMax) {
-  let items = [];
-  let pageToken;
-  for (let i = 0; i < 8; i++) {
-    const q = new URLSearchParams({
-      timeMin: tMin,
-      timeMax: tMax,
-      singleEvents: 'true',
-      orderBy: 'startTime',
-      maxResults: '2500',
-    });
-    if (pageToken) q.set('pageToken', pageToken);
-    const data = await gapi(userId, `${CAL_API}/calendars/${encodeURIComponent(calendarId)}/events?${q}`);
-    items = items.concat(data.items || []);
+export async function listCalendars(userId) {
+  return { connected: true, calendars: await readCalendars(googleApi(userId)) };
+}
+
+async function fetchCalendarEvents(api, calendarId, timeMin, timeMax) {
+  const items = [];
+  const q = new URLSearchParams({ timeMin, timeMax, singleEvents: 'true', orderBy: 'startTime', maxResults: '2500' });
+  do {
+    const data = await api(`${CAL_API}/calendars/${encodeURIComponent(calendarId)}/events?${q}`);
+    items.push(...(data.items || []));
     if (!data.nextPageToken) break;
-    pageToken = data.nextPageToken;
-  }
+    q.set('pageToken', data.nextPageToken);
+  } while (true);
   return items;
 }
 
 // Events across ALL of the user's calendars, tagged with name + mapped color.
 export async function listEvents(userId, { timeMin, timeMax } = {}) {
-  const token = await getAccessToken(userId);
-  if (!token) return { connected: false, events: [] };
   const tMin = timeMin || new Date(Date.now() - 365 * 86400000).toISOString();
   const tMax = timeMax || new Date(Date.now() + 730 * 86400000).toISOString();
-
-  let calendars = [{ id: 'primary', summary: 'Google', backgroundColor: '#3b82f6' }];
-  try {
-    const listRes = await gapi(userId, `${CAL_API}/users/me/calendarList?maxResults=250`);
-    if (listRes.items?.length) calendars = listRes.items;
-  } catch { /* fall back to primary only */ }
-
-  const perCal = await Promise.all(
-    calendars.map(async (c) => {
-      try {
-        const items = await fetchCalendarEvents(userId, c.id, tMin, tMax);
-        const ctx = { calId: c.id, calName: c.summaryOverride || c.summary || 'Google', calColor: mapCalendarColor(c.backgroundColor) };
-        return items.map((e) => mapEvent(e, ctx));
-      } catch {
-        return [];
-      }
-    })
-  );
-
-  const events = perCal.flat().sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
-  return { connected: true, events };
+  if (!(Date.parse(tMin) < Date.parse(tMax))) throw failure('Choose a valid calendar date range.', 400);
+  const api = googleApi(userId);
+  const calendars = await readCalendars(api);
+  const events = [];
+  const errors = [];
+  // Bound concurrency when an account has many subscribed calendars.
+  for (let i = 0; i < calendars.length; i += 6) {
+    const batch = calendars.slice(i, i + 6);
+    const results = await Promise.allSettled(batch.map(async (c) => {
+      const items = await fetchCalendarEvents(api, c.id, tMin, tMax);
+      const ctx = { calId: c.id, calName: c.name, calColor: c.color, writable: c.writable };
+      return items.filter((e) => e.start && e.status !== 'cancelled').map((e) => mapEvent(e, ctx));
+    }));
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') events.push(...result.value);
+      else errors.push({ calendar: batch[index].name, error: result.reason.message });
+    });
+    const expired = results.find((r) => r.status === 'rejected' && r.reason.status === 422);
+    if (expired) throw expired.reason;
+  }
+  return { connected: true, events: events.sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)), errors };
 }
 
-function bodyFor({ title, starts_at, ends_at, color }) {
-  const start = new Date(starts_at);
-  const end = ends_at ? new Date(ends_at) : new Date(start.getTime() + 3600000);
-  const b = { summary: title, start: { dateTime: start.toISOString() }, end: { dateTime: end.toISOString() } };
-  if (color && ID_BY_COLOR[color]) b.colorId = ID_BY_COLOR[color];
-  return b;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+function eventTime(value, allDay, timeZone) {
+  if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) throw failure('Choose a valid event date and time.', 400);
+  if (allDay) {
+    if (!DATE_ONLY.test(value) || new Date(value).toISOString().slice(0, 10) !== value) throw failure('Choose a valid all-day date.', 400);
+    return { date: value };
+  }
+  return { dateTime: new Date(value).toISOString(), ...(timeZone ? { timeZone } : {}) };
 }
 
 // Partial patch — only send the fields provided (safe for title-only edits).
-function patchBody({ title, starts_at, ends_at, color }) {
+function patchBody({ title, starts_at, ends_at, all_day, location, notes, color, start_zone, end_zone }) {
   const b = {};
   if (title != null) b.summary = title;
-  if (starts_at) b.start = { dateTime: new Date(starts_at).toISOString() };
-  if (ends_at) b.end = { dateTime: new Date(ends_at).toISOString() };
-  if (color && ID_BY_COLOR[color]) b.colorId = ID_BY_COLOR[color];
+  if (location != null) b.location = location;
+  if (notes != null) b.description = notes;
+  if (starts_at != null) b.start = eventTime(starts_at, all_day ?? DATE_ONLY.test(starts_at), start_zone);
+  if (ends_at != null) b.end = eventTime(ends_at, all_day ?? DATE_ONLY.test(ends_at), end_zone);
+  if (b.start && b.end && !(Date.parse(ends_at) > Date.parse(starts_at))) throw failure('The event must end after it starts.', 400);
+  if (Object.hasOwn(ID_BY_COLOR, color)) b.colorId = ID_BY_COLOR[color];
   return b;
 }
 
-const jsonInit = (method, body) => ({
+const jsonInit = (method, body, etag) => ({
   method,
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json', ...(etag ? { 'If-Match': etag } : {}) },
   body: JSON.stringify(body),
 });
 
 export async function createEvent(userId, ev, calendarId = 'primary') {
-  const data = await gapi(userId, `${CAL_API}/calendars/${encodeURIComponent(calendarId)}/events`, jsonInit('POST', bodyFor(ev)));
-  return mapEvent(data, { calId: calendarId });
+  if (!ev.starts_at || typeof ev.title !== 'string' || !ev.title.trim()) throw failure('Give the event a title and a start date.', 400);
+  const start = eventTime(ev.starts_at, ev.all_day ?? DATE_ONLY.test(ev.starts_at));
+  const ends_at = ev.ends_at ?? (start.date
+    ? new Date(Date.parse(start.date) + 86400000).toISOString().slice(0, 10)
+    : new Date(Date.parse(start.dateTime) + 3600000).toISOString());
+  const body = patchBody({ ...ev, ends_at });
+  const data = await googleApi(userId)(`${CAL_API}/calendars/${encodeURIComponent(calendarId)}/events`, jsonInit('POST', body));
+  return mapEvent(data, { calId: calendarId, writable: true });
 }
 
 export async function updateEvent(userId, id, ev, calendarId = 'primary') {
-  const data = await gapi(
-    userId,
-    `${CAL_API}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}`,
-    jsonInit('PATCH', patchBody(ev))
+  const data = await googleApi(userId)(
+    `${CAL_API}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}?conferenceDataVersion=1&supportsAttachments=true`,
+    jsonInit('PATCH', patchBody(ev), ev.etag)
   );
-  return mapEvent(data, { calId: calendarId });
+  return mapEvent(data, { calId: calendarId, writable: true });
 }
 
-export async function deleteEvent(userId, id, calendarId = 'primary') {
-  await gapi(userId, `${CAL_API}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export async function deleteEvent(userId, id, calendarId = 'primary', etag) {
+  await googleApi(userId)(`${CAL_API}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}`, {
+    method: 'DELETE', headers: etag ? { 'If-Match': etag } : {},
+  });
   return { ok: true };
 }

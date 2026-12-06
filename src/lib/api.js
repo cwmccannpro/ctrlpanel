@@ -132,12 +132,7 @@ async function authHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 async function gfetch(path, options = {}) {
-  const res = await fetch(`${BASE}/calendar${path}`, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...(await authHeaders()), ...(options.headers || {}) },
-  });
-  if (!res.ok) throw new Error((await res.text().catch(() => res.statusText)) || `API ${res.status}`);
-  return res.json();
+  return authRequest(`/calendar${path}`, options);
 }
 
 async function openSocialSignIn(platform) {
@@ -258,14 +253,15 @@ export const icloud = {
 export const gcal = {
   status: () => gfetch('/status'),
   connect: async () => {
-    const { data } = await supabase.auth.getSession();
-    const token = data?.session?.access_token || '';
-    window.location.href = `${BASE}/calendar/connect?token=${encodeURIComponent(token)}`;
+    const { url } = await gfetch('/connect', { method: 'POST' });
+    window.location.assign(url);
   },
   disconnect: () => gfetch('/disconnect', { method: 'POST' }),
   calendars: () => gfetch('/calendars'),
   list: (params = {}) => gfetch(`/events?${new URLSearchParams(params).toString()}`),
   create: (ev) => gfetch('/events', { method: 'POST', body: JSON.stringify(ev) }),
   update: (id, ev) => gfetch(`/events/${encodeURIComponent(id)}?calendarId=${encodeURIComponent(ev.cal_id || 'primary')}`, { method: 'PATCH', body: JSON.stringify(ev) }),
-  remove: (id, calId = 'primary') => gfetch(`/events/${encodeURIComponent(id)}?calendarId=${encodeURIComponent(calId)}`, { method: 'DELETE' }),
+  remove: (id, calId = 'primary', etag) => gfetch(`/events/${encodeURIComponent(id)}?calendarId=${encodeURIComponent(calId)}`, {
+    method: 'DELETE', headers: etag ? { 'If-Match': etag } : {},
+  }),
 };

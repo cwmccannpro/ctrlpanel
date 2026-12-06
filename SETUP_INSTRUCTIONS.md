@@ -30,8 +30,8 @@ story — the Worker serves both the API and the built frontend).
 ## 3. Google Calendar OAuth (optional but recommended)
 
 1. console.cloud.google.com → create a project → **enable "Google Calendar API"**.
-2. **OAuth consent screen**: External · fill app name/emails · add scope
-   `https://www.googleapis.com/auth/calendar` · while in **Testing** mode, add
+2. **OAuth consent screen**: External · fill app name/emails · add scopes
+   `https://www.googleapis.com/auth/calendar` and `https://www.googleapis.com/auth/userinfo.email` · while in **Testing** mode, add
    each Google account that will connect under **Test users** (refresh tokens
    expire every 7 days in Testing; publish + verify the app for public use).
 3. **Credentials → Create → OAuth client ID → Web application** and add BOTH
@@ -40,6 +40,11 @@ story — the Worker serves both the API and the built frontend).
    - `https://YOUR-DOMAIN/api/calendar/callback` (production Worker)
 4. Copy Client ID/Secret → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and set
    `GOOGLE_REDIRECT_URI` to whichever environment you're configuring.
+5. In CTRLpanel, open **Calendar → Connect Google** and grant calendar access.
+   Events are read from Google and saves go directly to the selected writable
+   calendar. If both Google and iCloud are connected, choose an account when
+   adding an event. **Connect iCloud** uses an Apple app-specific password,
+   and **Feeds** manages read-only iCal subscriptions.
 
 ## 4. Local development
 

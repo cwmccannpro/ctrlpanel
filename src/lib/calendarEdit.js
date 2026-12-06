@@ -1,7 +1,6 @@
-// Pure helpers for writable calendar events (iCloud over CalDAV).
+// Pure helpers for writable calendar events.
 // Import-free so `node --test` can load it.
 
-const DAY = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -19,17 +18,24 @@ const atLocal = (date, time) => {
 
 export const isAllDay = (e) => Boolean(e?.all_day) || DATE_ONLY.test(e?.starts_at || '');
 
-/** Only iCloud events from a writable calendar that don't repeat. */
-export const canEditEvent = (e) => e?.source === 'icloud' && e.editable === true && Boolean(e.href);
+export const canEditEvent = (e) => e?.editable === true && (
+  (e.source === 'icloud' && Boolean(e.href)) || (e.source === 'google' && Boolean(e.id && e.cal_id))
+);
+
+export function writableCalendarProviders(google, icloud) {
+  return [
+    ...(google?.connected && google.ready && google.writable !== false ? ['google'] : []),
+    ...(icloud?.connected ? ['icloud'] : []),
+  ];
+}
 
 /**
- * Feeds and iCloud can carry the same event (a public link to a calendar that is
- * also connected over CalDAV). Keep iCloud's editable copy, drop the feed's.
+ * A feed can mirror a connected calendar. Keep the account's copy.
  */
 export function mergeCalendarSources({ base = [], icloud = [], feeds = [] } = {}) {
-  if (!icloud.length) return feeds.length ? [...base, ...feeds] : base;
-  const key = (e) => `${e.uid || e.title}|${e.starts_at}`;
-  const seen = new Set(icloud.map(key));
+  if (!feeds.length) return icloud.length ? [...base, ...icloud] : base;
+  const key = (e) => `${e.uid || e.title}|${isAllDay(e) ? e.starts_at?.slice(0, 10) : Date.parse(e.starts_at)}`;
+  const seen = new Set([...base.filter((e) => e.source === 'google' && e.uid), ...icloud].map(key));
   return [...base, ...icloud, ...feeds.filter((e) => !seen.has(key(e)))];
 }
 
@@ -99,7 +105,24 @@ export function eventFromDraft(d) {
   if (!/^\d{2}:\d{2}$/.test(d.start || '') || !/^\d{2}:\d{2}$/.test(d.end || '')) return { error: 'Pick a start and end time.' };
   const start = atLocal(d.date, d.start);
   let end = atLocal(DATE_ONLY.test(d.endDate || '') && d.endDate >= d.date ? d.endDate : d.date, d.end);
-  if (end <= start && (!d.endDate || d.endDate <= d.date)) end = new Date(+end + DAY);
+  if (end <= start && (!d.endDate || d.endDate <= d.date)) end = atLocal(shiftDate(d.date, 1), d.end);
   if (end <= start) return { error: 'The end is before the start.' };
   return { ...base, all_day: false, starts_at: start.toISOString(), ends_at: end.toISOString() };
+}
+
+// Keep unchanged Google fields out of PATCH, including event times that may
+// have seconds or a timezone that the editor does not display.
+export function googleEventPatch(event, draft, body) {
+  const original = draftFromEvent(event);
+  const patch = {};
+  for (const field of ['title', 'location', 'notes']) {
+    if (draft[field] !== original[field]) patch[field] = body[field];
+  }
+  if (['date', 'endDate', 'start', 'end', 'allDay'].some((field) => draft[field] !== original[field])) {
+    Object.assign(patch, {
+      all_day: body.all_day, starts_at: body.starts_at, ends_at: body.ends_at,
+      start_zone: event.start_zone, end_zone: event.end_zone,
+    });
+  }
+  return patch;
 }

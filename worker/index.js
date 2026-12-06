@@ -20,35 +20,17 @@ import { handleSocialRequest } from '../backend/socials.js';
 import { getSheetsStatus, handleSheetsRequest } from '../backend/sheets.js';
 import { icalEvents } from '../backend/ical.js';
 import { handleCaldavRequest } from '../backend/caldav.js';
-import {
-  backendReady,
-  authUrl,
-  signState,
-  verifyState,
-  verifyUserToken,
-  exchangeCode,
-  getStatus,
-  disconnect,
-  listCalendars,
-  listEvents,
-  createEvent,
-  updateEvent,
-  deleteEvent,
-} from '../backend/google.js';
+import { handleCalendarRequest } from '../backend/calendar.js';
+import { verifyUserToken } from '../backend/google.js';
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
-
-const redirect = (url) => Response.redirect(url, 302);
 
 async function userFrom(request, url) {
   const h = request.headers.get('authorization') || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : url.searchParams.get('token') || '';
   return verifyUserToken(token);
 }
-
-// The SPA origin for post-OAuth redirects: explicit env var, else this deploy.
-const frontendBase = (url) => process.env.FRONTEND_URL || url.origin;
 
 export default {
   async fetch(request, env, ctx) {
@@ -129,62 +111,7 @@ export default {
         }
       }
 
-      /* ---- Calendar ---- */
-      if (pathname.startsWith('/api/calendar')) {
-        if (pathname === '/api/calendar/status' && method === 'GET') {
-          const ready = backendReady();
-          const user = await userFrom(request, url);
-          if (!user) return json({ connected: false, ready });
-          return json({ ...(await getStatus(user.id)), ready });
-        }
-
-        if (pathname === '/api/calendar/connect' && method === 'GET') {
-          if (!backendReady()) return new Response('Google Calendar is not configured on the server.', { status: 500 });
-          const user = await userFrom(request, url);
-          if (!user) return new Response('Not authenticated.', { status: 401 });
-          return redirect(authUrl(signState(user.id)));
-        }
-
-        if (pathname === '/api/calendar/callback' && method === 'GET') {
-          const base = frontendBase(url);
-          try {
-            if (url.searchParams.get('error')) throw new Error(url.searchParams.get('error'));
-            const userId = verifyState(url.searchParams.get('state'));
-            await exchangeCode(userId, url.searchParams.get('code'));
-            return redirect(`${base}/calendar?google=connected`);
-          } catch (e) {
-            return redirect(`${base}/calendar?google=error&message=${encodeURIComponent(e.message)}`);
-          }
-        }
-
-        // Everything below requires auth
-        const user = await userFrom(request, url);
-        if (!user) return json({ error: 'Not authenticated' }, 401);
-
-        if (pathname === '/api/calendar/disconnect' && method === 'POST') {
-          await disconnect(user.id);
-          return json({ ok: true });
-        }
-        if (pathname === '/api/calendar/calendars' && method === 'GET') {
-          return json(await listCalendars(user.id));
-        }
-        if (pathname === '/api/calendar/events' && method === 'GET') {
-          return json(await listEvents(user.id, Object.fromEntries(url.searchParams)));
-        }
-        if (pathname === '/api/calendar/events' && method === 'POST') {
-          const body = await request.json().catch(() => ({}));
-          return json(await createEvent(user.id, body, body.cal_id || 'primary'));
-        }
-        const evMatch = pathname.match(/^\/api\/calendar\/events\/([^/]+)$/);
-        if (evMatch && method === 'PATCH') {
-          const body = await request.json().catch(() => ({}));
-          const calId = url.searchParams.get('calendarId') || body.cal_id || 'primary';
-          return json(await updateEvent(user.id, decodeURIComponent(evMatch[1]), body, calId));
-        }
-        if (evMatch && method === 'DELETE') {
-          return json(await deleteEvent(user.id, decodeURIComponent(evMatch[1]), url.searchParams.get('calendarId') || 'primary'));
-        }
-      }
+      if (pathname.startsWith('/api/calendar/')) return handleCalendarRequest(request);
 
       /* ---- iCalendar feeds (read-only; same handler as backend/routes/ical.js) ---- */
       if (pathname === '/api/ical/events' && method === 'POST') {

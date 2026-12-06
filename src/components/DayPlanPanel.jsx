@@ -3,13 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import CalendarWeekGrid from './CalendarWeekGrid.jsx';
 import CalendarEventEditor from './CalendarEventEditor.jsx';
 import DayPlanHero from './DayPlanHero.jsx';
-import { icloud } from '../lib/api.js';
 import { canEditEvent, newDraft } from '../lib/calendarEdit.js';
 import { eventsForDay } from '../lib/calendarView.js';
 import { dayKey } from '../lib/helpers.js';
 import { dayLoad, durationLabel } from '../lib/taskBlocks.js';
 import { useTaskDrag } from '../lib/taskDrag.js';
-import { refreshCalendarEvents, useCalendarEvents } from '../lib/useCalendarEvents.js';
+import { refreshCalendarEvents, useCalendarSources } from '../lib/useCalendarEvents.js';
 import { useTaskPlanner } from '../lib/useTaskPlanner.js';
 import { GRID } from '../lib/weekLayout.js';
 import { upNext } from '../lib/upNext.js';
@@ -37,19 +36,14 @@ const atMin = (d, m) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 
  */
 export default function DayPlanPanel({ cfg = {}, onCfg = () => {} }) {
   const navigate = useNavigate();
-  const events = useCalendarEvents();
+  const { events, providers } = useCalendarSources();
   const timeline = useRef(null);
   const saved = Number(cfg.timelineH) > 0 ? clampH(Number(cfg.timelineH)) : DEFAULT_H;
   const [height, setHeight] = useState(saved);
   const [resizing, setResizing] = useState(false);
   useEffect(() => { if (!resizing) setHeight(saved); }, [saved]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [writable, setWritable] = useState(false);
+  const writable = providers.length > 0;
   const [editing, setEditing] = useState(null);
-  useEffect(() => {
-    let on = true;
-    icloud.status().then((s) => { if (on) setWritable(Boolean(s.connected)); }).catch(() => {});
-    return () => { on = false; };
-  }, []);
   const planner = useTaskPlanner();
   const [offset, setOffset] = useState(0);
   const [drag, setDrag] = useTaskDrag();
@@ -136,7 +130,7 @@ export default function DayPlanPanel({ cfg = {}, onCfg = () => {} }) {
             <i className={`ti ${isFull ? 'ti-arrows-minimize' : 'ti-arrows-vertical'}`} />
           </button>
           {writable && (
-            <button className="btn btn--ghost btn--icon" aria-label="New event" title="New iCloud event" onClick={() => createAt(date, isToday ? Math.min(22 * 60 + 30, Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30) : 9 * 60)}>
+            <button className="btn btn--ghost btn--icon" aria-label="New event" title="New event" onClick={() => createAt(date, isToday ? Math.min(22 * 60 + 30, Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30) : 9 * 60)}>
               <i className="ti ti-plus" />
             </button>
           )}
@@ -187,7 +181,7 @@ export default function DayPlanPanel({ cfg = {}, onCfg = () => {} }) {
         </div>
       </div>
 
-      {editing && <CalendarEventEditor event={editing.event} draft={editing.draft} onSaved={refreshCalendarEvents} onClose={() => setEditing(null)} />}
+      {editing && <CalendarEventEditor event={editing.event} draft={editing.draft} providers={providers} onSaved={refreshCalendarEvents} onClose={() => setEditing(null)} />}
     </>
   );
 }
