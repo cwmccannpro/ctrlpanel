@@ -1,6 +1,6 @@
 /* Week time grid — 6 AM to midnight. Every colour is a theme token or the
    event's own calendar colour (--event-color); nothing is hardcoded. */
-.calendar-layout--week{grid-template-columns:minmax(0,1fr);min-height:640px}
+.calendar-layout--week{--week-min-height:640px;grid-template-columns:minmax(0,1fr);min-height:var(--week-min-height)}
 .calendar-layout--week .calendar-agenda{display:none}
 .calendar-layout--week .calendar-sheet{min-height:0;overflow-x:auto}
 
@@ -58,16 +58,12 @@
 .wk-now{position:absolute;left:0;right:0;height:0;border-top:1.5px solid var(--accent);z-index:4;pointer-events:none;filter:drop-shadow(0 0 4px var(--accent-glow))}
 .wk-now::before{content:"";position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 
-/* Footer bar (source + colour legend), replaces the agenda panel in week mode */
-.calendar-source--bar{border:1px solid var(--border-bright);border-radius:12px;background:var(--bg-surface);padding:10px 16px;gap:14px}
-.calendar-source--bar>span{flex:0 1 auto}
-.calendar-legend{display:flex;flex-wrap:wrap;gap:6px 16px;flex:1;min-width:0}
-.calendar-legend span{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:var(--text-secondary)}
-.calendar-legend i{width:9px;height:9px;border-radius:3px;background:var(--event-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--event-color) 22%,transparent)}
-
 @media(prefers-reduced-motion:reduce){.wk-event,.wk-chip,.wk-day{transition:none}.wk-event:hover{transform:none}}
 @media(max-width:760px){.wk{min-width:560px}.wk{--gutter:44px}.wk-day{flex-direction:column;align-items:center;gap:2px;padding:8px 2px}.wk-day small{font-size:9px;letter-spacing:.08em}}
 
-/* Writable calendar (iCloud): empty slots create an event on click. */
+/* Empty slots on writable calendars support a click or a dragged time range. */
 .wk-col.is-creatable{cursor:cell}
 .wk-col.is-creatable:hover{background-image:linear-gradient(color-mix(in srgb,var(--accent) 4%,transparent),color-mix(in srgb,var(--accent) 4%,transparent))}
+.wk--selecting{user-select:none}
+.wk-selection{position:absolute;inset-inline:2px;z-index:7;pointer-events:none;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--accent) 20%,var(--bg-surface));box-shadow:inset 0 0 0 1px var(--accent)}
+.wk-selection span{display:block;padding:1px 5px;color:var(--text-primary);font-size:10px;line-height:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

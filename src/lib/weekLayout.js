@@ -6,6 +6,16 @@
 const MIN = 60000;
 export const GRID = { start: 6, end: 24 }; // visible hours: 6 AM → midnight
 
+export function eventDragRange(anchor, pointer, step) {
+  const lo = GRID.start * 60;
+  const hi = GRID.end * 60;
+  const snap = (min) => Math.max(lo, Math.min(hi, Math.round(min / step) * step));
+  const from = snap(anchor);
+  const to = snap(pointer);
+  const start = Math.min(from, to, hi - step);
+  return { start, end: Math.max(from, to, start + step) };
+}
+
 const isDateOnly = (e) => Boolean(e.all_day) || /^\d{4}-\d{2}-\d{2}$/.test(e.starts_at || '');
 
 /**

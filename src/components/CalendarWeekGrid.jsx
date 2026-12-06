@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { dateKey, eventsForDay, sameDate } from '../lib/calendarView.js';
-import { GRID, layoutDay } from '../lib/weekLayout.js';
+import { GRID, eventDragRange, layoutDay } from '../lib/weekLayout.js';
 import { SLOT, busyOnDay, clampDuration, dayLoad, durationLabel, edgesOnDay, snapToSlot, tintFor } from '../lib/taskBlocks.js';
 import '../styles/calendar-week.css';
 import '../styles/calendar-tasks.css';
@@ -9,6 +9,7 @@ const HOURS = GRID.end - GRID.start; // 18 → 6 AM to midnight
 const MIN_HOUR_PX = 30;
 const MAX_HOUR_PX = 64;
 const PAD = 10; // breathing room above the first and below the last hour label
+const DRAG_DISTANCE = 5;
 
 const hourLabel = (h) => new Date(2000, 0, 1, h % 24).toLocaleTimeString([], { hour: 'numeric' });
 const clock = (v) => new Date(v).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -40,6 +41,9 @@ export default function CalendarWeekGrid({
   const hour = fixedHour || fit;
   const [now, setNow] = useState(() => new Date());
   const [ghost, setGhost] = useState(null);
+  const [selection, setSelection] = useState(null);
+  const gesture = useRef(null);
+  const skipGridClick = useRef(false);
   const [resizing, setResizing] = useState(null);
   const [hot, setHot] = useState(null); // task whose resize handle is under the pointer, so the block doesn't start a drag
   const planning = Boolean(onDropTask);
@@ -109,12 +113,48 @@ export default function CalendarWeekGrid({
     setGhost(null);
     setDrag(null);
   };
-  // Click empty space in a day column → new event at that half hour.
+  // Empty space starts a selection. Pointer capture keeps it on the starting
+  // day even if the pointer crosses an event or another column.
   const justResized = useRef(false); // a resize that ends over empty space must not also "click" it
+  const minuteAt = (e) => GRID.start * 60 + ((e.clientY - e.currentTarget.getBoundingClientRect().top) / hour) * 60;
+  const startSelection = (e, col) => {
+    if (!e.isPrimary) return;
+    skipGridClick.current = false;
+    // Touch taps use the click handler. Leave scrolling available on touch.
+    if (!onCreateAt || drag || resizing || justResized.current || e.pointerType === 'touch' ||
+        e.button !== 0 || e.target !== e.currentTarget) return;
+    gesture.current = { id: e.pointerId, col, y: e.clientY, anchor: minuteAt(e), moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const selectionFor = (e, g) => {
+    if (!g.moved && Math.abs(e.clientY - g.y) < DRAG_DISTANCE) return null;
+    g.moved = true;
+    return eventDragRange(g.anchor, minuteAt(e), SLOT);
+  };
+  const moveSelection = (e) => {
+    const g = gesture.current;
+    if (g?.id !== e.pointerId) return;
+    const next = selectionFor(e, g);
+    if (!next) return;
+    setSelection((current) => current?.start === next.start && current.end === next.end ? current : { ...next, col: g.col });
+  };
+  const cancelSelection = (e) => {
+    if (gesture.current?.id !== e.pointerId) return;
+    gesture.current = null;
+    setSelection(null);
+  };
+  const finishSelection = (e) => {
+    const g = gesture.current;
+    if (g?.id !== e.pointerId) return;
+    const next = selectionFor(e, g);
+    cancelSelection(e);
+    if (!next) return;
+    skipGridClick.current = true;
+    onCreateAt?.(days[g.col], next.start, next.end - next.start);
+  };
   const onColClick = (e, i) => {
-    if (!onCreateAt || drag || justResized.current || e.target !== e.currentTarget) return;
-    const top = e.currentTarget.getBoundingClientRect().top;
-    const min = GRID.start * 60 + Math.floor((((e.clientY - top) / hour) * 60) / 30) * 30;
+    if (!onCreateAt || drag || justResized.current || skipGridClick.current || e.target !== e.currentTarget) return;
+    const min = Math.floor(minuteAt(e) / 30) * 30;
     onCreateAt(days[i], Math.max(GRID.start * 60, Math.min(min, GRID.end * 60 - 60)));
   };
   const onGridLeave = (e) => {
@@ -207,7 +247,7 @@ export default function CalendarWeekGrid({
 
   return (
     <div
-      className={`wk ${compact ? 'wk--compact' : ''} ${drag ? 'wk--dragging' : ''}`}
+      className={`wk ${compact ? 'wk--compact' : ''} ${drag ? 'wk--dragging' : ''} ${selection ? 'wk--selecting' : ''}`}
       aria-busy={loading}
       style={{ '--hour': `${hour}px`, '--cols': days.length }}
     >
@@ -266,8 +306,13 @@ export default function CalendarWeekGrid({
                   key={dateKey(date)}
                   ref={(el) => { cols.current[i] = el; }}
                   className={`wk-col ${today ? 'today' : ''} ${!compact && sameDate(date, selected) ? 'selected' : ''} ${ghost?.col === i ? 'is-target' : ''} ${onCreateAt ? 'is-creatable' : ''}`}
-                  title={onCreateAt ? 'Click an empty slot to add an event' : undefined}
+                  title={onCreateAt ? 'Click or drag an empty time slot to add an event' : undefined}
                   onClick={(e) => onColClick(e, i)}
+                  onPointerDown={(e) => startSelection(e, i)}
+                  onPointerMove={moveSelection}
+                  onPointerUp={finishSelection}
+                  onPointerCancel={cancelSelection}
+                  onLostPointerCapture={cancelSelection}
                   onDragOver={(e) => onDragOver(e, i)}
                   onDrop={(e) => onDrop(e, i)}
                 >
@@ -309,6 +354,11 @@ export default function CalendarWeekGrid({
                     >
                       <time>{clock(atMin(date, ghost.start))} – {clock(atMin(date, ghost.start + ghost.mins))}</time>
                       <em>{ghost.overlaps ? `Beside ${ghost.overlaps} ${ghost.overlaps === 1 ? 'item' : 'items'}` : ghost.edge != null ? 'Snapped to event' : `${SLOT}-min grid`}</em>
+                    </div>
+                  )}
+                  {selection?.col === i && (
+                    <div className="wk-selection" style={{ top: px(selection.start), height: px(selection.end) - px(selection.start) }} aria-hidden="true">
+                      <span>{clock(atMin(date, selection.start))} – {clock(atMin(date, selection.end))}</span>
                     </div>
                   )}
                   {after > 0 && <em className="wk-after" title={`${after} later events`}>↓ {after}</em>}

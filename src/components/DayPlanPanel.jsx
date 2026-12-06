@@ -66,7 +66,7 @@ export default function DayPlanPanel({ cfg = {}, onCfg = () => {} }) {
   const eventCount = dayItems.length - dayTasks.length;
 
   const open = (e) => (canEditEvent(e) ? setEditing({ event: e }) : navigate(e.kind === 'task' ? '/todo' : '/calendar'));
-  const createAt = (d, startMin) => setEditing({ draft: newDraft(d, { startMin }) });
+  const createAt = (d, startMin, mins) => setEditing({ draft: newDraft(d, { startMin, mins }) });
 
   /* ---------- timeline height: drag the bottom edge, or toggle the full day ---------- */
   // Height at which every hour shows at FULL_HOUR_PX (chrome = all-day row + borders).

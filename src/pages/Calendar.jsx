@@ -35,8 +35,7 @@ export default function Calendar() {
   const feeds = useIcalFeeds();
   const feedKey = JSON.stringify(feeds);
   const [feedHealth, setFeedHealth] = useState({});
-  const [managing, setManaging] = useState(false);
-  const [managingGoogle, setManagingGoogle] = useState(false);
+  const [settingsPanel, setSettingsPanel] = useState(null);
   const [googleMessage, setGoogleMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [status, setStatus] = useState({
@@ -48,12 +47,12 @@ export default function Calendar() {
   const revision = useCalendarRevision();
   const [detail, setDetail] = useState(null);
   const [icloudStatus, setIcloudStatus] = useState({ connected: false, configured: true });
-  const [managingIcloud, setManagingIcloud] = useState(false);
   const [editing, setEditing] = useState(null); // { event } to edit, { draft } to create
   const planner = useTaskPlanner();
   const [drag, setDrag] = useState(null);
   const [tray, setTray] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1100);
   const grid = useRef(null);
+  const settingsButton = useRef(null);
   const days = useMemo(() => calendarDays(cursor, view), [cursor, view]);
   const firstDay = dateKey(days[0]),
     lastDay = dateKey(days.at(-1));
@@ -62,7 +61,7 @@ export default function Calendar() {
     if (!result) return;
     if (result === 'error') {
       setGoogleMessage(params.get('message') || 'Could not connect Google Calendar.');
-      setManagingGoogle(true);
+      setSettingsPanel('google');
     }
     const next = new URLSearchParams(params);
     next.delete('google');
@@ -187,13 +186,18 @@ export default function Calendar() {
   const providers = writableCalendarProviders(status, icloudStatus);
   const writable = providers.length > 0;
   const openEvent = e => canEditEvent(e) ? setEditing({ event: e }) : setDetail(e);
-  const createAt = (date, startMin) => setEditing({ draft: newDraft(date, { startMin }) });
+  const createAt = (date, startMin, mins) => setEditing({ draft: newDraft(date, { startMin, mins }) });
   const newEvent = () => {
     const now = new Date();
     const next = Math.min(22 * 60 + 30, Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30);
     createAt(selected, sameDate(selected, now) ? next : 9 * 60);
   };
   const saved = refreshCalendarEvents;
+  const closeSettings = () => {
+    setSettingsPanel(null);
+    setGoogleMessage('');
+    settingsButton.current?.focus();
+  };
   const choose = date => {
     setSelected(date);
     if (!days.some(d => sameDate(d, date))) setCursor(date);
@@ -243,32 +247,49 @@ export default function Calendar() {
     color: 'var(--accent)',
     dashed: true
   }] : [])];
-  const sourceFooter = <footer className={`calendar-source ${weekMode ? 'calendar-source--bar' : ''}`}>
-    <span>{[status.connected ? 'Google Calendar' : '', icloudStatus.connected ? 'iCloud' : '', feeds.length ? `${feeds.length} iCal feed${feeds.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') || 'Saved events'} · {writable ? 'Click an empty slot to add' : 'Read only'}</span>
-    {weekMode && legend.length > 0 && <div className="calendar-legend">{legend.map(l => <span key={l.id} className={l.dashed ? 'dashed' : ''} style={{
-      '--event-color': l.color
-    }}><i />{l.name}</span>)}</div>}
-    <button className="btn btn--ghost btn--icon" aria-label="Refresh events" disabled={loading} onClick={saved}><i className="ti ti-refresh" /></button>
-    <button className="btn btn--sm" onClick={() => setManagingGoogle(true)}><i className="ti ti-brand-google" /> {status.connected ? 'Google Calendar' : 'Connect Google'}</button>
-    <button className="btn btn--sm" onClick={() => setManagingIcloud(true)}><i className="ti ti-brand-apple" /> {icloudStatus.connected ? 'iCloud' : 'Connect iCloud'}</button>
-    <button className="btn btn--sm" onClick={() => setManaging(true)}><i className="ti ti-rss" /> Feeds</button>
-  </footer>;
+  const sources = [
+    { id: 'google', icon: 'ti-brand-google', name: 'Google Calendar', detail: status.connected ? status.email || 'Connected' : 'Connect account' },
+    { id: 'icloud', icon: 'ti-brand-apple', name: 'iCloud', detail: icloudStatus.connected ? icloudStatus.username || 'Connected' : 'Connect account' },
+    { id: 'feeds', icon: 'ti-rss', name: 'iCal feeds', detail: feeds.length ? `${feeds.length} subscribed` : 'Add a read-only subscription' },
+  ];
   return <section className="calendar-page fade-in" aria-label="Calendar">
-    <header className="calendar-toolbar"><h1>{weekMode ? <>{rangeLabel()} <span>{days.at(-1).getFullYear()}</span></> : <>{cursor.toLocaleDateString([], {
-          month: 'long'
-        })} <span>{cursor.getFullYear()}</span></>}</h1><div className="calendar-controls"><div className="segmented" aria-label="Calendar view">{['Month', 'Week'].map(v => <button key={v} aria-pressed={view === v} className={view === v ? 'active' : ''} onClick={() => {
+    <header className="calendar-toolbar">
+      <h1>
+        {weekMode ? rangeLabel() : cursor.toLocaleDateString([], { month: 'long' })}{' '}
+        <span>{(weekMode ? days.at(-1) : cursor).getFullYear()}</span>
+      </h1>
+      <div className="calendar-controls">
+        <div className="segmented" aria-label="Calendar view">
+          {['Month', 'Week'].map(v => <button key={v} aria-pressed={view === v} className={view === v ? 'active' : ''} onClick={() => {
             setCursor(selected);
             setView(v);
-          }}>{v}</button>)}</div>{writable && <button className="btn btn--accent calendar-new" onClick={newEvent}><i className="ti ti-plus" /> New event</button>}{weekMode && <button className={`btn btn--ghost calendar-tray-toggle ${tray ? 'on' : ''}`} aria-pressed={tray} onClick={() => setTray(t => !t)}><i className="ti ti-checkbox" /> Tasks{planner.unscheduled.length > 0 && <small>{planner.unscheduled.length}</small>}</button>}<button className="btn btn--ghost" onClick={today}>Today</button><div className="row"><button className="btn btn--ghost btn--icon" aria-label={`Previous ${view.toLowerCase()}`} onClick={() => move(-1)}><i className="ti ti-chevron-left" /></button><button className="btn btn--ghost btn--icon" aria-label={`Next ${view.toLowerCase()}`} onClick={() => move(1)}><i className="ti ti-chevron-right" /></button></div></div></header>
+          }}>{v}</button>)}
+        </div>
+        {writable && <button className="btn btn--accent calendar-new" onClick={newEvent}><i className="ti ti-plus" /> New event</button>}
+        {weekMode && (
+          <button className={`btn btn--ghost calendar-tray-toggle ${tray ? 'on' : ''}`} aria-pressed={tray} onClick={() => setTray(t => !t)}>
+            <i className="ti ti-checkbox" /> Tasks{planner.unscheduled.length > 0 && <small>{planner.unscheduled.length}</small>}
+          </button>
+        )}
+        <button className="btn btn--ghost" onClick={today}>Today</button>
+        <div className="row">
+          <button className="btn btn--ghost btn--icon" aria-label={`Previous ${view.toLowerCase()}`} onClick={() => move(-1)}><i className="ti ti-chevron-left" /></button>
+          <button className="btn btn--ghost btn--icon" aria-label={`Next ${view.toLowerCase()}`} onClick={() => move(1)}><i className="ti ti-chevron-right" /></button>
+        </div>
+        <button ref={settingsButton} type="button" className="btn btn--ghost btn--icon calendar-settings-button" aria-label="Calendar settings" title="Calendar settings" aria-haspopup="dialog" aria-expanded={Boolean(settingsPanel)} onClick={() => setSettingsPanel('sources')}>
+          <i className="ti ti-settings" aria-hidden="true" />
+        </button>
+      </div>
+    </header>
     {error && <div className="calendar-error" role="alert">{error}<button className="btn btn--sm" onClick={saved}>Retry</button></div>}
     {!error && notice && <div className="calendar-error" role="status"><span>{notice}</span></div>}
-    {!error && brokenFeeds.length > 0 && <div className="calendar-error" role="alert"><span>{brokenFeeds.map(f => `${feedName(f)}: ${feedHealth[f.id].error}`).join(' · ')}</span><button className="btn btn--sm" onClick={() => setManaging(true)}>Feeds</button></div>}
-    {weekMode ? <><div className={`calendar-layout calendar-layout--week ${tray ? 'has-tray' : ''}`}>
+    {!error && brokenFeeds.length > 0 && <div className="calendar-error" role="alert"><span>{brokenFeeds.map(f => `${feedName(f)}: ${feedHealth[f.id].error}`).join(' · ')}</span><button className="btn btn--sm" onClick={() => setSettingsPanel('feeds')}>Feeds</button></div>}
+    {weekMode ? <div className={`calendar-layout calendar-layout--week ${tray ? 'has-tray' : ''}`}>
       <div className="calendar-sheet" aria-busy={loading}>
         <CalendarWeekGrid days={days} events={items} selected={selected} onSelect={choose} onOpen={openEvent} onCreateAt={writable ? createAt : undefined} loading={loading} drag={drag} setDrag={setDrag} onDropTask={(id, date, startMin, mins) => planner.place(id, new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, startMin), mins)} onResizeTask={planner.resize} onToggleTask={toggleTask} onUnscheduleTask={planner.unschedule} />
       </div>
       {tray && <TaskTray planner={planner} drag={drag} setDrag={setDrag} onSnap={snapTask} onOpenTask={openTask} onClose={() => setTray(false)} />}
-    </div>{sourceFooter}</> : <div className="calendar-layout calendar-layout--month"><div className="calendar-sheet" aria-busy={loading}><div className="calendar-weekdays">{weekdays.map(day => <span key={day}>{day}</span>)}</div><div className="calendar-dates" ref={grid}>
+    </div> : <div className="calendar-layout calendar-layout--month"><div className="calendar-sheet" aria-busy={loading}><div className="calendar-weekdays">{weekdays.map(day => <span key={day}>{day}</span>)}</div><div className="calendar-dates" ref={grid}>
       {days.map(date => {
             const list = eventsForDay(items, date),
               chosen = sameDate(date, selected),
@@ -288,23 +309,36 @@ export default function Calendar() {
               day: 'numeric'
             })}</h2>{writable && <button className="btn btn--sm calendar-agenda-add" onClick={newEvent} aria-label="Add an event on this day"><i className="ti ti-plus" /> Add</button>}</header><div className="calendar-agenda-events" aria-live="polite">{loading ? <p className="calendar-empty">Loading events…</p> : error ? <p className="calendar-empty">Events are unavailable.</p> : !selectedEvents.length ? <div className="calendar-empty"><i className="ti ti-sun" /><p>No events scheduled.</p></div> : selectedEvents.map(e => <button className="calendar-agenda-event" key={`${e.cal_id || ''}-${e.id}`} style={{
             '--event-color': e.color || 'var(--accent)'
-          }} onClick={() => openEvent(e)}><time>{eventTime(e)}</time><strong>{e.title || 'Untitled event'}</strong>{e.calendar && <span>{e.calendar}</span>}</button>)}</div>{sourceFooter}</aside></div>}
+          }} onClick={() => openEvent(e)}><time>{eventTime(e)}</time><strong>{e.title || 'Untitled event'}</strong>{e.calendar && <span>{e.calendar}</span>}</button>)}</div></aside></div>}
     {detail && (detail.kind === 'task' ? <TaskBlockDetail item={detail} planner={planner} onSnap={snapTask} onClose={() => setDetail(null)} /> : <Modal title={detail.title || 'Event'} onClose={() => setDetail(null)}><div className="calendar-detail"><p>{allDay(detail) ? detail.starts_at.slice(0, 10) : new Date(detail.starts_at).toLocaleDateString([], {
             dateStyle: 'full'
           })}</p><p>{eventTime(detail)}</p>{detail.location && <p><i className="ti ti-map-pin" /> {detail.location}</p>}{detail.calendar && <p>{detail.calendar}</p>}{detail.notes && <p className="calendar-detail-notes">{detail.notes}</p>}{detail.source === 'icloud' && <p className="calendar-detail-note"><i className="ti ti-lock" /> {detail.recurring ? 'Repeating event: edit it in Apple Calendar.' : 'This iCloud calendar is read-only.'}</p>}{detail.html_link && /^https:\/\//.test(detail.html_link) && <a className="btn" href={detail.html_link} target="_blank" rel="noopener noreferrer">Open event ↗</a>}</div></Modal>)}
-    {managing && <CalendarFeeds feeds={feeds} health={feedHealth} onSave={saveFeeds} onClose={() => setManaging(false)} />}
-    {managingGoogle && <CalendarGoogle status={status} message={googleMessage} onDisconnected={() => {
+    {settingsPanel === 'sources' && <Modal title="Calendar settings" onClose={closeSettings} footer={
+      <button type="button" className="btn btn--ghost btn--sm" disabled={loading} onClick={saved}>
+        <i className="ti ti-refresh" aria-hidden="true" /> {loading ? 'Refreshing…' : 'Refresh events'}
+      </button>
+    }>
+      <div className="calendar-settings">
+        {sources.map((source, index) => <button key={source.id} type="button" className="btn btn--ghost calendar-settings-row" autoFocus={index === 0} onClick={() => setSettingsPanel(source.id)}>
+          <i className={`ti ${source.icon}`} aria-hidden="true" />
+          <span><strong>{source.name}</strong><small>{source.detail}</small></span>
+          <i className="ti ti-chevron-right" aria-hidden="true" />
+        </button>)}
+        {legend.length > 0 && <div className="calendar-legend" role="group" aria-label="Calendar colors">
+          {legend.map(l => <span key={l.id} className={l.dashed ? 'dashed' : ''} style={{ '--event-color': l.color }}><i />{l.name}</span>)}
+        </div>}
+      </div>
+    </Modal>}
+    {settingsPanel === 'feeds' && <CalendarFeeds feeds={feeds} health={feedHealth} onSave={saveFeeds} onClose={closeSettings} />}
+    {settingsPanel === 'google' && <CalendarGoogle status={status} message={googleMessage} onDisconnected={() => {
       setStatus({ ...status, connected: false, writable: false, email: null });
       setEvents(current => current.filter(e => e.source !== 'google'));
       saved();
-    }} onClose={() => {
-      setManagingGoogle(false);
-      setGoogleMessage('');
-    }} />}
-    {managingIcloud && <CalendarICloud status={icloudStatus} onChanged={next => {
+    }} onClose={closeSettings} />}
+    {settingsPanel === 'icloud' && <CalendarICloud status={icloudStatus} onChanged={next => {
       setIcloudStatus(next);
       saved();
-    }} onClose={() => setManagingIcloud(false)} />}
+    }} onClose={closeSettings} />}
     {editing && <CalendarEventEditor event={editing.event} draft={editing.draft} providers={providers} onSaved={saved} onClose={() => setEditing(null)} />}
   </section>;
 }

@@ -1,11 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { layoutDay } from '../src/lib/weekLayout.js';
-import { taskItems } from '../src/lib/taskBlocks.js';
+import { eventDragRange, layoutDay } from '../src/lib/weekLayout.js';
+import { SLOT, taskItems } from '../src/lib/taskBlocks.js';
 
 const day = new Date(2026, 9, 6); // Tue Oct 6 2026, local
 const at = (h, m = 0, d = 6) => new Date(2026, 9, d, h, m).toISOString();
 const ev = (id, sh, sm, eh, em, extra = {}) => ({ id, title: id, starts_at: at(sh, sm), ends_at: at(eh, em), ...extra });
+
+test('dragging either way selects the same quarter-hour range', () => {
+  const expected = { start: 540, end: 630 };
+  assert.deepEqual(eventDragRange(544, 628, SLOT), expected);
+  assert.deepEqual(eventDragRange(628, 544, SLOT), expected);
+});
+
+test('a dragged event fills at least one slot and ends within the visible day', () => {
+  assert.deepEqual(eventDragRange(363, 310, SLOT), { start: 360, end: 375 });
+  assert.deepEqual(eventDragRange(1438, 1470, SLOT), { start: 1425, end: 1440 });
+});
 
 test('a timed event is placed by minutes from midnight', () => {
   const { blocks } = layoutDay([ev('a', 9, 30, 10, 45)], day);

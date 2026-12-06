@@ -33,7 +33,7 @@
 .wk-task:hover .wk-resize::after,.wk-task.is-resizing .wk-resize::after{opacity:.75}
 
 /* ---- While dragging: a quarter-hour guide, and the ghost showing where it lands ---- */
-.wk--dragging .wk-cols::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(to bottom,color-mix(in srgb,var(--border-bright) 55%,transparent) 1px,transparent 1px);background-size:100% calc(var(--hour) / 4)}
+:is(.wk--dragging,.wk--selecting) .wk-cols::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(to bottom,color-mix(in srgb,var(--border-bright) 55%,transparent) 1px,transparent 1px);background-size:100% calc(var(--hour) / 4)}
 .wk--dragging .wk-event:not(.is-dragging){pointer-events:none}
 .wk-col.is-target{background:color-mix(in srgb,var(--accent) 4%,transparent)}
 .wk-ghost{position:absolute;left:2px;right:2px;z-index:7;pointer-events:none;display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:3px 8px;border-radius:6px;font-size:10.5px;overflow:hidden;
@@ -88,14 +88,15 @@
 .tray-foot i{margin-right:4px}
 .tray-foot b{color:var(--accent)}
 
-@media(max-width:900px){.calendar-layout--week.has-tray{grid-template-columns:minmax(0,1fr)}.tray{border-left:0;border-top:1px solid var(--border-bright);max-height:380px}}
+@media(max-width:900px){
+  .calendar-layout--week.has-tray{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(var(--week-min-height),1fr) auto;flex:1 0 auto}
+  .tray{border-left:0;border-top:1px solid var(--border-bright);max-height:380px}
+}
 @media(prefers-reduced-motion:reduce){.tray-task,.tray-snap,.wk-check,.wk-load::after{transition:none}}
 
-/* ---- Toolbar toggle, footer legend, task detail ---- */
+/* ---- Toolbar toggle and task detail ---- */
 .calendar-tray-toggle small{margin-left:6px;font-size:10px;padding:1px 6px;border-radius:999px;background:var(--accent-dim);color:var(--accent);font-variant-numeric:tabular-nums}
 .calendar-tray-toggle.on{color:var(--text-primary);background:var(--bg-elevated)}
-.calendar-legend i{width:9px;height:9px;border-radius:3px;background:var(--event-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--event-color) 22%,transparent)}
-.calendar-legend .dashed i{background:transparent;box-shadow:none;border:1.5px dashed var(--event-color)}
 .task-detail{min-width:min(380px,100%);gap:16px}
 .task-detail-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary)}
 .task-detail-dot{width:8px;height:8px;border-radius:50%;background:var(--event-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--event-color) 25%,transparent)}
