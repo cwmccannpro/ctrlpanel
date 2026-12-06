@@ -130,4 +130,3 @@ export async function deleteReadBook(book, onPending) {
   dataOrThrow(await removeStorage(BUCKET, [bookPath(book), coverPath(book)]));
   dataOrThrow(await supabase.from('read_books').delete().eq('id', book.id));
 }
-

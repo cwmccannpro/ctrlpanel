@@ -25,6 +25,9 @@
   "compatibility_flags": ["nodejs_compat"],
   // Preserve dashboard-set variables across wrangler deploys
   "keep_vars": true,
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  },
   "vars": {
     "FRONTEND_URL": "https://ctrlpanel.cwmccann.pro",
     "YOUTUBE_REDIRECT_URI": "https://ctrlpanel.cwmccann.pro/api/youtube/callback",
