@@ -114,6 +114,19 @@ test('connecting needs a bearer session, the initiating browser, and write conse
   assert.equal(row, null);
 });
 
+test('the Worker can use the production frontend callback when a legacy redirect is invalid', async () => {
+  const registered = process.env.GOOGLE_REDIRECT_URI;
+  process.env.GOOGLE_REDIRECT_URI = `${origin}/api/obsolete/callback`;
+  try {
+    const response = await call('/connect', { method: 'POST' });
+    assert.equal(response.status, 200);
+    const authorize = new URL((await response.json()).url);
+    assert.equal(authorize.searchParams.get('redirect_uri'), registered);
+  } finally {
+    process.env.GOOGLE_REDIRECT_URI = registered;
+  }
+});
+
 test('Google events on secondary calendars round-trip, including all-day events and single occurrences', async () => {
   row = { user_id: 'owner', access_token: 'access-token', refresh_token: 'refresh-token', expiry_date: Date.now() + 3600000, scope };
   const { events } = await (await call('/events')).json();

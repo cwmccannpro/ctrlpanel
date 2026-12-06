@@ -39,7 +39,9 @@ story — the Worker serves both the API and the built frontend).
    - `http://localhost:3001/api/calendar/callback` (local dev)
    - `https://YOUR-DOMAIN/api/calendar/callback` (production Worker)
 4. Copy Client ID/Secret → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and set
-   `GOOGLE_REDIRECT_URI` to whichever environment you're configuring.
+   `GOOGLE_REDIRECT_URI` to whichever environment you're configuring. The Worker
+   can derive its callback from the HTTPS `FRONTEND_URL` when the redirect
+   setting is missing or invalid. Register that exact callback in Google Cloud.
 5. In CTRLpanel, open **Calendar → Connect Google** and grant calendar access.
    Events are read from Google and saves go directly to the selected writable
    calendar. If both Google and iCloud are connected, choose an account when

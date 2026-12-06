@@ -27,6 +27,10 @@ export const googleRedirectUri = () => {
     if (uri.pathname === CALENDAR_CALLBACK && !uri.search && !uri.hash && !uri.username && !uri.password &&
       (uri.protocol === 'https:' || (uri.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(uri.hostname)))) return uri;
   } catch { /* missing or malformed */ }
+  try {
+    const frontend = new URL(process.env.FRONTEND_URL);
+    if (frontend.protocol === 'https:') return new URL(CALENDAR_CALLBACK, frontend.origin);
+  } catch { /* local development uses an explicitly registered redirect */ }
   return null;
 };
 const failure = (message, status) => Object.assign(new Error(message), { status });
@@ -123,7 +127,7 @@ export function verifyState(state) {
 export function authUrl(state) {
   const q = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID,
-    redirect_uri: process.env.GOOGLE_REDIRECT_URI,
+    redirect_uri: googleRedirectUri().href,
     response_type: 'code',
     scope: SCOPES,
     access_type: 'offline',
@@ -229,7 +233,7 @@ export async function exchangeCode(userId, code) {
       client_secret: process.env.GOOGLE_CLIENT_SECRET,
       code,
       grant_type: 'authorization_code',
-      redirect_uri: process.env.GOOGLE_REDIRECT_URI,
+      redirect_uri: googleRedirectUri().href,
     }),
   });
   if (!res.ok) throw new Error('Google could not complete sign-in. Please connect again.');
