@@ -1,5 +1,4 @@
-.room-page { max-width: 1320px; margin: 0 auto; color: var(--text-primary); }
-.room-page h1 { font-size: 1.9rem; font-weight: 650; letter-spacing: -.035em; margin: 0; }
+.room-page { color: var(--text-primary); }
 .room-page h2 { font-size: 1.125rem; font-weight: 600; margin: 0; }
 .room-page h3 { font-size: .875rem; font-weight: 600; margin: 0; }
 .room-page p { color: var(--text-secondary); line-height: 1.5; }

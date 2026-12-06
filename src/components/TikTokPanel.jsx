@@ -24,7 +24,6 @@ export default function TikTokPanel({ cfg = {}, onCfg = () => {} }) {
         <div><span className="dash2-yt-num">{show(account.likes_count)}</span><span className="dash2-yt-lbl">total likes</span></div>
         <div><span className="dash2-yt-num">{show(account.video_count)}</span><span className="dash2-yt-lbl">public videos</span></div>
       </div>
-      <p className="dash2-panel-note">Stats at last sign-in</p>
       <Link className="btn btn--sm" to={path}>View analytics</Link>
     </>}
   </>;

@@ -2,8 +2,6 @@
   --read-shelf-gap: 22px;
   container-type: inline-size;
   width: 100%;
-  max-width: 1540px;
-  margin-inline: auto;
   padding-block: 4px 26px;
 }
 .read-library-header, .read-library-tools, .read-library-status {
@@ -13,7 +11,6 @@
   gap: 12px;
 }
 .read-library-header { margin-bottom: 26px; }
-.read-library-header h1 { font-size: clamp(28px, 3.3vw, 39px); letter-spacing: -.045em; line-height: 1.12; }
 .read-library-header p { color: var(--text-secondary); margin-top: 5px; }
 .read-library-header .btn { min-height: 42px; padding-inline: 16px; }
 .read-library-status, .read-library-empty {

@@ -15,7 +15,7 @@ export default function Health() {
     }
   }, [location.hash, location.pathname]);
   return <div className="health-page fade-in">
-    <header className="health-header"><div><span className="section-label">Daily foundations</span><h1>Health<span>.</span></h1><p>Fuel, supplement, train. Your daily picture in one place.</p></div>
+    <header className="health-header"><div><span className="section-label">Daily foundations</span><h1 className="page-title">Health</h1><p>Fuel, supplement, train. Your daily picture in one place.</p></div>
       <nav className="health-jump segmented" aria-label="Health sections"><a href="#nutrition"><i className="ti ti-tools-kitchen-2" aria-hidden="true" />Nutrition</a><a href="#supplements"><i className="ti ti-pill" aria-hidden="true" />Supplements</a><a href="#fitness"><i className="ti ti-barbell" aria-hidden="true" />Fitness</a><a href="#weight"><i className="ti ti-scale" aria-hidden="true" />Weight</a></nav>
     </header>
     <section id="nutrition" className="health-section" aria-labelledby="health-nutrition-title"><div className="health-section-head"><span className="health-section-number">01</span><div><h2 id="health-nutrition-title">Nutrition</h2><p>Your intake, your targets.</p></div><i className="ti ti-tools-kitchen-2" aria-hidden="true" /></div><Nutrition embedded /></section>

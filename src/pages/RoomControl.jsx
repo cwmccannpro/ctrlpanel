@@ -45,7 +45,7 @@ export default function RoomControl() {
     new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: room.schedule.timeZone }).format(next.at));
   return <div className="room-page">
     <header className="room-page-head">
-      <h1>Room Control</h1>
+      <h1 className="page-title">Room Control</h1>
       <div className="room-header-actions">
         <div className="room-connection" role="status"><span className={`room-dot ${room.online ? 'is-online' : ''}`} aria-hidden="true" />
           {room.loading ? 'Checking desktop…' : room.online ? 'Desktop connected' : 'Desktop unavailable'}

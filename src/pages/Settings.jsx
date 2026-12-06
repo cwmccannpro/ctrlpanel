@@ -180,7 +180,7 @@ export default function Settings() {
     <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 760 }}>
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 className="sr-only">Settings</h1>
+          <h1 className="page-title">Settings</h1>
 
         </div>
       </div>

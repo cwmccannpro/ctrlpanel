@@ -89,7 +89,7 @@ export default function Read() {
   return (
     <section className="read-library" aria-labelledby="read-library-title">
       <header className="read-library-header">
-        <div><h1 id="read-library-title">PDF Library</h1>{books && <p>{books.length} {books.length === 1 ? 'PDF' : 'PDFs'}</p>}</div>
+        <div><h1 id="read-library-title" className="page-title">Read</h1>{books && <p>{books.length} {books.length === 1 ? 'PDF' : 'PDFs'}</p>}</div>
         <input ref={fileInput} type="file" hidden multiple accept=".pdf,application/pdf" onChange={addFiles} />
         <button type="button" className="btn btn--accent" disabled={Boolean(upload) || !books} onClick={() => fileInput.current.click()}>
           <i className="ti ti-plus" aria-hidden="true" /> Add PDFs

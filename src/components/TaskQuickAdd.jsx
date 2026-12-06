@@ -48,18 +48,16 @@ export default function TaskQuickAdd({ board, column }) {
           onChange={(e) => { setText(e.target.value); setError(''); }}
           readOnly={saving}
           aria-invalid={!!error}
-          aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
+          aria-describedby={[(capture.due || capture.priority) && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined}
           autoComplete="off"
         />
         <button className="btn btn--accent btn--sm" type="submit" disabled={saving || !capture.title} aria-label={`Add task to ${column}`} title={`Add task to ${column}`}>
           <i className={`ti ${saving ? 'ti-hourglass' : 'ti-plus'}`} aria-hidden="true" />
         </button>
       </div>
-      <div className="dash2-quick-task-hint" id={`${id}-hint`}>
-        {capture.due || capture.priority
-          ? <>{capture.due && <span>{formatDue(capture.due)}</span>}{capture.priority && <span>{capture.priority} priority</span>}</>
-          : <span>Enter to add · @fri · !high</span>}
-      </div>
+      {(capture.due || capture.priority) && <div className="dash2-quick-task-hint" id={`${id}-hint`}>
+        {capture.due && <span>{formatDue(capture.due)}</span>}{capture.priority && <span>{capture.priority} priority</span>}
+      </div>}
       {error && <p className="dash2-quick-task-error" id={`${id}-error`} role="alert">{error}</p>}
     </form>
   );

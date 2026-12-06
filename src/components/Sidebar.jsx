@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, useCallback, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink } from 'react-router-dom';
 import { useWorkspace } from './WorkspaceProvider.jsx';
@@ -213,7 +213,11 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
   const entries = orderedSidebarEntries(visible, preferences?.sidebarOrder);
   const pinnedAt = entries.findIndex((entry) => entry.id === SIDEBAR_PINNED);
   const pinned = entries.slice(pinnedAt + 1);
-  const renderEntry = (entry) => entry.items ? (
+  // Read starts the reading/driving/home group, so it gets a separator wherever it sits.
+  const renderEntry = (entry) => entry.to === '/read' ? (
+    <Fragment key={entry.to}><div className="sidebar-divider" role="separator" />{renderItem(entry)}</Fragment>
+  ) : renderItem(entry);
+  const renderItem = (entry) => entry.items ? (
     <Folder key={entry.id} folder={entry} collapsed={collapsed} isOpen={isOpen} onToggle={toggleFolder} />
   ) : (
     <NavLink key={entry.to} to={entry.to} end={entry.end} className={navClass} title={entry.label}>

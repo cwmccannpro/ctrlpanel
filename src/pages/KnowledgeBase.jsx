@@ -233,7 +233,7 @@ export default function KnowledgeBase({ projectId = null }) {
   }
   return <div className="kb-page ctx-page">
     {syncOpen && <KnowledgeSync linkedFiles={notes.filter(n => n.external_key?.startsWith('files/') && !n.external_key.endsWith('/index')).length} onClose={() => setSyncOpen(false)} onSaved={() => loadNotes().then(setNotes).catch(e => setError(e.message))} />}
-    <header className="ctx-header"><div className="ctx-brand"><button className="btn btn--ghost btn--icon" title="Toggle library" aria-label="Toggle library" aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><i className="ti ti-layout-sidebar" /></button>{projectId ? <h2>Context</h2> : <h1>Context</h1>}</div>
+    <header className="ctx-header"><div className="ctx-brand"><button className="btn btn--ghost btn--icon" title="Toggle library" aria-label="Toggle library" aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><i className="ti ti-layout-sidebar" /></button>{projectId ? <h2>Context</h2> : <h1 className="page-title">Context</h1>}</div>
       <div className="ctx-header-actions"><button className="btn btn--ghost" aria-label="Context sync" title="Context sync" onClick={() => setSyncOpen(true)}><i className="ti ti-refresh" /><span>Sync</span></button>
         <label className="btn btn--ghost ctx-import" title="Import Markdown"><i className="ti ti-upload" /><span>Import</span><input aria-label="Import Markdown" type="file" accept=".md,.markdown" multiple disabled={saving || loading} onChange={importFiles} /></label>
         <button className="btn btn--accent" disabled={saving || loading} onClick={() => create()}><i className="ti ti-plus" /> New note</button></div></header>

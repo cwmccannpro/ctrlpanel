@@ -12,6 +12,6 @@ export default function NutrientProgress({ nutrient, amount, target, reported, m
     <span className="nutrient-box-head"><span>{nutrient.label}</span><i className="ti ti-pencil" aria-hidden="true" /></span>
     <span className="nutrient-box-value">{formatNutrient(amount)}<small> {nutrient.unit}</small></span>
     <span className="nutrient-box-target">{hasTarget ? `${nutrient.limit ? 'limit' : 'of'} ${formatNutrient(target)} ${nutrient.unit}` : 'Target off'}</span>
-    <span className="nutrient-box-status">{!known ? 'No intake data' : partial ? `${reported}/${meals} meals${percent == null ? '' : ` · ${Math.round(percent)}% logged`}` : percent == null ? 'Edit target' : `${Math.round(percent)}%${over ? ' · over limit' : nutrient.limit ? ' of limit' : ' of target'}`}</span>
+    {(!compact || over) && <span className="nutrient-box-status">{!known ? 'No intake data' : partial ? `${reported}/${meals} meals${percent == null ? '' : ` · ${Math.round(percent)}% logged`}` : percent == null ? 'Edit target' : `${Math.round(percent)}%${over ? ' · over limit' : nutrient.limit ? ' of limit' : ' of target'}`}</span>}
   </button>;
 }

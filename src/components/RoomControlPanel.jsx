@@ -8,6 +8,5 @@ export default function RoomControlPanel() {
     <div className="dash2-panel-head"><Link className="dash2-panel-title dash2-link" to="/room">Room Control</Link><span className="dash2-count">{room.online ? 'Connected' : 'Offline'}</span></div>
     {status && <p className="dash2-panel-note">{status}</p>}
     <div className="dash2-panel-actions"><button className="btn btn--sm btn--accent" disabled={!room.online || room.busy} onClick={() => room.send('all', { power: true })}>All on</button><button className="btn btn--sm" disabled={!room.online || room.busy} onClick={() => room.send('all', { power: false })}>All off</button><Link className="btn btn--sm" to="/room">Open controls</Link></div>
-    {room.commands?.[0] && <p className="dash2-panel-note" role="status">Latest command: {room.commands[0].status}. Open controls for per-light results.</p>}
   </>;
 }

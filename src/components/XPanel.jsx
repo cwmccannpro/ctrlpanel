@@ -29,7 +29,6 @@ export default function XPanel({ cfg = {}, onCfg = () => {} }) {
       <div className="segmented segmented--xs" aria-label="X post range">{['7d', '28d'].map(r => <button key={r} className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => onCfg({ range: r })}>{r}</button>)}</div>
       <div className="dash2-yt-stats"><div><span className="dash2-yt-num">{show(account.followers_count)}</span><span className="dash2-yt-lbl">followers</span></div><div><span className="dash2-yt-num">{show(current?.data?.totals.impressions)}</span><span className="dash2-yt-lbl">post impressions</span></div><div><span className="dash2-yt-num">{show(current?.data?.totals.likes)}</span><span className="dash2-yt-lbl">post likes</span></div></div>
       {current?.error && <p className="dash2-panel-note" role="alert">{current.error}</p>}
-      <p className="dash2-panel-note">Lifetime metrics for posts from {range}. Loading uses X API credits.</p>
       <div className="dash2-panel-actions"><button className="btn btn--sm" onClick={load} disabled={current?.loading}>{current?.loading ? 'Loading…' : 'Load analytics'}</button><Link className="btn btn--sm" to={path}>Open account</Link></div>
     </>}
   </>;

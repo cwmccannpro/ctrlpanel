@@ -39,7 +39,7 @@ import { useRows, useCrud } from '../lib/useData.js';
 import { useTaskDragSource } from '../lib/useTaskDragSource.js';
 import { finance, youtube } from '../lib/api.js';
 import { KANBAN_COLUMNS, SUPPLEMENT_TIMINGS } from '../lib/mockData.js';
-import { planByDay, dayPlan, dayKeyFor, dayLabel, nextDayKey, setsReps } from '../lib/fitnessPlan.js';
+import { planByDay, dayPlan, dayKeyFor, dayLabel, setsReps } from '../lib/fitnessPlan.js';
 import {
   relativeDay, formatDate, parseLocalDate, currency, percent, compactCurrency, compactNumber, number, lifeStats, channelLabel,
 } from '../lib/helpers.js';
@@ -129,7 +129,6 @@ function BoardPanel({ cfg = {}, onCfg = () => {} }) {
         </select>
         <span className="dash2-count">{items.length}</span>
       </div>
-      {board && <TaskQuickAdd board={board} column={column} />}
       <div className="dash2-tasks">
         {!board ? (
           <Empty>Create a board in To Do to show it here.</Empty>
@@ -324,7 +323,6 @@ function FitnessPanel() {
   const byDay = planByDay(schedule);
   const today = dayKeyFor();
   const plan = dayPlan(byDay[today]);
-  const tomorrow = dayPlan(byDay[nextDayKey(today)]);
   return (
     <>
       <div className="dash2-train-head">
@@ -350,7 +348,6 @@ function FitnessPanel() {
         </ol>
       )}
       {!loading && plan.notes && <p className="dash2-train-next">{plan.notes}</p>}
-      {!loading && tomorrow.planned && <div className="dash2-train-next">Tomorrow · {tomorrow.rest ? 'Rest' : tomorrow.type}</div>}
     </>
   );
 }
@@ -704,7 +701,7 @@ function TodayTasksPanel() {
       <div className="dash2-capture">
         <input
           className="input"
-          placeholder="Add a task for today…   @fri  !high"
+          placeholder="Add a task for today…"
           aria-label="Add a task for today"
           value={text}
           onChange={(e) => setText(e.target.value)}

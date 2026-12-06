@@ -3166,7 +3166,9 @@ button:focus-visible,a:focus-visible { outline:2px solid var(--accent); outline-
 .app-topbar { height:40px; border-bottom:0; background:transparent; }
 .page-header { min-height:0; margin-bottom:22px; gap:16px; flex-wrap:wrap; }
 .page-header:has(>div:empty):not(:has(button)):not(:has(input)) { display:none; }
-.page-title { font-size:24px; font-weight:500; letter-spacing:-.6px; }
+/* One page title everywhere, modelled on Health: large, tight, with the accent full stop. */
+.page-title { font-size:clamp(28px, 3vw, 38px); font-weight:600; letter-spacing:-1.3px; line-height:1.1; margin:0; color:var(--text-primary); }
+.page-title::after { content:'.'; color:var(--accent); }
 .page-header-sub { font-size:11px; color:var(--text-secondary); margin-top:0; }
 .card { box-shadow:none; background:var(--bg-surface); transition:border-color 180ms ease,background 180ms ease; }
 .card:hover,.card--static:hover { box-shadow:none; border-color:var(--border-bright); transform:none; }

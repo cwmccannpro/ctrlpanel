@@ -1,5 +1,5 @@
 /* Health → Fitness. Personal routines come exclusively from saved rows. */
-.fitness { display: flex; flex-direction: column; gap: 18px; max-width: 1320px; margin: 0 auto; padding-bottom: 36px; }
+.fitness { display: flex; flex-direction: column; gap: 18px; padding-bottom: 36px; }
 .fitness-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0 16px; }
 .fitness-page-head h1 { font-size: clamp(28px, 3vw, 38px); font-weight: 650; letter-spacing: -.045em; line-height: 1.15; margin: 8px 0; }
 .fitness-title-dot { color: var(--accent); }

@@ -82,7 +82,7 @@
 .ctx-header,.ctx-brand,.ctx-header-actions,.ctx-tree-actions,.ctx-preview-bar,.ctx-doc-bar,.ctx-format,.ctx-format>div { display:flex; align-items:center; gap:8px; }
 .ctx-header,.ctx-preview-bar,.ctx-format { justify-content:space-between; }
 .ctx-header { min-height:48px; }
-.ctx-brand h1 { font-size:24px; font-weight:570; letter-spacing:-1px; }
+.ctx-brand h1 { white-space:nowrap; }
 .ctx-brand small,.ctx-preview-scroll>small { color:var(--text-secondary); }
 .ctx-import { position:relative; overflow:hidden; cursor:pointer; }
 .ctx-import input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }

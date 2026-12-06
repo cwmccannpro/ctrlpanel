@@ -473,7 +473,7 @@ export default function Habits() {
     <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 className="sr-only">Habits</h1>
+          <h1 className="page-title">Habits</h1>
 
         </div>
         <div className="segmented">
