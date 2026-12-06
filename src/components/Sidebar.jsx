@@ -253,6 +253,10 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
           <i className="ti ti-adjustments" aria-hidden="true" />
           {!collapsed && <span>Customize sidebar</span>}
         </button>
+        <NavLink to="/settings" className={navClass} title="Settings" aria-label="Settings">
+          <i className="ti ti-settings" aria-hidden="true" />
+          {!collapsed && <span>Settings</span>}
+        </NavLink>
       </div>
 
       {!collapsed && !drawer && (

@@ -10,9 +10,9 @@ export const TOP_LINKS = [
   { to: '/habits', label: 'Habits', icon: 'ti-repeat' },
   { to: '/health', label: 'Health', icon: 'ti-heart' },
   { to: '/finance', label: 'Finance', icon: 'ti-coin' },
-  { to: '/room', label: 'Room Control', icon: 'ti-bulb', dock: true },
   { to: '/read', label: 'Read', icon: 'ti-book-2', dock: true },
   { to: '/drive', label: 'Drive', icon: 'ti-car', dock: true },
+  { to: '/room', label: 'Room Control', icon: 'ti-bulb', dock: true },
 ];
 
 export const SIDEBAR_ROOT = 'root';
@@ -20,7 +20,6 @@ export const SIDEBAR_PINNED = 'sidebar:pinned';
 export const SOCIAL_FOLDER_PREFIX = 'folder:socials:';
 export const sidebarEntryId = (entry) => entry.id || entry.to;
 
-const SETTINGS_LINK = { to: '/settings', label: 'Settings', icon: 'ti-settings', dock: true, alwaysVisible: true };
 const PINNED_DIVIDER = { id: SIDEBAR_PINNED, label: 'Pinned to bottom' };
 
 function orderEntries(entries, saved) {
@@ -48,7 +47,7 @@ export function orderedSidebarEntries(navigation, order) {
     const id = sidebarEntryId(entry);
     return orderedIds.has(id) ? !aboveDivider.has(id) : Boolean(entry.dock);
   };
-  const entries = [...navigation.links, ...navigation.folders, SETTINGS_LINK];
+  const entries = [...navigation.links, ...navigation.folders];
   const orderChildren = (entry) => entry.items
     ? { ...entry, items: orderEntries(entry.items, order?.[entry.id]).map(orderChildren) }
     : entry;

@@ -114,17 +114,18 @@ test('sidebar visibility leaves widget settings and other preferences intact', (
   assert.deepEqual(settings, before);
 });
 
-test('saved sidebar order can move folders, devices and Settings across the pinned divider', () => {
+test('saved sidebar order can move folders and devices across the pinned divider while Settings stays in the footer', () => {
   const defaults = orderedSidebarEntries(all).map(sidebarEntryId);
-  assert.deepEqual(defaults.slice(-5), ['sidebar:pinned', '/room', '/read', '/drive', '/settings']);
+  assert.deepEqual(defaults.slice(-4), ['sidebar:pinned', '/read', '/drive', '/room']);
   const order = { root: ['folder:projects', '/drive', '/settings', '/todo', 'sidebar:pinned', '/calendar', '/room'] };
   const visible = visibleSidebarNavigation(all, { '/todo': false, '/settings': false });
   const entries = orderedSidebarEntries(visible, order).map(sidebarEntryId);
-  assert.deepEqual(entries.slice(0, 4), ['folder:projects', '/read', '/drive', '/settings']);
+  assert.deepEqual(entries.slice(0, 3), ['folder:projects', '/read', '/drive']);
   assert.deepEqual(entries.slice(-3), ['sidebar:pinned', '/calendar', '/room']);
   assert.ok(entries.indexOf('/context') < entries.indexOf('sidebar:pinned'));
   assert.equal(entries.includes('/todo'), false);
-  assert.equal(orderedSidebarEntries(all, order).map(sidebarEntryId)[4], '/todo');
+  assert.equal(entries.includes('/settings'), false);
+  assert.equal(orderedSidebarEntries(all, order).map(sidebarEntryId)[3], '/todo');
   const explicit = orderedSidebarEntries(all, { root: [...order.root, '/read'] }).map(sidebarEntryId);
   assert.ok(explicit.indexOf('/read') > explicit.indexOf('sidebar:pinned'));
 });

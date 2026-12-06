@@ -55,10 +55,10 @@ function SidebarOrderRow({ entry, shown, visibilityDisabled, locked, sortable, a
           <label className="sidebar-visibility-option">
             {entry.icon && <i className={`ti ${entry.icon}`} aria-hidden="true" />}
             <span>{entry.label}</span>
-            {entry.alwaysVisible ? <small className="list-row-meta">Always visible</small> : <input
+            <input
               type="checkbox" checked={shown(id)} disabled={visibilityDisabled}
               aria-label={`Show ${entry.label} in sidebar`} onChange={(event) => onToggle(id, event.target.checked)}
-            />}
+            />
           </label>
         </div>
         {children}
