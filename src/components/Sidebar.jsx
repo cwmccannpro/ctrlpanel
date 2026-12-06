@@ -8,6 +8,13 @@ import { SIDEBAR_PINNED, SOCIAL_FOLDER_PREFIX, orderedSidebarEntries, sidebarNav
 
 const SidebarVisibility = lazy(() => import('./SidebarVisibility.jsx'));
 
+const brandMark = (
+  <svg className="sidebar-brand-mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <path d="M20.5 9.4a8.7 8.7 0 1 0 0 15.2" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+    <path d="M23 11.6c.9 3.5 2 4.6 5.5 5.4-3.5.8-4.6 1.9-5.5 5.4-.9-3.5-2-4.6-5.5-5.4 3.5-.8 4.6-1.9 5.5-5.4Z" fill="currentColor" />
+  </svg>
+);
+
 const MIN_WIDTH = 120;
 const MAX_WIDTH = 400;
 const DEFAULT_WIDTH = 204;
@@ -226,13 +233,12 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
         {drawer && (
           <button className="nav-close" onClick={onClose} aria-label="Close menu"><i className="ti ti-x" /></button>
         )}
-        {collapsed ? (
-          <div className="sidebar-brand-name" style={{ textAlign: 'center' }}>C</div>
-        ) : (
-          <>
-            <div className="sidebar-brand-name">CTRLpanel</div>
-            <div className="sidebar-brand-tag">by cwmccann.pro</div>
-          </>
+        {brandMark}
+        {collapsed ? <span className="sr-only">CTRLpanel</span> : (
+          <div className="sidebar-brand-wordmark">
+            <div className="sidebar-brand-name">CTRL<span>panel</span></div>
+            <a className="sidebar-brand-tag" href="https://cwmccann.pro/" target="_blank" rel="noopener noreferrer">by cwmccann.pro</a>
+          </div>
         )}
       </div>
 

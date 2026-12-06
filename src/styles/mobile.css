@@ -73,8 +73,9 @@
     background: rgba(0, 0, 0, 0.5);
     animation: fade-in var(--transition);
   }
-  .sidebar-brand {
+  .sidebar--drawer .sidebar-brand {
     position: relative;
+    padding-inline-end: 56px;
   }
   .nav-close {
     display: inline-flex;
