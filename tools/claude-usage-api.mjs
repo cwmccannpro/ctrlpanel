@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { exec } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -19,9 +19,9 @@ export const claudeCredentialsPath = process.env.CLAUDE_CREDENTIALS_PATH ||
 let userAgent;
 async function claudeUserAgent() {
   if (!userAgent) {
-    const { stdout } = await promisify(execFile)('claude', ['--version'], {
-      windowsHide: true, timeout: 10_000, shell: process.platform === 'win32',
-    }).catch(() => ({ stdout: '' }));
+    // A fixed command string: on Windows the npm-installed claude is a .cmd shim that needs a shell.
+    const { stdout } = await promisify(exec)('claude --version', { windowsHide: true, timeout: 10_000 })
+      .catch(() => ({ stdout: '' }));
     const version = /\d+\.\d+\.\d+/.exec(stdout)?.[0];
     userAgent = version ? `claude-code/${version}` : 'claude-code';
   }
