@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { codexWindows } from '../src/lib/agentUsage.js';
+import { readClaudeUsage } from './claude-usage-api.mjs';
 
 export const claudeUsagePath = process.env.CLAUDE_USAGE_PATH || join(homedir(), '.ctrlpanel', 'claude-usage.json');
 
@@ -48,8 +49,13 @@ export function readCodexUsage(executable = process.env.CODEX_USAGE_EXECUTABLE |
 let codexSample;
 let fetchCodex;
 let attemptedAt = 0;
+let claudeApiSample;
+let fetchClaude;
+let claudeAttemptedAt = 0;
 
-export async function readDesktopAgentUsage() {
+const isSample = (sample) => Array.isArray(sample?.windows) && sample.windows.length > 0 && Number.isFinite(sample.sampledAt);
+
+export async function readDesktopAgentUsage({ readClaudeApi = readClaudeUsage } = {}) {
   if (!fetchCodex && Date.now() - attemptedAt >= 5 * 60_000) {
     attemptedAt = Date.now();
     fetchCodex = readCodexUsage().then((sample) => {
@@ -58,12 +64,20 @@ export async function readDesktopAgentUsage() {
       codexSample = { ...codexSample, stale: true, status: 'Codex sync unavailable' };
     }).finally(() => { fetchCodex = null; });
   }
+  if (!fetchClaude && Date.now() - claudeAttemptedAt >= 5 * 60_000) {
+    claudeAttemptedAt = Date.now();
+    fetchClaude = readClaudeApi().then((sample) => {
+      if (isSample(sample)) claudeApiSample = sample;
+    }).catch(() => {}).finally(() => { fetchClaude = null; });
+  }
 
-  const claude = await readFile(claudeUsagePath, 'utf8').then(JSON.parse).catch(() => null);
-  await fetchCodex;
+  const statusLine = await readFile(claudeUsagePath, 'utf8').then(JSON.parse).catch(() => null);
+  await Promise.all([fetchCodex, fetchClaude]);
+  // Prefer whichever source saw Claude most recently: the usage API or a terminal status line.
+  const claude = [claudeApiSample, statusLine].filter(isSample).sort((a, b) => b.sampledAt - a.sampledAt)[0];
   return {
     codex: codexSample,
-    claude: Array.isArray(claude?.windows) && Number.isFinite(claude.sampledAt) ? {
+    claude: claude ? {
       windows: claude.windows,
       sampledAt: claude.sampledAt,
       stale: Date.now() - claude.sampledAt > 15 * 60_000 || claude.windows.some(window => window.resetAt && window.resetAt <= Date.now()),

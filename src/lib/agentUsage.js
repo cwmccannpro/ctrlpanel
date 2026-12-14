@@ -25,3 +25,14 @@ export function claudeWindows(statusLine) {
     ...windowReading('7d', limits?.seven_day?.used_percentage, limits?.seven_day?.resets_at),
   ];
 }
+
+function isoWindow(label, window) {
+  const used = window?.utilization;
+  if (!Number.isFinite(used) || used < 0 || used > 100) return [];
+  const resetAt = typeof window.resets_at === 'string' ? Date.parse(window.resets_at) : NaN;
+  return [{ label, used, resetAt: Number.isSafeInteger(resetAt) && resetAt > 0 ? resetAt : null }];
+}
+
+export function claudeApiWindows(usage) {
+  return [...isoWindow('5h', usage?.five_hour), ...isoWindow('7d', usage?.seven_day)];
+}
