@@ -17,11 +17,11 @@
       (function () {
         try {
           var t = localStorage.getItem('ctrlpanel-theme');
-          if (['crimson', 'midnight', 'graphite', 'forest', 'amoled', 'light', 'system'].indexOf(t) === -1) t = 'crimson';
+          if (['crimson', 'midnight', 'graphite', 'forest', 'amoled', 'glass', 'light', 'system'].indexOf(t) === -1) t = 'crimson';
           if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'crimson';
           document.documentElement.setAttribute('data-theme', t);
           // Browser chrome colour per theme (keep in sync with THEMES in src/lib/themes.js).
-          var colors = { crimson: '#0a0808', midnight: '#070a12', graphite: '#0b0b0d', forest: '#070b09', amoled: '#000000', light: '#f4f1ec' };
+          var colors = { crimson: '#0a0808', midnight: '#070a12', graphite: '#0b0b0d', forest: '#070b09', amoled: '#000000', glass: '#eef1f6', light: '#f4f1ec' };
           document.querySelector('meta[name="theme-color"]').setAttribute('content', colors[t]);
         } catch (e) {}
       })();

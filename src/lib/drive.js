@@ -16,12 +16,13 @@ export function drivePreferences(value = {}) {
 }
 export function driveThemeStyle(preferences) {
   const p = drivePreferences(preferences);
-  const palette = DRIVE_THEMES.find(t => t.id === p.theme).preview;
+  const theme = DRIVE_THEMES.find(t => t.id === p.theme);
+  const palette = theme.preview;
   return { '--bg-base': palette.base, '--bg-surface': palette.surface, '--bg-elevated': palette.surface,
     '--text-primary': palette.text, '--text-secondary': palette.muted,
     '--border': `color-mix(in srgb, ${palette.text} 12%, ${palette.base})`,
     '--border-bright': `color-mix(in srgb, ${palette.text} 20%, ${palette.base})`,
-    '--accent': p.accent, '--accent-dim': `${p.accent}20`, colorScheme: p.theme === 'light' ? 'light' : 'dark' };
+    '--accent': p.accent, '--accent-dim': `${p.accent}20`, colorScheme: theme.scheme === 'light' ? 'light' : 'dark' };
 }
 export function swipePage(page, dx, dy, count = DRIVE_PAGES.length) {
   if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.5) return page;

@@ -91,3 +91,135 @@
 :root[data-theme='light'] .cmdk-overlay {
   background: rgba(40, 30, 20, 0.28);
 }
+
+/* ============================================================
+   Glass — light theme with frosted chrome (docs/glass-theme.md)
+   The rule: content sits on SOLID white cards; glass is saved for the
+   chrome that floats over a soft gradient (sidebar, topbar, the search /
+   "Ask anything" pill, the Master Controller dock, palette and toasts).
+   Anything a user needs to read stays dark text on an opaque surface —
+   pale text on pale glass is only for de-emphasised, decorative bits.
+   ============================================================ */
+
+:root[data-theme='glass'] {
+  color-scheme: light;
+  --bg-base: #eef1f6;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8fafc;
+  --border: #e2e8f0;
+  --border-bright: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  /* Money/status colours dark enough to read on white (green/red amounts). */
+  --green: #047857;
+  --amber: #b45309;
+  --red: #dc2626;
+  --blue: #2563eb;
+  --tint: rgba(15, 23, 42, 0.035);
+  /* Content panels that use --glass stay near-solid so their text is readable. */
+  --glass: rgba(255, 255, 255, 0.9);
+  /* Chrome glass recipe (only used by the rules below). */
+  --glass-fill: rgba(255, 255, 255, 0.55);
+  --glass-fill-strong: rgba(255, 255, 255, 0.78);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-blur: blur(22px) saturate(180%);
+  --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 24px rgba(15, 23, 42, 0.06);
+}
+
+/* The backdrop the glass frosts: soft colour fields behind everything. */
+:root[data-theme='glass'] body,
+:root[data-theme='glass'] .app-shell {
+  background:
+    radial-gradient(1200px 700px at 8% -10%, rgba(147, 197, 253, 0.45), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, rgba(196, 181, 253, 0.38), transparent 60%),
+    radial-gradient(900px 700px at 60% 110%, rgba(153, 246, 228, 0.32), transparent 60%),
+    var(--bg-base);
+  background-attachment: fixed;
+}
+
+/* ---- Chrome: frosted glass ---- */
+:root[data-theme='glass'] :is(.sidebar, .app-topbar, .mc-bar, .topbar-search, .toast) {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:root[data-theme='glass'] .sidebar {
+  border-right: 1px solid var(--glass-edge);
+  box-shadow: 1px 0 0 rgba(15, 23, 42, 0.04);
+}
+:root[data-theme='glass'] .app-topbar {
+  border-bottom: 1px solid var(--glass-edge);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+}
+/* Search trigger = the "Ask anything" pill. */
+:root[data-theme='glass'] .topbar-search {
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  padding: 0 10px 0 12px;
+  color: var(--text-secondary);
+  box-shadow: var(--glass-shadow);
+}
+:root[data-theme='glass'] .topbar-search:hover {
+  background: var(--glass-fill-strong);
+  color: var(--text-primary);
+}
+/* Master Controller dock = the floating tab bar / ask pill. */
+:root[data-theme='glass'] .mc-bar {
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  box-shadow: var(--glass-shadow), 0 0 0 1px var(--accent-dim);
+}
+:root[data-theme='glass'] .master-controller-input { animation: none; }
+:root[data-theme='glass'] .mc-dock-hint { background: var(--text-muted); }
+/* Palette + toasts hold text you read, so they use the stronger fill. */
+:root[data-theme='glass'] .cmdk {
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-theme='glass'] .toast {
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.14);
+}
+
+/* ---- Content: solid white cards (readability first) ---- */
+:root[data-theme='glass'] .card {
+  background: var(--bg-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+:root[data-theme='glass'] .dash2.is-seamless {
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 18px;
+  box-shadow: var(--card-shadow);
+}
+:root[data-theme='glass'] .modal {
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+}
+:root[data-theme='glass'] :is(.modal-overlay, .cmdk-overlay) {
+  background: rgba(15, 23, 42, 0.22);
+}
+/* Chart legends: series values a user reads stay dark; the swatch carries the colour. */
+:root[data-theme='glass'] .recharts-legend-item-text {
+  color: var(--text-secondary) !important;
+}
+
+/* No blur support, or the user asked for less transparency: go solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-theme='glass'] { --glass-fill: rgba(255, 255, 255, 0.94); --glass-fill-strong: #ffffff; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme='glass'] { --glass-fill: #ffffff; --glass-fill-strong: #ffffff; }
+}
+/* The phone drawer covers content, so it frosts harder. */
+:root[data-theme='glass'] .sidebar--drawer { background: var(--glass-fill-strong); }

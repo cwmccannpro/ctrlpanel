@@ -561,7 +561,8 @@ hardcode `#e11d48` in components; use `var(--accent)`. Shared styles live in
   names tomorrow. Use `dayKey(date)` (`helpers.js`, re-exported by `habits.js`) for "today"/per-day
   keys and `parseLocalDate(str)` for date-only strings from the DB (due dates, transaction dates).
 - **Themes** (Settings → Theme): Crimson (default, tokens in `globals.css`), Midnight, Graphite,
-  Forest, AMOLED, Light and System. A theme only overrides surface/border/text tokens
+  Forest, AMOLED, Glass, Light and System. **Glass** (light, Payrix-style) keeps content on solid white cards
+  and frosts only the chrome — rules in `docs/glass-theme.md`, CSS at the end of `themes.css`. A theme only overrides surface/border/text tokens
   (`src/styles/themes.css`, applied as `<html data-theme>` by `src/lib/themes.js`); the accent stays
   the user's own pick. Saved in localStorage (`ctrlpanel-theme`, painted before first render by an
   inline script in `index.html` — keep its id list in sync) and `ui_preferences.appearance.theme`.

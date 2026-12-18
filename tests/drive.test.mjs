@@ -67,7 +67,7 @@ test('all top-level CTRLpanel sections have destinations and display choices nor
   for (const path of ['/', '/calendar', '/todo', '/context', '/habits', '/health', '/room', '/finance', '/crm', '/projects', '/socials', '/settings']) assert.ok(paths.includes(path));
   assert.equal(new Set(paths).size, paths.length);
   assert.equal(DRIVE_FACES.length, 13);
-  assert.equal(DRIVE_THEMES.length, 6);
+  assert.equal(DRIVE_THEMES.length, 7);
   assert.deepEqual(drivePreferences({ face: 'maps', theme: 'bad', accent: 'url(evil)' }), { face: 'maps', theme: 'amoled', accent: '#e11d48' });
 });
 test('voice requests accept only bounded plain text for explicit commands', () => {
