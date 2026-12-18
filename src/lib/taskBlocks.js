@@ -66,6 +66,42 @@ export function taskItems(blocks, tasks, isDone = () => false) {
   return out;
 }
 
+const startOfDay = (now) => new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+/**
+ * Open tasks whose block finished before today: the day passed and the task
+ * wasn't done. They go back to the tray instead of sitting on an old week.
+ * → { taskId: start ISO } for each missed block.
+ */
+export function missedBlocks(blocks, tasks, isDone = () => false, now = new Date()) {
+  const today = startOfDay(now);
+  const out = {};
+  for (const task of tasks) {
+    const b = blocks[task.id];
+    if (!b || isDone(task)) continue;
+    const end = Date.parse(b.start) + b.mins * MIN;
+    if (Number.isFinite(end) && end <= today) out[task.id] = b.start;
+  }
+  return out;
+}
+
+/**
+ * Blocks whose task no longer exists, limited to days before today so a block
+ * placed for a task this window hasn't loaded yet is never dropped.
+ * → the blocks map without them, or null when there is nothing to drop.
+ */
+export function pruneDeletedBlocks(blocks, tasks, now = new Date()) {
+  const today = startOfDay(now);
+  const ids = new Set(tasks.map((t) => t.id));
+  let dropped = false;
+  const out = {};
+  for (const [id, b] of Object.entries(blocks)) {
+    if (!ids.has(id) && Date.parse(b.start) < today) dropped = true;
+    else out[id] = b;
+  }
+  return dropped ? out : null;
+}
+
 const isDateOnly = (e) => Boolean(e.all_day) || /^\d{4}-\d{2}-\d{2}$/.test(e.starts_at || '');
 
 // Timed events/blocks as [startMin, endMin] on a given local day (clipped to the day).
