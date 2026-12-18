@@ -20,8 +20,15 @@ function dueBucket(task) {
   return { id: diff < 0 ? 'overdue' : diff === 0 ? 'today' : diff <= 7 ? 'week' : 'later', label, diff };
 }
 
+// A block whose day passed without the task being done files the task under Overdue.
+function missedBucket(start, due) {
+  if (!start || due.id === 'overdue') return due;
+  const when = new Date(start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  return { id: 'overdue', label: `Missed ${when}`, diff: -1 };
+}
+
 /**
- * To Do tasks that haven't got a time yet. Drag a row onto the calendar (it snaps
+ * To Do tasks that haven't got a time yet (or whose planned day passed). Drag a row onto the calendar (it snaps
  * to 15 minutes and to neighbouring events), or press ⚡ to drop it into the next
  * free slot. The duration chip cycles 15m → 2h before you place it.
  */
@@ -35,14 +42,14 @@ export default function TaskTray({ planner, drag, setDrag, onSnap, onOpenTask, o
     const q = query.trim().toLowerCase();
     const list = planner.unscheduled
       .filter((t) => !q || String(t.title || '').toLowerCase().includes(q))
-      .map((t) => ({ task: t, due: dueBucket(t) }))
+      .map((t) => ({ task: t, due: missedBucket(planner.missed?.[t.id], dueBucket(t)) }))
       .filter(({ due }) => scope === 'all' || ['overdue', 'today', 'week'].includes(due.id))
       .sort((a, b) => (RANK[a.task.priority] ?? 9) - (RANK[b.task.priority] ?? 9) || (a.due.diff ?? 1e9) - (b.due.diff ?? 1e9));
     return {
       total: list.length,
       groups: GROUPS.map((g) => ({ ...g, items: list.filter((x) => x.due.id === g.id) })).filter((g) => g.items.length),
     };
-  }, [planner.unscheduled, query, scope]);
+  }, [planner.unscheduled, planner.missed, query, scope]);
 
   const cycle = (t) => {
     const i = DURATIONS.indexOf(lengthOf(t));

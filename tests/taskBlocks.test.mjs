@@ -82,3 +82,28 @@ test('dayLoad merges overlaps inside the 6 AM–midnight window', () => {
 test('durationLabel', () => {
   assert.deepEqual([15, 60, 90, 120].map(durationLabel), ['15m', '1h', '1h 30m', '2h']);
 });
+
+test('an open task whose block ended before today is missed; done or upcoming ones are not', async () => {
+  const { missedBlocks } = await import('../src/lib/taskBlocks.js');
+  const now = new Date(2026, 11, 18, 9, 0);
+  const at = (d, h) => new Date(2026, 11, d, h).toISOString();
+  const blocks = {
+    old: { start: at(7, 10), mins: 30 },
+    done: { start: at(7, 11), mins: 30 },
+    today: { start: at(18, 8), mins: 30 },
+    late: { start: at(17, 23), mins: 120 }, // runs past midnight into today
+  };
+  const tasks = [{ id: 'old' }, { id: 'done' }, { id: 'today' }, { id: 'late' }, { id: 'free' }];
+  const missed = missedBlocks(blocks, tasks, (t) => t.id === 'done', now);
+  assert.deepEqual(Object.keys(missed), ['old']);
+  assert.equal(missed.old, blocks.old.start);
+});
+
+test('past blocks of deleted tasks are pruned; today and later are kept', async () => {
+  const { pruneDeletedBlocks } = await import('../src/lib/taskBlocks.js');
+  const now = new Date(2026, 11, 18, 9, 0);
+  const at = (d, h) => new Date(2026, 11, d, h).toISOString();
+  const blocks = { gone: { start: at(1, 10), mins: 30 }, fresh: { start: at(18, 15), mins: 30 }, kept: { start: at(2, 10), mins: 30 } };
+  assert.deepEqual(Object.keys(pruneDeletedBlocks(blocks, [{ id: 'kept' }], now)), ['fresh', 'kept']);
+  assert.equal(pruneDeletedBlocks({ kept: blocks.kept }, [{ id: 'kept' }], now), null);
+});

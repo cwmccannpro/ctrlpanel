@@ -3,7 +3,7 @@ import { useAuth } from '../components/AuthProvider.jsx';
 import { useToast } from '../components/Toaster.jsx';
 import { useCrud, useRows } from './useData.js';
 import { doneColumn } from './commandPalette.js';
-import { DEFAULT_MINS, clampDuration, findFreeSlot, sanitizeBlocks, taskItems } from './taskBlocks.js';
+import { DEFAULT_MINS, clampDuration, findFreeSlot, missedBlocks, pruneDeletedBlocks, sanitizeBlocks, taskItems } from './taskBlocks.js';
 
 /**
  * To Do tasks as calendar time blocks. Blocks live in
@@ -14,7 +14,7 @@ import { DEFAULT_MINS, clampDuration, findFreeSlot, sanitizeBlocks, taskItems } 
 export function useTaskPlanner() {
   const { settings, updateUiPreferences } = useAuth();
   const toast = useToast();
-  const { rows: tasks, patch, loading, reload } = useCrud('tasks');
+  const { rows: tasks, patch, loading, error: tasksError, reload } = useCrud('tasks');
   const { rows: boards } = useRows('boards', []);
 
   const saved = settings?.ui_preferences?.calendar?.blocks;
@@ -50,7 +50,17 @@ export function useTaskPlanner() {
 
   const items = useMemo(() => taskItems(blocks, tasks, doneOf), [blocks, tasks, doneOf]);
   const openTasks = useMemo(() => tasks.filter((t) => !doneOf(t)), [tasks, doneOf]);
-  const unscheduled = useMemo(() => openTasks.filter((t) => !blocks[t.id]), [openTasks, blocks]);
+  // A block whose day has passed while the task is still open counts as missed:
+  // the task goes back to the tray so it can be planned again.
+  const missed = useMemo(() => missedBlocks(blocks, openTasks), [blocks, openTasks]);
+  const unscheduled = useMemo(() => openTasks.filter((t) => !blocks[t.id] || missed[t.id]), [openTasks, blocks, missed]);
+
+  // Drop past blocks left behind by deleted tasks, once the task list has really loaded.
+  useEffect(() => {
+    if (loading || tasksError || !tasks.length || local) return;
+    const next = pruneDeletedBlocks(blocks, tasks);
+    if (next) updateUiPreferences('calendar', { blocks: next }).catch(() => {});
+  }, [loading, tasksError, tasks, blocks, local, updateUiPreferences]);
 
   const schedule = useCallback(
     (taskId, start, mins) => {
@@ -115,5 +125,5 @@ export function useTaskPlanner() {
     [place, toast]
   );
 
-  return { tasks, openTasks, unscheduled, blocks, items, loading, reload, doneOf, schedule, place, unschedule, resize, toggleDone, snapToNextFree };
+  return { tasks, openTasks, unscheduled, missed, blocks, items, loading, reload, doneOf, schedule, place, unschedule, resize, toggleDone, snapToNextFree };
 }
