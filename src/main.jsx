@@ -15,7 +15,7 @@ import Spinner from './components/shared/Spinner.jsx';
 import App from './App.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
-import { appChildren } from './routes.jsx';
+import { appChildren, Landing } from './routes.jsx';
 import { RouteError } from './components/ErrorBoundary.jsx';
 
 // Installable app + offline shell (production only; never in dev).
@@ -36,6 +36,9 @@ function RequireAuth({ children }) {
         <Spinner large />
       </div>
     );
+  }
+  if (!session && location.pathname === '/') {
+    return <React.Suspense fallback={<div className="auth-wrap"><Spinner large /></div>}><Landing /></React.Suspense>;
   }
   if (!session) return <Navigate to="/login" state={{ returnTo: location.pathname + location.search + location.hash }} replace />;
   return children;

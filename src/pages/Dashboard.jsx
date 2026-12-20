@@ -1,3 +1,4 @@
+import useSectionSettings from '../lib/useSectionSettings.js';
 // ============================================================
 // CTRLpanel — Dashboard (dynamic, card-less layout engine)
 //
@@ -5,25 +6,25 @@
 // MAX_COLS), each with its own width. The canvas scrolls both ways — hold the middle
 // mouse button (wheel click) and drag to pan, or use Shift+wheel, a trackpad or the
 // arrow buttons. Every panel can be dragged (within a column or across columns),
-// height-resized and removed; new ones come from the Add panel picker; columns can be
+// height-resized and removed; new ones come from the Add widget picker; columns can be
 // added, reordered, widened and removed in Customize mode. The whole layout is saved
 // per user in `user_settings.dashboard_widgets` (shape: lib/dashboardLayout.js).
 //
 // Outside Customize the columns fuse into one seamless surface (no per-panel or per-column
 // separation). Named layouts ("configurations") can be saved from Customize → Saved layouts
-// and appear as buttons left of "Capture context"; pressing Done writes the edits back to the
+// and appear in the layout switcher. Pressing Done writes the edits back to the
 // active one.
 //
 // Panels themselves live in components/dashboardPanels.jsx.
 // ============================================================
-import { Fragment, useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import {
-  DndContext, DragOverlay, closestCorners, PointerSensor, useSensor, useSensors, useDroppable,
+  DndContext, DragOverlay, closestCorners, KeyboardSensor, PointerSensor, useSensor, useSensors, useDroppable,
 } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy, arrayMove, useSortable } from '@dnd-kit/sortable';
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, arrayMove, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import Modal from '../components/shared/Modal.jsx';
+import '../styles/widgets.css';
+import WidgetLibrary from '../components/WidgetLibrary.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import DashboardLayouts from '../components/DashboardLayouts.jsx';
 import { useAuth } from '../components/AuthProvider.jsx';
@@ -31,7 +32,8 @@ import { useToast } from '../components/Toaster.jsx';
 import { saveUserSettings } from '../lib/supabase.js';
 import { PANELS, PANELS_BY_ID, DEFAULT_LAYOUT, LAYOUTS } from '../components/dashboardPanels.jsx';
 import { financeDebtEnabled } from '../lib/financeSheet.js';
-import { greeting, formatClock, formatLongDate, clamp } from '../lib/helpers.js';
+import { UsageProvider } from '../components/AgentUsage.jsx';
+import { clamp } from '../lib/helpers.js';
 import {
   DEFAULT_COL_W, MAX_COLS, addColumn, addConfig, moveColumn, moveConfig, normalizeConfigs, normalizeWidths,
   overflowInfo, removeColumn, removeConfig, renameConfig, scrollStep, serializeLayout, setColumnWidth,
@@ -39,6 +41,7 @@ import {
 } from '../lib/dashboardLayout.js';
 import { scrollParent, useMiddleClickPan } from '../lib/useMiddleClickPan.js';
 
+const scrollBehavior = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 const MIN_PANEL_H = 90;
 const MAX_PANEL_H = 900;
 
@@ -131,49 +134,76 @@ function normalize(saved, containerWidth, configs = []) {
 }
 
 /* ---------- a single draggable / resizable panel ---------- */
-function PanelShell({ item, editing, onRemove, onHeight, children }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.uid });
+function PanelShell({ item, editing, onFold, onRemove, onHeight, children }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.uid, disabled: !editing });
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : undefined,
   };
   const def = PANELS_BY_ID[item.id];
+  const folded = !editing && item.cfg.folded === true;
+  const folding = useRef(null);
+  useLayoutEffect(() => {
+    if (!folding.current) return;
+    const { element, from } = folding.current;
+    folding.current = null;
+    if (!element.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = element.getBoundingClientRect().height;
+    const motion = element.animate([
+      { height: from + 'px', overflow: 'clip' },
+      { height: to + 'px', overflow: 'clip' },
+    ], { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    return () => motion.cancel();
+  }, [folded]);
 
   const startResize = (e) => {
     e.preventDefault();
     e.stopPropagation();
     const startY = e.clientY;
     const el = e.currentTarget.parentElement;
-    const startH = item.h || el.getBoundingClientRect().height;
+    const startH = item.h || el.querySelector('.dash2-panel-body').getBoundingClientRect().height;
     const onMove = (ev) => onHeight(clamp(startH + (ev.clientY - startY), MIN_PANEL_H, MAX_PANEL_H), false);
     const onUp = (ev) => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      onHeight(clamp(startH + (ev.clientY - startY), MIN_PANEL_H, MAX_PANEL_H), true);
+      window.removeEventListener('pointercancel', onUp);
+      onHeight(ev.type === 'pointercancel' ? item.h : clamp(startH + (ev.clientY - startY), MIN_PANEL_H, MAX_PANEL_H), true);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   return (
-    <div ref={setNodeRef} style={style} className={`dash2-panel ${editing ? 'is-editing' : ''}`}>
+    <div ref={setNodeRef} style={style} data-widget={item.id} data-instance={item.uid} data-folded={folded} className={`dash2-panel ${editing ? 'is-editing' : ''}`}>
       {editing && (
         <div className="dash2-panel-tools">
-          <button className="dash2-tool" title={`Move ${def?.title || ''}`} {...attributes} {...listeners}>
-            <i className="ti ti-grip-vertical" />
+          <button className="dash2-tool" aria-label={`Move ${def.title}`} title={`Move ${def.title}`} {...attributes} {...listeners}>
+            <i className="ti ti-grip-vertical" aria-hidden="true" />
           </button>
           {item.h && (
             <button className="dash2-tool" title="Reset height" onClick={() => onHeight(null, true)}>
-              <i className="ti ti-arrow-autofit-height" />
+              <i className="ti ti-arrow-autofit-height" aria-hidden="true" />
             </button>
           )}
-          <button className="dash2-tool" title="Remove panel" onClick={onRemove}>
-            <i className="ti ti-x" />
+          <button className="dash2-tool" title="Remove widget" aria-label={`Remove ${def.title}`} onClick={onRemove}>
+            <i className="ti ti-x" aria-hidden="true" />
           </button>
         </div>
       )}
-      <div className="dash2-panel-body" style={item.h ? { maxHeight: item.h, overflowY: 'auto' } : undefined}>
+      {!editing && <button type="button" className="widget-fold" aria-expanded={!folded}
+        aria-label={(folded ? 'Expand ' : 'Collapse ') + def.title} title={folded ? 'Expand widget' : 'Collapse widget'}
+        onClick={e => {
+          const element = e.currentTarget.parentElement;
+          folding.current = { element, from: element.getBoundingClientRect().height };
+          onFold(!folded);
+        }}>
+        <i className={'ti ' + def.icon} aria-hidden="true" />
+        <i className="ti ti-chevron-down" aria-hidden="true" />
+        {folded && <span>{def.title}</span>}
+      </button>}
+      <div className="dash2-panel-body" hidden={folded} style={item.h ? { maxHeight: item.h, overflowY: 'auto' } : undefined}>
         {children}
       </div>
       {editing && <div className="dash2-panel-resize" onPointerDown={startResize} title="Drag to set height" />}
@@ -182,7 +212,7 @@ function PanelShell({ item, editing, onRemove, onHeight, children }) {
 }
 
 /* ---------- a column surface ---------- */
-function Column({ index, count, width, items, editing, onRemove, onHeight, onCfg, onAdd, onMoveCol, onRemoveCol }) {
+function Column({ index, hasToday, count, width, items, editing, onRemove, onHeight, onCfg, onAdd, onMoveCol, onRemoveCol }) {
   const { setNodeRef, isOver } = useDroppable({ id: `col-${index}` });
   // The width is a minimum: spare room is shared out in proportion to it (see styles).
   return (
@@ -195,10 +225,10 @@ function Column({ index, count, width, items, editing, onRemove, onHeight, onCfg
         <div className="dash2-colbar">
           <span className="dash2-colbar-name">Column {index + 1}</span>
           <button className="dash2-tool" title="Move column left" aria-label="Move column left" disabled={index === 0} onClick={() => onMoveCol(index, -1)}>
-            <i className="ti ti-chevron-left" />
+            <i className="ti ti-chevron-left" aria-hidden="true" />
           </button>
           <button className="dash2-tool" title="Move column right" aria-label="Move column right" disabled={index === count - 1} onClick={() => onMoveCol(index, 1)}>
-            <i className="ti ti-chevron-right" />
+            <i className="ti ti-chevron-right" aria-hidden="true" />
           </button>
           <button
             className="dash2-tool"
@@ -207,7 +237,7 @@ function Column({ index, count, width, items, editing, onRemove, onHeight, onCfg
             disabled={count === 1}
             onClick={() => onRemoveCol(index)}
           >
-            <i className="ti ti-trash" />
+            <i className="ti ti-trash" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -221,6 +251,7 @@ function Column({ index, count, width, items, editing, onRemove, onHeight, onCfg
               key={item.uid}
               item={item}
               editing={editing}
+              onFold={folded => onCfg(item.uid, { folded })}
               onRemove={() => onRemove(item.uid)}
               onHeight={(h, persist) => onHeight(item.uid, h, persist)}
             >
@@ -230,16 +261,16 @@ function Column({ index, count, width, items, editing, onRemove, onHeight, onCfg
                   <button className="btn btn--sm" onClick={retry}>Try again</button>
                 </div>
               )}>
-                <C cfg={item.cfg} onCfg={(patch) => onCfg(item.uid, patch)} />
+                <C hasToday={hasToday} cfg={item.cfg} onCfg={(patch) => onCfg(item.uid, patch)} />
               </ErrorBoundary>
             </PanelShell>
           );
         })}
       </SortableContext>
-      {editing && items.length === 0 && <div className="dash2-col-empty">Drop a panel here</div>}
+      {editing && items.length === 0 && <div className="dash2-col-empty">Drop a widget here</div>}
       {editing && (
         <button className="dash2-add" onClick={() => onAdd(index)}>
-          <i className="ti ti-plus" /> Add panel
+          <i className="ti ti-plus" aria-hidden="true" /> Add widget
         </button>
       )}
     </div>
@@ -248,8 +279,7 @@ function Column({ index, count, width, items, editing, onRemove, onHeight, onCfg
 
 /* ---------- page ---------- */
 export default function Dashboard() {
-  const { displayName, user, settings } = useAuth();
-  const [now, setNow] = useState(new Date());
+  const { user, settings } = useAuth();
   const [columns, setColumns] = useState(null);
   const [widths, setWidths] = useState(null);
   const [editing, setEditing] = useState(false);
@@ -258,8 +288,6 @@ export default function Dashboard() {
   const [layoutsOpen, setLayoutsOpen] = useState(false);
   const toast = useToast();
   const [picker, setPicker] = useState(null); // column index when open (columns.length = a new column)
-  const [panelQuery, setPanelQuery] = useState('');
-  const openPicker = (column) => { setPanelQuery(''); setPicker(column); };
   const [activeId, setActiveId] = useState(null);
   const [nav, setNav] = useState({ overflowing: false, canLeft: false, canRight: false });
 
@@ -277,12 +305,11 @@ export default function Dashboard() {
   const configsRef = useRef([]);
   const activeRef = useRef(null);
   const editingRef = useRef(false);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
-
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(t);
-  }, []);
+  const dragStartColumns = useRef(null);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   // Load saved layout once settings arrive.
   useEffect(() => {
@@ -322,7 +349,10 @@ export default function Dashboard() {
     saveQueue.current = saveQueue.current
       .catch(() => {})
       .then(() => saveUserSettings(user.id, { dashboard_widgets: payload }))
-      .catch(() => {});
+      .catch(() => toast({
+        tone: 'error', message: 'Dashboard layout couldn’t be saved.',
+        action: { label: 'Retry', onClick: () => persist() },
+      }));
   };
 
   const apply = (updater, save = true) => {
@@ -342,14 +372,28 @@ export default function Dashboard() {
   };
 
   /* ---- panel ops ---- */
-  const removePanel = (uid) => apply((prev) => prev.map((c) => c.filter((i) => i.uid !== uid)));
+  const removePanel = (uid) => {
+    const column = columnsRef.current.findIndex(items => items.some(item => item.uid === uid));
+    if (column < 0) return;
+    const index = columnsRef.current[column].findIndex(item => item.uid === uid);
+    const removed = columnsRef.current[column][index];
+    apply(prev => prev.map(items => items.filter(item => item.uid !== uid)));
+    toast({
+      message: PANELS_BY_ID[removed.id].title + ' removed',
+      action: { label: 'Undo', onClick: () => {
+        if (columnsRef.current.some(items => items.some(item => item.uid === uid))) return;
+        apply(prev => prev.map((items, i) => i === Math.min(column, prev.length - 1)
+          ? [...items.slice(0, index), removed, ...items.slice(index)] : items));
+      } },
+    });
+  };
   const setPanelCfg = (uid, patch) =>
     apply((prev) => prev.map((c) => c.map((i) => (i.uid === uid ? { ...i, cfg: { ...i.cfg, ...patch } } : i))));
   const setPanelHeight = (uid, h, save) =>
     apply((prev) => prev.map((c) => c.map((i) => (i.uid === uid ? { ...i, h } : i))), save);
 
   /* ---- canvas scrolling ---- */
-  const scrollToEnd = () => requestAnimationFrame(() => canvasRef.current?.scrollTo({ left: canvasRef.current.scrollWidth, behavior: 'smooth' }));
+  const scrollToEnd = () => requestAnimationFrame(() => canvasRef.current?.scrollTo({ left: canvasRef.current.scrollWidth, behavior: scrollBehavior() }));
 
   const updateNav = useCallback(() => {
     const c = canvasRef.current;
@@ -405,7 +449,7 @@ export default function Dashboard() {
     const c = canvasRef.current;
     if (!c) return;
     const step = (widthsRef.current?.[0] || DEFAULT_COL_W) + 16;
-    c.scrollTo({ left: scrollStep(c.scrollLeft, c.clientWidth, c.scrollWidth, dir, step), behavior: 'smooth' });
+    c.scrollTo({ left: scrollStep(c.scrollLeft, c.clientWidth, c.scrollWidth, dir, step), behavior: scrollBehavior() });
   };
 
   // Middle-click + drag pans the canvas in both directions. When the canvas isn't
@@ -437,7 +481,8 @@ export default function Dashboard() {
   };
 
   /* ---- saved layouts ---- */
-  const startEditing = () => { editingRef.current = true; setEditing(true); };
+  const startEditing = useCallback(() => { editingRef.current = true; setEditing(true); }, []);
+  useSectionSettings('dashboard', startEditing);
   const finishEditing = () => {
     editingRef.current = false;
     setEditing(false);
@@ -480,13 +525,25 @@ export default function Dashboard() {
       cols = r.columns;
       w = r.widths;
       target = cols.length - 1;
-      scrollToEnd();
     }
-    commit(cols.map((c, i) => (i === target ? [...c, makeItem(id)] : c)), w);
+    const added = makeItem(id);
+    commit(cols.map((c, i) => (i === target ? [...c, added] : c)), w);
+    requestAnimationFrame(() => {
+      const widget = rowRef.current?.querySelector(`[data-instance="${added.uid}"]`);
+      if (!widget) return;
+      widget.querySelector('button')?.focus({ preventScroll: true });
+      widget.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest', inline: 'nearest' });
+    });
     setPicker(null);
   };
 
   /* ---- drag between / within columns ---- */
+
+  const cancelDrag = () => {
+    if (dragStartColumns.current) apply(dragStartColumns.current, false);
+    dragStartColumns.current = null;
+    setActiveId(null);
+  };
   const columnOf = (uid) => (columnsRef.current || []).findIndex((c) => c.some((i) => i.uid === uid));
   const colIndexFromOver = (overId) => {
     if (typeof overId === 'string' && overId.startsWith('col-')) return Number(overId.slice(4));
@@ -512,8 +569,9 @@ export default function Dashboard() {
   const persistLatest = () => persist(columnsRef.current, widthsRef.current);
 
   const onDragEnd = ({ active, over }) => {
+    if (!over) return cancelDrag();
+    dragStartColumns.current = null;
     setActiveId(null);
-    if (!over) { persistLatest(); return; }
     const col = columnOf(active.id);
     const to = colIndexFromOver(over.id);
     if (col !== -1 && col === to && active.id !== over.id) {
@@ -546,42 +604,35 @@ export default function Dashboard() {
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       persist(columnsRef.current, widthsRef.current);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   const includeDebt = financeDebtEnabled(settings);
   const shown = (columns || [[], [], []]).map((items) => items.filter((item) => includeDebt || item.id !== 'finance_debt'));
   const shownWidths = widths || normalizeWidths(undefined, shown.length);
-  const used = useMemo(() => new Set(shown.flat().map((i) => i.id)), [shown]);
+  const hasToday = shown.some(items => items.some(item => item.id === 'today_tasks' && (editing || item.cfg.folded !== true)));
   const activeItem = activeId ? shown.flat().find((i) => i.uid === activeId) : null;
-  const pickerPanels = useMemo(() => {
-    const terms = panelQuery.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    return PANELS.filter((panel) => {
-      if (!includeDebt && panel.id === 'finance_debt') return false;
-      const text = `${panel.title} ${panel.group} ${panel.description || ''} ${!includeDebt && panel.id === 'networth' ? 'total assets' : ''}`.toLowerCase();
-      return terms.every((term) => text.includes(term));
-    });
-  }, [panelQuery, includeDebt]);
-  const groups = [...new Set(pickerPanels.map((panel) => panel.group))];
+  const pickerPanels = includeDebt ? PANELS : PANELS
+    .filter(p => p.id !== 'finance_debt')
+    .map(p => p.id === 'networth' ? { ...p, title: 'Total Assets' } : p);
+  const empty = columns && shown.every(items => !items.length);
 
   return (
     <div className="fade-in dash2-page" ref={pageRef}>
-      <div className="page-header" style={{ marginBottom: 0 }}>
-        <div>
-          <div className="dash-greeting">{greeting(now)}, {displayName}</div>
-          <div className="dash-clock">{formatLongDate(now)} · {formatClock(now)}</div>
-        </div>
-        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+      {(editing || configs.length > 0 || nav.overflowing || empty) && (
+        <div className="dashboard-toolbar">
           {nav.overflowing && (
             <div className="dash2-pan" title="Middle-click and drag to pan · Shift+wheel scrolls sideways">
               <button className="btn btn--sm btn--ghost btn--icon" aria-label="Scroll columns left" disabled={!nav.canLeft} onClick={() => scrollByColumn(-1)}>
-                <i className="ti ti-chevron-left" />
+                <i className="ti ti-chevron-left" aria-hidden="true" />
               </button>
               <button className="btn btn--sm btn--ghost btn--icon" aria-label="Scroll columns right" disabled={!nav.canRight} onClick={() => scrollByColumn(1)}>
-                <i className="ti ti-chevron-right" />
+                <i className="ti ti-chevron-right" aria-hidden="true" />
               </button>
             </div>
           )}
@@ -600,10 +651,10 @@ export default function Dashboard() {
               ))}
             </div>
           )}
-          <Link className="btn btn--sm" to="/context"><i className="ti ti-notebook" /> Capture context</Link>
+          {empty && !editing && <button className="btn" onClick={startEditing}><i className="ti ti-plus" aria-hidden="true" /> Customize dashboard</button>}
           {editing && (
             <button className="btn btn--sm" onClick={() => setLayoutsOpen(true)}>
-              <i className="ti ti-bookmarks" /> Saved layouts
+              <i className="ti ti-bookmarks" aria-hidden="true" /> Saved layouts
             </button>
           )}
           {editing && ['today', 'work'].map((key) => (
@@ -613,33 +664,28 @@ export default function Dashboard() {
           ))}
           {editing && shown.length < MAX_COLS && (
             <button className="btn btn--sm" onClick={addCol}>
-              <i className="ti ti-layout-columns" /> Add column
+              <i className="ti ti-layout-columns" aria-hidden="true" /> Add column
             </button>
           )}
           {editing && (
-            <button className="btn btn--sm" onClick={() => openPicker(0)}>
-              <i className="ti ti-plus" /> Add panel
+            <button className="btn btn--sm" onClick={() => setPicker(0)}>
+              <i className="ti ti-plus" aria-hidden="true" /> Add widget
             </button>
           )}
-          <button
-            className={`btn btn--sm ${editing ? 'btn--accent' : ''}`}
-            onClick={editing ? finishEditing : startEditing}
-            title={editing
-              ? (active ? `Finish editing and save to “${configs.find((c) => c.id === active)?.name}”` : 'Finish editing')
-              : 'Customize dashboard'}
-          >
-            <i className={`ti ${editing ? 'ti-check' : 'ti-layout-grid'}`} /> {editing ? 'Done' : 'Customize'}
-          </button>
+          {editing && <button className="btn btn--sm btn--accent" onClick={finishEditing}>
+            <i className="ti ti-check" aria-hidden="true" /> Done
+          </button>}
         </div>
-      </div>
+      )}
 
+      <UsageProvider key={user?.id} enabled={shown.some(items => items.some(item => PANELS_BY_ID[item.id]?.usesAgentUsage))}>
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
-        onDragStart={({ active }) => setActiveId(active.id)}
+        onDragStart={({ active }) => { dragStartColumns.current = columnsRef.current; setActiveId(active.id); }}
         onDragOver={onDragOver}
         onDragEnd={onDragEnd}
-        onDragCancel={() => setActiveId(null)}
+        onDragCancel={cancelDrag}
       >
         <div className="dash2-canvas" ref={canvasRef}>
           <div className={`dash2 ${editing ? 'is-editing' : 'is-seamless'}`} ref={rowRef}>
@@ -649,6 +695,7 @@ export default function Dashboard() {
                   ? <div className="dash2-divider" onPointerDown={startResize(i - 1)} title="Drag to resize" />
                   : <div className="dash2-divider" aria-hidden="true" />)}
                 <Column
+                  hasToday={hasToday}
                   index={i}
                   count={shown.length}
                   width={shownWidths[i]}
@@ -657,7 +704,7 @@ export default function Dashboard() {
                   onRemove={removePanel}
                   onHeight={setPanelHeight}
                   onCfg={setPanelCfg}
-                  onAdd={openPicker}
+                  onAdd={setPicker}
                   onMoveCol={moveCol}
                   onRemoveCol={removeCol}
                 />
@@ -665,7 +712,7 @@ export default function Dashboard() {
             ))}
             {editing && shown.length < MAX_COLS && (
               <button className="dash2-addcol" onClick={addCol}>
-                <i className="ti ti-plus" />
+                <i className="ti ti-plus" aria-hidden="true" />
                 <span>Add column</span>
               </button>
             )}
@@ -676,11 +723,12 @@ export default function Dashboard() {
           {activeItem && (
             <div className="dash2-drag-ghost">
               <i className={`ti ${PANELS_BY_ID[activeItem.id]?.icon || 'ti-box'}`} />
-              {PANELS_BY_ID[activeItem.id]?.title || 'Panel'}
+              {PANELS_BY_ID[activeItem.id]?.title || 'Widget'}
             </div>
           )}
         </DragOverlay>
       </DndContext>
+      </UsageProvider>
 
       {layoutsOpen && (
         <DashboardLayouts
@@ -694,45 +742,8 @@ export default function Dashboard() {
         />
       )}
 
-      {picker !== null && (
-        <Modal title="Add a panel" onClose={() => setPicker(null)} className="dash2-picker-modal">
-          <div className="field">
-            <label className="field-label" htmlFor="dashboard-panel-search">Find a panel</label>
-            <input id="dashboard-panel-search" className="input" type="search" placeholder="Search nutrition, tasks, finance…" value={panelQuery} onChange={(event) => setPanelQuery(event.target.value)} autoFocus />
-          </div>
-          <div className="field" style={{ marginBottom: 12 }}>
-            <label className="field-label">Column</label>
-            <div className="segmented" style={{ flexWrap: 'wrap' }}>
-              {shown.map((_, i) => (
-                <button key={i} className={picker === i ? 'active' : ''} onClick={() => setPicker(i)}>
-                  {i + 1}
-                </button>
-              ))}
-              {shown.length < MAX_COLS && (
-                <button className={picker >= shown.length ? 'active' : ''} onClick={() => setPicker(shown.length)}>
-                  + New
-                </button>
-              )}
-            </div>
-          </div>
-          <p className="dash2-panel-note" role="status">{pickerPanels.length} panel options · Add any panel to your chosen column.</p>
-          {groups.length === 0 && <p className="dash2-panel-note">No panels match that search. Try a feature name or clear the search.</p>}
-          {groups.map((g) => (
-            <div key={g} style={{ marginBottom: 14 }}>
-              <div className="section-label" style={{ marginBottom: 6 }}>{g}</div>
-              <div className="dash2-picker">
-                {pickerPanels.filter((p) => p.group === g).map((p) => (
-                  <button key={p.id} className="dash2-pick" aria-label={!includeDebt && p.id === 'networth' ? 'Total Assets' : p.title} onClick={() => addPanel(picker, p.id)}>
-                    <i className={`ti ${p.icon}`} aria-hidden="true" />
-                    <span className="dash2-pick-copy"><strong>{!includeDebt && p.id === 'networth' ? 'Total Assets' : p.title}</strong>{p.description && <small>{p.description}</small>}</span>
-                    {used.has(p.id) && <i className="ti ti-check dash2-pick-used" title="Already on your dashboard" />}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </Modal>
-      )}
+      {picker !== null && <WidgetLibrary panels={pickerPanels} columns={shown}
+        initialColumn={picker} onAdd={addPanel} onClose={() => setPicker(null)} />}
     </div>
   );
 }

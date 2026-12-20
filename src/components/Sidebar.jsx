@@ -1,19 +1,18 @@
+import { settingsPath } from '../lib/sectionSettings.js';
 import { lazy, Suspense, useState, useEffect, useRef, useCallback, Fragment } from 'react';
 import { createPortal } from 'react-dom';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useWorkspace } from './WorkspaceProvider.jsx';
 import { useAuth } from './AuthProvider.jsx';
 import Modal from './shared/Modal.jsx';
+import SidebarCreate from './SidebarCreate.jsx';
+import ProjectNavItem from './ProjectNavItem.jsx';
+import { employeeProfiles } from '../lib/employees.js';
 import { SIDEBAR_PINNED, SOCIAL_FOLDER_PREFIX, orderedSidebarEntries, sidebarNavigation, visibleSidebarNavigation } from '../lib/sidebarNavigation.js';
 
 const SidebarVisibility = lazy(() => import('./SidebarVisibility.jsx'));
 
-const brandMark = (
-  <svg className="sidebar-brand-mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-    <path d="M20.5 9.4a8.7 8.7 0 1 0 0 15.2" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-    <path d="M23 11.6c.9 3.5 2 4.6 5.5 5.4-3.5.8-4.6 1.9-5.5 5.4-.9-3.5-2-4.6-5.5-5.4 3.5-.8 4.6-1.9 5.5-5.4Z" fill="currentColor" />
-  </svg>
-);
+const brandMark = <span className="sidebar-brand-mark" aria-hidden="true" />;
 
 const MIN_WIDTH = 120;
 const MAX_WIDTH = 400;
@@ -38,8 +37,19 @@ function subClass({ isActive }) {
 function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
   const [flyTop, setFlyTop] = useState(null);
   const rowRef = useRef(null);
+  const location = useLocation();
+  useEffect(() => { setFlyTop(null); }, [location]);
+  const settingsLink = !nested && <>
+    {folder.to === '/calendar' && <>
+      <Link className="nav-subitem section-settings-link" to="/calendar?view=tasks"><i className="ti ti-list-check" /> Task lists</Link>
+      <Link className="nav-subitem section-settings-link" to="/calendar/board"><i className="ti ti-layout-kanban" /> Task board</Link>
+    </>}
+    <Link className="nav-subitem section-settings-link" aria-label={folder.label + " settings"} to={settingsPath(folder, location)}><i className="ti ti-settings" /> Settings</Link>
+  </>;
   const items = folder.items || [];
-  const open = isOpen(folder);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => { setExpanded(false); }, [location]);
+  const open = folder.to ? expanded : isOpen(folder);
 
   const empty = items.length === 0 && folder.emptyLabel && (
     <div className="nav-subitem nav-subitem--empty">{folder.emptyLabel}</div>
@@ -47,6 +57,8 @@ function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
 
   const links = items.map((item) => item.items ? (
     <Folder key={item.id} folder={item} nested isOpen={isOpen} onToggle={onToggle} />
+  ) : item.contextTo ? (
+    <ProjectNavItem key={item.to} item={item} linkClass={subClass} />
   ) : (
     <NavLink key={item.to} to={item.to} end className={subClass}>
       {item.label}
@@ -60,12 +72,13 @@ function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
       <div
         className="nav-folder nav-folder--rail"
         ref={rowRef}
+        onFocus={() => setFlyTop(Math.max(0, Math.min(rowRef.current.getBoundingClientRect().top, window.innerHeight - 180)))}
+        onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFlyTop(null); }}
         onMouseEnter={() => setFlyTop(Math.max(0, Math.min(rowRef.current?.getBoundingClientRect().top ?? 0, window.innerHeight - 180)))}
         onMouseLeave={() => setFlyTop(null)}
       >
-        <div className="nav-item" title={folder.label}>
-          <i className={`ti ${folder.icon}`} />
-        </div>
+        {folder.to ? <NavLink to={folder.to} end={folder.end} className={navClass} title={folder.label} aria-label={folder.label}><i className={"ti " + folder.icon} /></NavLink> :
+          <button className="nav-item" title={folder.label} aria-label={folder.label} onClick={() => setFlyTop(rowRef.current.getBoundingClientRect().top)}><i className={"ti " + folder.icon} /></button>}
         {flyTop !== null && (
           <div className="nav-flyout" style={{ top: flyTop, maxHeight: `calc(100dvh - ${flyTop + 8}px)` }}>
             <div className="nav-flyout-title">{folder.label}</div>
@@ -76,11 +89,20 @@ function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
                 <i className="ti ti-plus" /> Manage {folder.label}
               </NavLink>
             )}
+            {settingsLink}
           </div>
         )}
       </div>
     );
   }
+
+  if (folder.to) return <div className="nav-folder" onKeyDown={e => { if (e.key === 'Escape') setExpanded(false); }}>
+    <div className="nav-section-row">
+      <NavLink to={folder.to} end={folder.end} className={navClass} title={folder.label}><i className={"ti " + folder.icon} /><span>{folder.label}</span></NavLink>
+      <button aria-label={folder.label + " options"} aria-expanded={open} onClick={() => setExpanded(!expanded)}><i className={"ti ti-chevron-" + (open ? "down" : "right")} /></button>
+    </div>
+    {open && settingsLink}
+  </div>;
 
   return (
     <div className={`nav-folder${nested ? ' nav-folder--nested' : ''}`}>
@@ -114,6 +136,7 @@ function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
       </div>
       {open && empty}
       {open && links}
+      {open && settingsLink}
     </div>
   );
 }
@@ -161,7 +184,7 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
   // Folders default to open; only an explicit `false` collapses one.
   const isOpen = (folder) => {
     const legacy = folder.id.startsWith(SOCIAL_FOLDER_PREFIX) ? undefined : openFolders[folder.label];
-    return openFolders[folder.id] ?? legacy ?? (folder.id !== 'folder:socials');
+    return openFolders[folder.id] ?? legacy ?? (!folder.to && folder.id !== 'folder:socials');
   };
   const toggleFolder = (folder) => {
     const next = { ...openFolders, [folder.id]: !isOpen(folder) };
@@ -208,6 +231,8 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
   // is the section's overview page — reached from the header's manage button,
   // never by clicking the folder itself.
   const preferences = settings?.ui_preferences;
+  const location = useLocation();
+  const employees = employeeProfiles(preferences?.employees);
   const navigation = sidebarNavigation({ projects: projects.rows, crmBoards: crmBoards.rows, socials, socialFolders: preferences?.socialFolders });
   const visible = visibleSidebarNavigation(navigation, preferences?.sidebarVisibility);
   const entries = orderedSidebarEntries(visible, preferences?.sidebarOrder);
@@ -217,14 +242,7 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
   const renderEntry = (entry) => entry.to === '/read' ? (
     <Fragment key={entry.to}><div className="sidebar-divider" role="separator" />{renderItem(entry)}</Fragment>
   ) : renderItem(entry);
-  const renderItem = (entry) => entry.items ? (
-    <Folder key={entry.id} folder={entry} collapsed={collapsed} isOpen={isOpen} onToggle={toggleFolder} />
-  ) : (
-    <NavLink key={entry.to} to={entry.to} end={entry.end} className={navClass} title={entry.label}>
-      <i className={`ti ${entry.icon}`} />
-      {!collapsed && <span>{entry.label}</span>}
-    </NavLink>
-  );
+  const renderItem = entry => <Folder key={entry.id || entry.to} folder={entry.id ? entry : { ...entry, id: entry.to }} collapsed={collapsed} isOpen={isOpen} onToggle={toggleFolder} />;
 
   return (
     <><aside
@@ -244,12 +262,24 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
             <a className="sidebar-brand-tag" href="https://cwmccann.pro/" target="_blank" rel="noopener noreferrer">by cwmccann.pro</a>
           </div>
         )}
+        <SidebarCreate />
       </div>
 
       <div className="sidebar-divider" />
 
       <nav className="sidebar-nav" aria-label="Sidebar">
         {entries.slice(0, pinnedAt).map(renderEntry)}
+        {employees.length > 0 && <div className="sidebar-employees" role="group" aria-label="Employees">
+          <div className="sidebar-divider" role="separator" />
+          {!collapsed && <div className="sidebar-employees-label">Employees</div>}
+          {employees.map(employee => <NavLink key={employee.id} to={`/employees/${employee.id}`} className={navClass} title={employee.name} aria-label={employee.name}>
+            <span className="employee-nav-avatar" style={{ '--employee-color': employee.color }} aria-hidden="true">{employee.name.slice(0, 1).toUpperCase()}</span>
+            {!collapsed && <span className="employee-nav-name">{employee.name}</span>}
+          </NavLink>)}
+          <Link className={collapsed ? 'nav-item' : 'nav-subitem section-settings-link'} aria-label="Employees settings" title="Employees settings" to={settingsPath({ id: 'employees' }, location)}>
+            <i className="ti ti-settings" />{!collapsed && 'Settings'}
+          </Link>
+        </div>}
       </nav>
 
       {pinned.length > 0 && (

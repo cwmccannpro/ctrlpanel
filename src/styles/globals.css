@@ -4,26 +4,31 @@
    ============================================================ */
 
 :root {
-  /* Surfaces */
-  --bg-base: #0a0808;
-  --bg-surface: #141010;
-  --bg-elevated: #1a1414;
-  --border: #1e1818;
-  --border-bright: #2a2020;
+  /* Shared brand palette. The public site keeps these even on a device with a saved theme. */
+  --obsidian: #070809;
+  --ice: #edf1f5;
+  --racing-red: #f52229;
+
+  /* Obsidian Black */
+  --bg-base: var(--obsidian);
+  --bg-surface: #101215;
+  --bg-elevated: #191c20;
+  --border: #24282d;
+  --border-bright: #343a41;
 
   /* Accent — DEFAULT RED, swappable by user in Settings */
-  --accent: #e11d48;
-  --accent-dim: rgba(225, 29, 72, 0.12);
-  --accent-glow: rgba(225, 29, 72, 0.25);
+  --accent: var(--racing-red);
+  --accent-dim: rgba(245, 34, 41, 0.12);
+  --accent-glow: rgba(245, 34, 41, 0.25);
 
   /* Text */
-  --text-primary: #f0e8e8;
-  --text-secondary: #8a7070;
-  --text-muted: #3d2e2e;
+  --text-primary: var(--ice);
+  --text-secondary: #adb5bf;
+  --text-muted: #828b97;
 
   /* Faint overlay for hover rows / inset panels, and the glass card fill */
   --tint: rgba(255, 255, 255, 0.02);
-  --glass: rgba(20, 16, 16, 0.7);
+  --glass: rgba(16, 18, 21, 0.7);
 
   /* Semantic */
   --green: #10b981;

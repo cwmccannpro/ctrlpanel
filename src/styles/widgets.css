@@ -1,0 +1,113 @@
+/* The canvas stays one continuous surface. Icons double as disclosure controls. */
+.dashboard-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dashboard-toolbar .btn--accent { margin-left: auto; }
+.dash2-page .dash2.is-seamless { border-radius: 18px; }
+.dash2-page .dash2.is-seamless .dash2-panel {
+  --inset: clamp(16px,1.55vw,26px);
+  padding: 20px var(--inset) 12px;
+}
+.dash2-page .dash2.is-seamless .dash2-panel[data-folded=true] { padding-block: 12px 4px; }
+.dash2-panel-body[hidden] { display: none; }
+.dash2-panel .widget-fold {
+  position: absolute; top: 20px; left: calc(var(--inset) - 4px);
+  width: 28px; height: 30px; display: grid; place-items: center;
+  border-radius: 8px; color: var(--text-secondary); font-size: 17px;
+}
+.widget-fold i { grid-area: 1/1; }
+.widget-fold .ti-chevron-down { opacity: 0; }
+.dash2-panel .widget-fold:is(:hover,:focus-visible) { color: var(--text-primary); background: var(--hover-fill); }
+.widget-fold:is(:hover,:focus-visible,[aria-expanded=false]) > i:first-child { opacity: 0; }
+.widget-fold:is(:hover,:focus-visible,[aria-expanded=false]) .ti-chevron-down { opacity: 1; }
+.dash2-panel button.widget-fold[aria-expanded=true] .ti-chevron-down { rotate: 0deg; }
+.dash2-panel .widget-fold[aria-expanded=false] {
+  position: static; display: flex; width: 100%; justify-content: start; padding: 0 4px;
+  gap: 9px; font-size: 14px; font-weight: 550; height: 36px;
+}
+.widget-fold[aria-expanded=false] i:first-child { display: none; }
+.widget-fold[aria-expanded=false] .ti-chevron-down { rotate: -90deg; font-size: 16px; }
+.dash2.is-seamless .dash2-panel-body > :first-child { margin-left: 30px; }
+.dash2.is-seamless .dash2-panel-body > :first-child:not(.dash2-panel-head,.dash2-panel-title) {
+  margin-left: 0;
+}
+.dash2.is-seamless .dash2-panel-body > :first-child:not(.dash2-panel-head,.dash2-panel-title) > :first-child { margin-left: 30px; }
+.dash2.is-seamless .dash2-panel-body > .agent-usage .agent-usage-icon { display: none; }
+.dash2-page .dash2-panel .dash2-panel-title {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; margin: 0;
+  text-transform: none; font-size: 15px; letter-spacing: -.02em; font-weight: 600;
+  color: var(--text-primary); line-height: 1.25; text-align: left;
+}
+.dash2-panel .dash2-panel-title.dash2-link:hover { color: color-mix(in srgb,var(--accent) 65%,var(--text-primary)); }
+.dash2-panel .dash2-panel-head { gap: 8px; margin-bottom: 10px; min-height: 30px; flex-wrap: wrap; }
+.dash2-panel .dash2-panel-head > .segmented { margin-left: auto; padding: 2px; border: 0; background: transparent; }
+.dash2-panel .segmented--xs button { font-size: 11px; padding: 4px 8px; }
+.dash2-panel .dash2-task, .dash2-panel .dash2-task-title { text-align: left; }
+.dash2-panel .dash2-task { gap: 10px; padding: 8px 5px; min-height: 38px; border-radius: 8px; font-size: 13px; }
+.dash2-panel .dash2-task:hover { background: var(--hover-fill); }
+.dash2-panel .dash2-task-meta, .dash2-panel .dash2-count { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.dash2-panel .dash2-task-meta { max-width: 40%; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.dash2-panel .dash2-task-meta.text-red { color: color-mix(in srgb, var(--red) 70%,var(--text-primary)); }
+.dash2-panel .dash2-task .ti-folder { font-size: 16px; }
+.dash2-panel .dash2-empty { color: var(--text-secondary); font-size: 13px; padding: 6px 4px; }
+.dash2-panel .dash2-capture { position: relative; }
+.dash2-panel .dash2-capture > .ti { position: absolute; inset: 50% auto auto 11px; translate: 0 -50%; font-size: 16px; color: var(--text-secondary); pointer-events: none; }
+.dash2-panel .dash2-capture .input { padding: 10px 10px 10px 34px; font-size: 13px; background: var(--tint); border-color: var(--subtle-line); }
+.dash2-panel .dash2-capture:focus-within > .ti { color: var(--accent); rotate: 90deg; }
+.dash2-panel .dash2-check { width: 17px; height: 17px; border-color: var(--text-muted); }
+.dash2-panel .dp-timeline { border-radius: 12px; background: var(--tint); border-color: var(--subtle-line); }
+.dash2-panel .dp-timeline .wk-col.today { background: none; }
+.dash2-panel .dp-hero { background: color-mix(in srgb,var(--event-color) 6%, transparent); box-shadow: inset 2px 0 var(--event-color); }
+.dash2-panel .dp-stats span { font-size: 11px; text-transform: none; letter-spacing: 0; }
+.dash2-page .dash2.is-editing .dash2-panel { padding-top: 38px; border-radius: 12px; }
+.dash2-page .dash2-panel-tools { left: 8px; right: 8px; opacity: 1; background: transparent; }
+.dash2-page .dash2-tool { width: 30px; height: 30px; font-size: 16px; }
+.dash2-page .dash2-panel-tools button:first-child { margin-right: auto; touch-action: none; }
+.dash2-page .dash2-panel-resize::after { opacity: 1; }
+.dash2-page .dash2.is-editing .dash2-panel:focus-within,
+.dash2-page .dash2.is-editing .dash2-panel:hover { outline: 1px solid var(--subtle-line); background: var(--tint); }
+.dash2-page .dash2.is-editing .is-over { background-color: var(--accent-dim); }
+.dash2-page .dash2-panel.is-editing .dash2-panel-body { padding-bottom: 6px; }
+
+.app-shell .modal.widget-library { max-width: 680px; display: flex; flex-direction: column; overflow: hidden; }
+.widget-library .modal-body { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+.widget-library .modal-header { border: 0; padding-bottom: 4px; }
+.widget-filters { display: flex; gap: 10px; padding: 10px 18px 16px; border-bottom: 1px solid var(--subtle-line); }
+.widget-filters .select { width: auto; }
+.widget-search { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; border: 1px solid var(--border-bright); border-radius: 10px; background: var(--bg-base); padding: 8px 12px; }
+.widget-search input { background: transparent; min-width: 0; flex: 1; border: 0; outline: none; }
+.widget-catalog { display: grid; grid-template-columns: 134px minmax(0,1fr); height: min(52dvh,460px); min-height: 0; }
+.widget-groups, .widget-results { overflow: auto; overscroll-behavior: contain; padding: 10px; }
+.widget-groups { border-right: 1px solid var(--subtle-line); }
+.widget-groups button { display: block; text-align: left; width: 100%; padding: 10px 12px; border-radius: 9px; color: var(--text-secondary); }
+.widget-groups button[aria-pressed=true] { background: var(--accent-dim); color: var(--text-primary); font-weight: 600; }
+.widget-choice { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 12px; border-radius: 10px; }
+.widget-choice strong { font-weight: 550; font-size: 14px; }
+.widget-choice small { display: block; color: var(--text-secondary); font-size: 12px; margin-top: 3px; }
+.widget-choice i { flex: none; color: var(--text-secondary); font-size: 18px; }
+.widget-choice i:last-child { margin-left: auto; }
+.widget-choice:is(:hover,:focus-visible), .widget-groups button:hover { background: var(--hover-fill); }
+.widget-choice:is(:hover,:focus-visible) i { color: var(--accent); }
+.widget-no-results { padding: 14px; display: grid; justify-items: start; gap: 12px; }
+@media (max-width: 760px) {
+  .widget-catalog { display: flex; flex-direction: column; }
+  .widget-groups { display: flex; flex: none; border: 0; gap: 4px; }
+  .widget-groups button { width: auto; }
+  .widget-filters { flex-wrap: wrap; }
+  .widget-search { min-width: 128px; padding: 8px; }
+  .widget-search input, .dash2-panel .dash2-capture .input { font-size: 16px; }
+  .widget-choice { gap: 10px; padding: 10px; }
+  .dash2-page .dash2.is-seamless .dash2-panel { --inset: 14px; padding-block: 16px 8px; }
+  .dash2-panel .widget-fold { top: 16px; }
+  .dash2-panel .dash2-panel-title.dash2-link::after { inset: -5px; }
+  .dash2-panel .dash2-task { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  .dash2-page .dash2.is-seamless .dash2-panel .dash2-panel-head { min-height: 34px; }
+  .dash2-page .dash2.is-seamless .dash2-panel .widget-fold { top: 18px; }
+  .dash2-page .dash2.is-seamless .dash2-panel .widget-fold[aria-expanded=false] { top: auto; }
+  .dash2-panel .dash2-task { flex-wrap: wrap; gap: 6px; }
+  .dash2-panel .dash2-task-title { white-space: normal; overflow-wrap: anywhere; }
+  .dash2-panel .dash2-task:has(.dash2-chip) .dash2-task-title { min-width: 50%; }
+  .dash2-panel .dash2-task .dash2-chip { order: 3; max-width: 75%; margin-left: 35px; }
+  .dash2-panel .dash2-task .dash2-task-meta { margin-left: auto; }
+  .widget-groups { scrollbar-width: thin; }
+}

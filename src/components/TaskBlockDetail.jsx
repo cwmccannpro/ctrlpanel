@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Modal from './shared/Modal.jsx';
 import { DURATIONS, durationLabel, tintFor } from '../lib/taskBlocks.js';
 import { formatDate } from '../lib/helpers.js';
+import { todoColumnPath } from '../lib/links.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const toInput = (iso) => {
@@ -58,7 +59,7 @@ export default function TaskBlockDetail({ item, planner, onSnap, onClose }) {
 
         <div className="task-detail-actions">
           <button className="btn btn--ghost" onClick={() => { planner.toggleDone(task); onClose(); }}>{done ? 'Reopen task' : 'Mark done'}</button>
-          <Link className="btn btn--ghost" to="/todo" onClick={onClose}>Open To Do ↗</Link>
+          {task.board_id && <Link className="btn btn--ghost" to={todoColumnPath(task.board_id, task.column_name, task.id)} onClick={onClose}>Edit task ↗</Link>}
         </div>
       </div>
     </Modal>

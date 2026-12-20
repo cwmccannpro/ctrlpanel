@@ -64,11 +64,12 @@ test('unrecognized settings and arbitrary native commands are rejected', () => {
 });
 test('all top-level CTRLpanel sections have destinations and display choices normalize independently', () => {
   const paths = DRIVE_SECTIONS.map(s => s.to);
-  for (const path of ['/', '/calendar', '/todo', '/context', '/habits', '/health', '/room', '/finance', '/crm', '/projects', '/socials', '/settings']) assert.ok(paths.includes(path));
+  for (const path of ['/', '/calendar', '/context', '/health', '/room', '/finance', '/crm', '/projects', '/socials', '/settings']) assert.ok(paths.includes(path));
+  assert.ok(!paths.includes('/todo'));
   assert.equal(new Set(paths).size, paths.length);
   assert.equal(DRIVE_FACES.length, 13);
-  assert.equal(DRIVE_THEMES.length, 6);
-  assert.deepEqual(drivePreferences({ face: 'maps', theme: 'bad', accent: 'url(evil)' }), { face: 'maps', theme: 'amoled', accent: '#e11d48' });
+  assert.deepEqual(DRIVE_THEMES.map(t => t.id), ['obsidian', 'crimson', 'midnight', 'graphite', 'forest', 'amoled', 'light']);
+  assert.deepEqual(drivePreferences({ face: 'maps', theme: 'bad', accent: 'url(evil)' }), { face: 'maps', theme: 'amoled', accent: '#f52229' });
 });
 test('voice requests accept only bounded plain text for explicit commands', () => {
   assert.deepEqual(driveRequest('navigate', '  Coffee shop  '), { command: 'navigate', query: 'Coffee shop' });

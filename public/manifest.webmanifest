@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0a0808",
-  "theme_color": "#0a0808",
+  "background_color": "#070809",
+  "theme_color": "#070809",
   "categories": ["productivity", "lifestyle"],
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
@@ -17,7 +17,7 @@
   ],
   "shortcuts": [
     { "name": "Today", "short_name": "Today", "url": "/" },
-    { "name": "To Do", "short_name": "To Do", "url": "/todo" },
+    { "name": "Task lists", "short_name": "Tasks", "url": "/calendar?view=tasks" },
     { "name": "Habits", "short_name": "Habits", "url": "/habits" },
     { "name": "Context", "short_name": "Context", "url": "/context" }
   ]

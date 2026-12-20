@@ -329,3 +329,14 @@
   font-size: 11px;
 }
 .page-loading { min-height: 40vh; display: grid; place-items: center; animation: fade-in 200ms ease 200ms both; }
+.cmdk-overlay .cmdk { border-radius: 26px; }
+.cmdk .cmdk-input-row {
+  margin: 10px 10px 2px; padding: 0 10px 0 16px; border: 1px solid var(--border-bright);
+  border-radius: 999px; background: var(--bg-elevated);
+}
+.cmdk .cmdk-input-row:focus-within { border-color: var(--text-muted); }
+.cmdk-clear {
+  width: 30px; height: 30px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; color: var(--text-secondary); background: var(--bg-base);
+}
+.cmdk-clear:hover { color: var(--text-primary); }

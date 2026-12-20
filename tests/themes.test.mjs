@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { ACCENT_OPTIONS, DEFAULT_ACCENT, resolveAccent } from '../src/lib/helpers.js';
 import { DEFAULT_THEME, THEMES, THEME_IDS, isTheme, resolveTheme } from '../src/lib/themes.js';
 
 const css = readFileSync(new URL('../src/styles/themes.css', import.meta.url), 'utf8');
@@ -12,7 +13,21 @@ const REQUIRED = [
   '--text-primary', '--text-secondary', '--text-muted', '--tint', '--glass', 'color-scheme',
 ];
 
-const block = (id) => css.match(new RegExp(`:root\\[data-theme='${id}'\\]\\s*\\{([^}]*)\\}`))?.[1];
+const defaultBlock = globals.match(/:root\s*\{([^}]*)\}/)[1].replace(
+  /var\((--[\w-]+)\)/g, (_, key) => globals.match(new RegExp(key + ':\\s*(#[0-9a-f]+)'))[1]
+);
+const block = (id) => id === DEFAULT_THEME ? defaultBlock : css.match(new RegExp(`:root\\[data-theme='${id}'\\]\\s*\\{([^}]*)\\}`))?.[1];
+
+test('Obsidian and Racing Red are the startup and account defaults', () => {
+  assert.equal(DEFAULT_THEME, 'obsidian');
+  assert.equal(ACCENT_OPTIONS[0].value, DEFAULT_ACCENT);
+  assert.equal(resolveAccent(null), DEFAULT_ACCENT);
+  assert.equal(resolveAccent('#e11d48'), DEFAULT_ACCENT);
+  assert.equal(resolveAccent('#3b82f6'), '#3b82f6');
+  assert.ok(defaultBlock.includes(`--accent: ${DEFAULT_ACCENT}`));
+  const schema = readFileSync(new URL('../supabase-schema.sql', import.meta.url), 'utf8');
+  assert.ok(schema.includes(`accent_color text default '${DEFAULT_ACCENT}'`));
+});
 
 test('theme ids are unique and the default exists', () => {
   assert.equal(new Set(THEME_IDS).size, THEME_IDS.length);
@@ -35,7 +50,7 @@ test('the default theme tokens live in globals.css', () => {
 });
 
 test('swatch previews match the CSS (so Settings shows the real colours)', () => {
-  for (const t of THEMES.filter((x) => x.preview && x.id !== DEFAULT_THEME)) {
+  for (const t of THEMES.filter((x) => x.preview)) {
     const body = block(t.id);
     assert.ok(body.includes(`--bg-base: ${t.preview.base}`), `${t.id} base`);
     assert.ok(body.includes(`--bg-surface: ${t.preview.surface}`), `${t.id} surface`);
@@ -59,8 +74,7 @@ const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort(
 const token = (body, name) => body.match(new RegExp(name + ':\\s*(#[0-9a-fA-F]{6})'))[1];
 
 test('themes keep text readable: primary 7:1, secondary 4.5:1, muted 3:1 on base and surface', () => {
-  // The default Crimson theme (globals.css) is fixed by the design system and exempt.
-  for (const t of THEMES.filter((x) => x.id !== DEFAULT_THEME && x.id !== 'system')) {
+  for (const t of THEMES.filter((x) => x.preview)) {
     const body = block(t.id);
     for (const surface of ['--bg-base', '--bg-surface']) {
       const bg = token(body, surface);

@@ -36,13 +36,13 @@ export default function Register() {
   return (
     <div className="auth-wrap">
       <form className="auth-card fade-in" onSubmit={submit}>
-        <div className="auth-brand">
-          <div className="auth-logo">CTRL</div>
+        <Link className="auth-brand" to="/" aria-label="CTRLpanel home">
+          <img src="/favicon.svg" width="42" height="42" alt="" />
           <div>
             <div className="sidebar-brand-name" style={{ fontSize: 18 }}>CTRLpanel</div>
             <div className="sidebar-brand-tag">by cwmccann.pro</div>
           </div>
-        </div>
+        </Link>
 
         <h1 className="auth-title">Create your account</h1>
         <p className="auth-sub">Your own private Life OS — start fresh.</p>
@@ -55,16 +55,16 @@ export default function Register() {
         )}
 
         <div className="field">
-          <label className="field-label">Full name</label>
-          <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+          <label className="field-label" htmlFor="fullName">Full name</label>
+          <input className="input" id="fullName" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
         </div>
         <div className="field">
-          <label className="field-label">Email</label>
-          <input className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <label className="field-label" htmlFor="email">Email</label>
+          <input className="input" id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div className="field">
-          <label className="field-label">Password</label>
-          <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <label className="field-label" htmlFor="password">Password</label>
+          <input className="input" id="password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
 
         {error && <div className="auth-error">{error}</div>}

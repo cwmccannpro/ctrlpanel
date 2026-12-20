@@ -1,10 +1,24 @@
 /* ============================================================
    CTRLpanel — Themes
    A theme only overrides surface / border / text tokens (+ a couple of tints);
-   the accent stays the user's own pick. Crimson is the default and is defined
+   the accent stays the user's own pick. Obsidian Black is the default and is defined
    in globals.css :root. Applied via <html data-theme="…"> (see lib/themes.js).
    Every theme must define the full token set — tests/themes.test.mjs checks it.
    ============================================================ */
+
+:root[data-theme='crimson'] {
+  color-scheme: dark;
+  --bg-base: #0a0808;
+  --bg-surface: #141010;
+  --bg-elevated: #1a1414;
+  --border: #1e1818;
+  --border-bright: #2a2020;
+  --text-primary: #f0e8e8;
+  --text-secondary: #af9696;
+  --text-muted: #866e6e;
+  --tint: rgba(255, 255, 255, 0.02);
+  --glass: rgba(20, 16, 16, 0.7);
+}
 
 :root[data-theme='midnight'] {
   color-scheme: dark;

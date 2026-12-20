@@ -1,8 +1,8 @@
 // Generates the PWA icons into public/ — no image dependencies, just a tiny PNG
 // encoder. Run with: node scripts/make-icons.mjs
 //
-// The mark is a "power ring" (an open circle with a dot) in the default accent on
-// the default near-black surface. "maskable" icons are full-bleed with the mark
+// The interlocking C and P share one outline set for the website and app.
+// "maskable" icons are full-bleed with the mark
 // kept inside the central safe zone, so any platform mask (circle, squircle…)
 // can crop them safely.
 import { deflateSync } from 'node:zlib';
@@ -11,8 +11,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
-const BG = [10, 8, 8]; // --bg-base
-const ACCENT = [225, 29, 72]; // --accent (default)
+const BG = [7, 8, 9]; // --bg-base
+const ACCENT = [245, 34, 41]; // --accent (default)
 const SS = 3; // supersampling per axis
 
 // CRC32 for PNG chunks.
@@ -57,22 +57,28 @@ function encodePng(size, rgba) {
   ]);
 }
 
-/**
- * Coverage (0..1) of the mark at (x, y) in a unit square. `scale` shrinks the
- * mark about the centre (maskable icons use a smaller one).
- */
+// A forward-leaning C enclosing the smaller panel. Keep a clear channel
+// between the strokes even at tab-icon sizes.
+const outlines = [
+  [[32,0],[94,0],[90,16],[38,16],[30,22],[22,54],[27,60],[35,60],[31,76],[17,76],[2,58],[13,15]],
+  [[36,76],[53,76],[58,56],[76,56],[86,48],[91,30],[85,22],[40,22],[36.5,36],[72,36],[70.5,42],[45,42]],
+];
+const path = outlines.map(points => 'M' + points.join(' ') + 'Z').join('');
+
 function markAt(x, y, scale) {
-  const dx = (x - 0.5) / scale;
-  const dy = (y - 0.545) / scale; // nudged down so the mark (bar + ring) is optically centred
-  const r = Math.hypot(dx, dy);
-  // Ring with a gap at the top (a power symbol): angle measured from "up".
-  const angle = Math.atan2(dx, -dy); // 0 = up, ±π = down
-  const inRing = r >= 0.27 && r <= 0.37 && Math.abs(angle) > 0.42;
-  // Bar through the gap.
-  const inBar = Math.abs(dx) <= 0.045 && dy >= -0.42 && dy <= -0.06;
-  // Round the bar's top end.
-  const inCap = Math.hypot(dx, dy + 0.42) <= 0.045;
-  return inRing || inBar || inCap ? 1 : 0;
+  const u = (x - 0.5) * 120 / scale + 48;
+  const v = (y - 0.5) * 120 / scale + 38;
+  for (const points of outlines) {
+    let inside = false;
+    let [a, b] = points.at(-1);
+    for (const [c, d] of points) {
+      if ((b > v) !== (d > v) && u < (c - a) * (v - b) / (d - b) + a) inside = !inside;
+      a = c;
+      b = d;
+    }
+    if (inside) return 1;
+  }
+  return 0;
 }
 
 function render(size, { maskable = false, rounded = true } = {}) {
@@ -126,16 +132,10 @@ for (const [name, data] of Object.entries(files)) {
   console.log(`wrote public/${name} (${data.length} bytes)`);
 }
 
-// Vector favicon: same mark, so the tab icon stays crisp at any size.
-writeFileSync(
-  join(root, 'favicon.svg'),
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="22" fill="rgb(${BG.join(',')})"/>
-  <g transform="translate(0 4)" fill="none" stroke="rgb(${ACCENT.join(',')})" stroke-linecap="round">
-    <path d="M33.4 28.6a32 32 0 1 0 33.2 0" stroke-width="10"/>
-    <path d="M50 12v34" stroke-width="9"/>
-  </g>
-</svg>
-`
-);
-console.log('wrote public/favicon.svg');
+const mark = '<path fill="rgb(' + ACCENT.join(',') + ')" d="' + path + '"/>';
+writeFileSync(join(root, 'mark.svg'),
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 76">' + mark + '</svg>\n');
+writeFileSync(join(root, 'favicon.svg'),
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -22 120 120">' +
+  '<rect x="-12" y="-22" width="120" height="120" rx="26" fill="rgb(' + BG.join(',') + ')"/>' +
+  mark + '</svg>\n');

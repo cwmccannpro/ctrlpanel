@@ -19,6 +19,7 @@ import socialRoutes from './routes/socials.js';
 import sheetsRoutes from './routes/sheets.js';
 import knowledgeRoutes from './routes/knowledge.js';
 import roomRoutes from './routes/room.js';
+import inboxRoutes from './routes/inbox.js';
 
 const app = express();
 
@@ -30,6 +31,7 @@ app.use(
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/knowledge', knowledgeRoutes);
 app.use('/api/room', roomRoutes);
+app.use('/api/inbox', inboxRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

@@ -241,11 +241,10 @@
 .sidebar-brand-mark {
   display: block;
   flex: none;
-  border-radius: var(--radius-md);
-  background: var(--accent-dim);
-  box-shadow: inset 0 0 0 1px var(--accent-glow);
-  color: var(--accent);
-  color: color-mix(in srgb, var(--accent) 75%, var(--text-primary));
+  width: 34px;
+  height: 34px;
+  background: var(--accent);
+  mask: url('/mark.svg') center / contain no-repeat;
 }
 .sidebar-brand-wordmark {
   white-space: nowrap;
@@ -589,7 +588,7 @@
   gap: 10px;
   padding: 6px 6px 6px 16px;
   border-radius: var(--radius-lg);
-  background: rgba(20, 16, 16, 0.7);
+  background: var(--glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--accent);
@@ -1342,6 +1341,7 @@ table.data-table {
   max-width: 420px;
 }
 .swatch {
+  min-height: 56px;
   aspect-ratio: 1.6;
   border-radius: var(--radius-md);
   border: 2px solid transparent;
@@ -1423,7 +1423,8 @@ table.data-table {
 
 /* ---- Auth pages ---- */
 .auth-wrap {
-  height: 100vh;
+  height: 100%;
+  overflow: auto;
   width: 100vw;
   display: flex;
   align-items: center;
@@ -1432,9 +1433,10 @@ table.data-table {
   background: radial-gradient(circle at 30% 15%, var(--accent-dim), transparent 55%), var(--bg-base);
 }
 .auth-card {
+  margin: auto;
   width: 100%;
   max-width: 380px;
-  background: rgba(20, 16, 16, 0.8);
+  background: var(--glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 0.5px solid var(--border-bright);
@@ -1449,17 +1451,12 @@ table.data-table {
   gap: 12px;
   margin-bottom: 18px;
 }
-.auth-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 12px;
+.auth-brand img { transition: transform var(--transition); }
+.auth-brand:hover img { transform: rotate(15deg); }
+.auth-brand .sidebar-brand-tag { font-size: 11px; }
+.auth-card .btn--accent { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-brand:hover img { transform: none; }
 }
 .auth-title {
   font-size: 20px;
@@ -1523,15 +1520,6 @@ table.data-table {
   justify-content: center;
   font-size: 11px;
   font-weight: 600;
-}
-.topbar-name {
-  font-size: 12.5px;
-  color: var(--text-secondary);
-}
-@media (max-width: 600px) {
-  .topbar-name {
-    display: none;
-  }
 }
 
 /* ---- Connectors ---- */
@@ -3289,7 +3277,7 @@ button:focus-visible,a:focus-visible { outline:2px solid var(--accent); outline-
   justify-content: center;
   color: #8a8a8a;
   font-size: 22px;
-  background: linear-gradient(90deg, #0a0808 50%, #f4f1ec 50%);
+  background: linear-gradient(90deg, var(--obsidian) 50%, #f4f1ec 50%);
 }
 
 /* ---- Cross-links: project chips, Plan-with-AI buttons, Master Controller suggestions ---- */

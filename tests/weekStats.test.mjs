@@ -144,7 +144,7 @@ test('a task finds its project only through the exact board and column', () => {
   ];
   assert.deepEqual(tasksOfProject(cards, projects[0]).map((task) => task.id), [1]);
   assert.deepEqual(tasksOfProject(cards, projects[2]), [], 'old board-only links do not read every task');
-  assert.equal(todoColumnPath('b1', 'Design / review', 'task-1'), '/todo/b1?column=Design+%2F+review&task=task-1');
+  assert.equal(todoColumnPath('b1', 'Design / review', 'task-1'), '/calendar/board/b1?column=Design+%2F+review&task=task-1');
   assert.equal(notesOfProject([{ id: 'n1', project_id: 'p1' }, { id: 'n2', project_id: null }], 'p1').length, 1);
 });
 

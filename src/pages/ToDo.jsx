@@ -1,3 +1,4 @@
+import useSectionSettings from '../lib/useSectionSettings.js';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -26,7 +27,8 @@ function KanbanCard({ task, onClick }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: task.id });
   const style = transform ? { transform: `translate(${transform.x}px, ${transform.y}px)`, zIndex: 50 } : undefined;
   return (
-    <div ref={setNodeRef} style={style} className={`kanban-card ${isDragging ? 'dragging' : ''}`} onClick={onClick} {...listeners} {...attributes}>
+    <div ref={setNodeRef} style={style} className={`kanban-card ${isDragging ? 'dragging' : ''}`} onClick={onClick} {...listeners} {...attributes}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
       <span className="kanban-card-title">{task.title}</span>
       <div className="kanban-card-meta">
         <Badge variant={task.priority}>{task.priority}</Badge>
@@ -74,11 +76,14 @@ export default function ToDo() {
   const { boardId: boardIdParam } = useParams();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const [boardSettings, setBoardSettings] = useState(false);
+  useSectionSettings('todo', setBoardSettings);
   const focusedColumn = params.get('column');
   const taskId = params.get('task');
   const kanban = useRef(null);
-  const goToBoard = (id, opts) => navigate(id ? `/todo/${id}` : '/todo', opts);
+  const goToBoard = (id, opts) => navigate(id ? `/calendar/board/${id}` : '/calendar/board', opts);
   const [editing, setEditing] = useState(null);
+  const [savingTask, setSavingTask] = useState(false);
   const [changingColumns, setChangingColumns] = useState(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -98,9 +103,9 @@ export default function ToDo() {
   const boardId = board?.id || null;
   useEffect(() => {
     if (!boards.loading && boardId && boardIdParam !== boardId) {
-      navigate(`/todo/${boardId}`, { replace: true });
+      navigate(`/calendar/board/${boardId}?${params}`, { replace: true });
     }
-  }, [boards.loading, boardId, boardIdParam, navigate]);
+  }, [boards.loading, boardId, boardIdParam, navigate, params]);
   const columns = board ? columnsOf(board, DEFAULT_COLUMNS) : [];
   const visibleTasks = useMemo(
     () => (boardId ? ownedTasks.filter((t) => t.board_id === boardId) : []),
@@ -167,6 +172,7 @@ export default function ToDo() {
   const deleteBoard = () => {
     if (!board) return;
     if (!confirm(`Delete board "${board.name}" and all its cards?`)) return;
+    setBoardSettings(false);
     boards.remove(board.id);
     goToBoard(null, { replace: true });
   };
@@ -217,12 +223,12 @@ export default function ToDo() {
     setEditing({ id: null, board_id: boardId, title: '', description: '', column_name: column, priority: 'Medium', due_date: '', project_id: '' });
   };
 
-  const saveTask = () => {
+  const saveTask = async () => {
     const t = editing;
-    if (!t.title.trim()) return;
+    if (savingTask || !t.title.trim()) return;
     const payload = {
       board_id: t.board_id || boardId || null,
-      title: t.title,
+      title: t.title.trim(),
       description: t.description || null,
       column_name: t.column_name,
       priority: t.priority,
@@ -230,9 +236,13 @@ export default function ToDo() {
       project_id: t.project_id || null,
       labels: t.labels || [],
     };
-    if (t.id) tasks.patch(t.id, payload);
-    else tasks.add(payload);
-    setEditing(null);
+    setSavingTask(true);
+    try {
+      const saved = t.id ? !(await tasks.patch(t.id, payload)).error : await tasks.add(payload);
+      if (saved) setEditing(null);
+    } finally {
+      setSavingTask(false);
+    }
   };
 
   const deleteTask = () => {
@@ -242,21 +252,25 @@ export default function ToDo() {
 
   return (
     <div className="fade-in todo-page">
-      <div className="page-header">
-        <div>
+      <div className="board-toolbar">
+        <Link className="btn btn--ghost" to="/calendar"><i className="ti ti-arrow-left" /> Calendar</Link>
+        <Link className="btn btn--ghost" to="/calendar?view=tasks"><i className="ti ti-list-check" /> Task lists</Link>
+        <div className="board-picker">
           <select aria-label="Select board" className="board-title-select" value={boardId || ''} disabled={!board} onChange={(e) => goToBoard(e.target.value)} style={{ width: 'auto' }}>
             {!board && <option value="">{boards.loading ? 'Loading boards…' : 'No boards yet'}</option>}
             {ownedBoards.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </div>
-      </div>
-
-      <div className="toolbar">
-
+        <button className="btn btn--ghost btn--icon" aria-label="Board settings" title="Board settings" onClick={() => setBoardSettings(true)}><i className="ti ti-settings" /></button>
         <button className="btn" onClick={addBoard}><i className="ti ti-plus" /> Board</button>
-        {board && <button className="btn btn--ghost btn--icon" onClick={renameBoard} title="Rename board"><i className="ti ti-pencil" /></button>}
-        {board && <button className="btn btn--ghost btn--icon" onClick={deleteBoard} title="Delete board"><i className="ti ti-trash" /></button>}
-        {board && <button className="btn" style={{ marginLeft: 'auto' }} disabled={changingColumns} onClick={addColumn}><i className="ti ti-columns-3" /> Add column</button>}
+        {boardSettings && <Modal title="Board settings" onClose={() => setBoardSettings(false)}>
+          <p className="body-text">{board?.name || (boards.loading ? "Loading boards…" : "Create a board to manage it here.")}</p>
+          <div className="row">
+            {board && <button className="btn" onClick={renameBoard}><i className="ti ti-pencil" /> Rename board</button>}
+            {board && <button className="btn btn--danger" onClick={deleteBoard} title="Delete board"><i className="ti ti-trash" /> Delete board</button>}
+          </div>
+        </Modal>}
+        {board && <button className="btn btn--accent" disabled={changingColumns} onClick={addColumn}><i className="ti ti-columns-3" /> Add column</button>}
       </div>
 
       {!board ? (
@@ -288,18 +302,20 @@ export default function ToDo() {
       {editing && (
         <Modal
           title={editing.id ? 'Edit Task' : 'New Task'}
-          onClose={() => setEditing(null)}
+          onClose={() => !savingTask && setEditing(null)}
           footer={
             <>
-              {editing.id && <button className="btn btn--danger" onClick={deleteTask} style={{ marginRight: 'auto' }}>Delete</button>}
-              <button className="btn btn--ghost" onClick={() => setEditing(null)}>Cancel</button>
-              <button className="btn btn--accent" onClick={saveTask}>Save</button>
+              {editing.id && <button className="btn btn--danger" disabled={savingTask} onClick={deleteTask} style={{ marginRight: 'auto' }}>Delete</button>}
+              <button className="btn btn--ghost" disabled={savingTask} onClick={() => setEditing(null)}>Cancel</button>
+              <button className="btn btn--accent" disabled={savingTask || !editing.title.trim()} onClick={saveTask}>{savingTask ? 'Saving…' : 'Save'}</button>
             </>
           }
         >
+          <div inert={savingTask ? '' : undefined} aria-busy={savingTask}>
           <div className="field">
-            <label className="field-label">Title</label>
-            <input className="input" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} autoFocus />
+            <label className="field-label" htmlFor="board-task-title">Title</label>
+            <input id="board-task-title" className="input" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) saveTask(); }} autoFocus />
           </div>
           <div className="field">
             <label className="field-label">Description</label>
@@ -354,6 +370,7 @@ export default function ToDo() {
               </div>
             </div>
           )}
+          </div>
         </Modal>
       )}
     </div>

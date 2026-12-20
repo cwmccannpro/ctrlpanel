@@ -36,6 +36,33 @@ export default function CalendarWeekGrid({
   onCreateAt,
 }) {
   const body = useRef(null);
+  const weekStart = days[0] && dateKey(days[0]);
+  useLayoutEffect(() => {
+    if (compact) return;
+    const sheet = body.current?.closest('.calendar-sheet');
+    if (!sheet) return;
+    const pinHours = () => sheet.style.setProperty('--week-offset', sheet.scrollLeft + 'px');
+    const reveal = () => {
+      const day = sheet.querySelector('.wk-day.selected');
+      if (!day || sheet.scrollWidth <= sheet.clientWidth) return;
+      const { left, right } = day.getBoundingClientRect();
+      const bounds = sheet.getBoundingClientRect();
+      const gutter = sheet.querySelector('.wk-gutter').offsetWidth;
+      if (left < bounds.left + gutter || right > bounds.right) {
+        sheet.scrollLeft += (left + right - bounds.left - bounds.right - gutter) / 2;
+      }
+    };
+    reveal();
+    pinHours();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(sheet);
+    sheet.addEventListener('scroll', pinHours);
+    return () => {
+      observer.disconnect();
+      sheet.removeEventListener('scroll', pinHours);
+      sheet.style.removeProperty('--week-offset');
+    };
+  }, [compact, selected, weekStart]);
   const cols = useRef([]);
   const [fit, setFit] = useState(40);
   const hour = fixedHour || fit;
@@ -199,7 +226,7 @@ export default function CalendarWeekGrid({
     const mins = resizing?.id === e.task_id ? resizing.mins : e.mins;
     const bottom = resizing?.id === e.task_id ? b.top + mins : b.bottom;
     const height = Math.max(18, px(bottom) - px(b.top) - 2);
-    const size = height < 28 ? 's' : height < 48 ? 'm' : 'l';
+    const size = height < 36 ? 's' : height < 52 ? 'm' : 'l';
     const dragging = drag?.taskId === e.task_id;
     return (
       <div
@@ -216,7 +243,7 @@ export default function CalendarWeekGrid({
           '--event-color': tintFor(e.priority),
         }}
         onClick={() => onOpen(e)}
-        onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onOpen(e); } }}
+        onKeyDown={(ev) => { if (ev.target === ev.currentTarget && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); onOpen(e); } }}
         onDragStart={(ev) => startBlockDrag(ev, e)}
         onDragEnd={() => { setDrag(null); setGhost(null); }}
         aria-label={`Task: ${e.title}, ${range(e)}${e.done ? ', done' : ''}`}
@@ -320,7 +347,7 @@ export default function CalendarWeekGrid({
                     const e = b.event;
                     if (e.kind === 'task') return renderTask(b, e);
                     const height = Math.max(18, px(b.bottom) - px(b.top) - 2);
-                    const size = height < 28 ? 's' : height < 48 ? 'm' : 'l';
+                    const size = height < 36 ? 's' : height < 52 ? 'm' : 'l';
                     return (
                       <button
                         key={`${e.cal_id || ''}-${e.id}`}
@@ -372,4 +399,3 @@ export default function CalendarWeekGrid({
     </div>
   );
 }
-

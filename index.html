@@ -1,11 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CTRLpanel</title>
+    <title>CTRLpanel · Personal operating system</title>
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://ctrlpanel.cwmccann.pro/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:title" content="CTRLpanel · Personal operating system" />
+    <meta property="og:description" content="Plan your day, track your habits and manage your projects from one personal dashboard." />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0a0808" />
+    <meta name="theme-color" content="#070809" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -13,20 +20,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="CTRLpanel" />
     <script>
+      if (location.pathname === '/') document.documentElement.classList.add('m-enter');
       // Paint the saved theme before first render (keep ids in sync with src/lib/themes.js).
       (function () {
         try {
           var t = localStorage.getItem('ctrlpanel-theme');
-          if (['crimson', 'midnight', 'graphite', 'forest', 'amoled', 'light', 'system'].indexOf(t) === -1) t = 'crimson';
-          if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'crimson';
+          if (['obsidian', 'crimson', 'midnight', 'graphite', 'forest', 'amoled', 'light', 'system'].indexOf(t) === -1) t = 'obsidian';
+          if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'obsidian';
           document.documentElement.setAttribute('data-theme', t);
           // Browser chrome colour per theme (keep in sync with THEMES in src/lib/themes.js).
-          var colors = { crimson: '#0a0808', midnight: '#070a12', graphite: '#0b0b0d', forest: '#070b09', amoled: '#000000', light: '#f4f1ec' };
+          var colors = { obsidian: '#070809', crimson: '#0a0808', midnight: '#070a12', graphite: '#0b0b0d', forest: '#070b09', amoled: '#000000', light: '#f4f1ec' };
           document.querySelector('meta[name="theme-color"]').setAttribute('content', colors[t]);
         } catch (e) {}
       })();
     </script>
-    <meta name="description" content="CTRLpanel — Personal Life OS by cwmccann.pro" />
+    <meta name="description" content="Plan your day, track your habits and manage your projects from one personal dashboard." />
 
     <!-- Inter from Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

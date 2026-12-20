@@ -7,8 +7,8 @@ import { PLATFORMS, socialSections } from '../lib/socialPlatforms.js';
 import { insert, remove, queryTable } from '../lib/supabase.js';
 import { saveNote } from '../lib/knowledge.js';
 import { notifyDataChanged } from '../lib/useData.js';
-import { projectForTask } from '../lib/links.js';
-import { projectCrmPath } from '../lib/projectRoutes.js';
+import { projectForTask, todoColumnPath } from '../lib/links.js';
+import { notePath, projectCrmPath } from '../lib/projectRoutes.js';
 import { AI_ACTIONS } from '../lib/prompts.js';
 import {
   PAGES, dayKey, formatDue, parseCapture, rankItems, readCaptureBoard, writeCaptureBoard, taskRowFromCapture,
@@ -137,14 +137,14 @@ function Palette({ onClose, modKey, cacheRef }) {
   // Where a captured task lands: the board on screen, else the last one
   // captured to, else the first.
   const board = useMemo(() => {
-    const onScreen = pathname.startsWith('/todo/') ? pathname.split('/')[2] : null;
+    const onScreen = pathname.startsWith('/calendar/board/') ? pathname.split('/')[3] : null;
     const remembered = readCaptureBoard();
     return realBoards.find((b) => b.id === onScreen) || realBoards.find((b) => b.id === remembered) || realBoards[0] || null;
   }, [pathname, realBoards]);
 
   const createTask = (capture) => {
     const row = taskRowFromCapture(capture, board);
-    const dest = board ? `/todo/${board.id}` : '/todo';
+    const dest = board ? `/calendar/board/${board.id}` : '/calendar/board';
     insert('tasks', [row]).then(({ data, error }) => {
       if (error || !data?.[0]) {
         toast({ tone: 'error', message: `Couldn't add the task: ${error?.message || 'unknown error'}` });
@@ -155,7 +155,7 @@ function Palette({ onClose, modKey, cacheRef }) {
       notifyDataChanged('tasks');
       const extras = [capture.priority, capture.due && formatDue(capture.due)].filter(Boolean).join(' · ');
       toast({
-        message: `Added to ${board?.name || 'To Do'}: ${capture.title}${extras ? ` (${extras})` : ''}`,
+        message: `Added to ${board?.name || 'Calendar tasks'}: ${capture.title}${extras ? ` (${extras})` : ''}`,
         action: { label: 'Open', onClick: () => navigate(dest) },
       });
     });
@@ -224,7 +224,7 @@ function Palette({ onClose, modKey, cacheRef }) {
     projects.rows
       .filter((p) => !String(p.id).startsWith('tmp-'))
       .forEach((p) => list.push(nav(`project:${p.id}`, 'Projects', p.name || 'Untitled', `/projects/${p.id}`, 'ti-folder', p.status || 'Project')));
-    realBoards.forEach((b) => list.push(nav(`board:${b.id}`, 'Boards', b.name || 'Untitled', `/todo/${b.id}`, 'ti-layout-kanban', 'To Do board')));
+    realBoards.forEach((b) => list.push(nav(`board:${b.id}`, 'Boards', b.name || 'Untitled', `/calendar/board/${b.id}`, 'ti-layout-kanban', 'Task board')));
     crmBoards.rows
       .filter((b) => !String(b.id).startsWith('tmp-'))
       .forEach((b) => list.push(nav(`crm:${b.id}`, 'CRM', b.name || 'Untitled', projectCrmPath(projects.rows, b.id), 'ti-users', 'CRM page')));
@@ -233,7 +233,7 @@ function Palette({ onClose, modKey, cacheRef }) {
     remote.notes.forEach((n) => {
       const proj = projects.rows.find((p) => p.id === n.project_id);
       const hint = [proj?.name, n.folder].filter(Boolean).join(' · ') || 'Note';
-      list.push(nav(`note:${n.id}`, 'Notes', n.title, `/context?note=${n.id}`, n.pinned ? 'ti-pin' : 'ti-note', hint));
+      list.push(nav(`note:${n.id}`, 'Notes', n.title, notePath(proj ? n : { id: n.id }), n.pinned ? 'ti-pin' : 'ti-note', hint));
     });
     remote.tasks
       .filter((t) => t.column_name !== 'Done')
@@ -241,7 +241,7 @@ function Palette({ onClose, modKey, cacheRef }) {
         const board = realBoards.find((b) => b.id === t.board_id);
         const project = projectForTask(t, projects.rows);
         const hint = [project?.name || board?.name, t.due_date && `due ${formatDue(t.due_date)}`].filter(Boolean).join(' · ');
-        list.push(nav(`task:${t.id}`, 'Tasks', t.title, t.board_id ? `/todo/${t.board_id}` : '/todo', 'ti-checkbox', hint || t.column_name || 'Task'));
+        list.push(nav(`task:${t.id}`, 'Tasks', t.title, t.board_id ? todoColumnPath(t.board_id, t.column_name, t.id) : '/calendar?view=tasks', 'ti-checkbox', hint || t.column_name || 'Task'));
       });
 
     // One-tap AI prompts (Plan my day, What’s overdue?) go straight to the Master Controller.
@@ -292,7 +292,7 @@ function Palette({ onClose, modKey, cacheRef }) {
           group: 'Create',
           label: `Add task “${capture.title}”`,
           icon: 'ti-plus',
-          hint: extras || '→ To Do',
+          hint: extras || '→ Calendar tasks',
           run: () => createTask(capture),
         });
       }
@@ -330,6 +330,13 @@ function Palette({ onClose, modKey, cacheRef }) {
   };
 
   const onKeyDown = (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      if (e.target === inputRef.current) e.currentTarget.querySelector('.cmdk-clear').focus();
+      else inputRef.current?.focus();
+      return;
+    }
+    if (e.target !== inputRef.current && e.key !== 'Escape') return;
     if (e.key === 'Escape') {
       e.preventDefault();
       onClose();
@@ -349,8 +356,6 @@ function Palette({ onClose, modKey, cacheRef }) {
       } else {
         choose(flat[activeIdx]);
       }
-    } else if (e.key === 'Tab') {
-      e.preventDefault(); // keep focus in the palette
     }
   };
 
@@ -371,7 +376,8 @@ function Palette({ onClose, modKey, cacheRef }) {
             ref={inputRef}
             className="cmdk-input"
             value={query}
-            placeholder="Jump anywhere, or type a task…  Call dentist @fri !high"
+            aria-label="Search or add a task"
+            placeholder="Search pages, tasks and notes…"
             spellCheck={false}
             autoComplete="off"
             role="combobox"
@@ -384,7 +390,13 @@ function Palette({ onClose, modKey, cacheRef }) {
               setActive(0);
             }}
           />
-          <kbd className="cmdk-kbd">esc</kbd>
+          <button className="cmdk-clear" aria-label={query ? 'Clear search' : 'Close search'}
+            onClick={() => {
+              if (!query) return onClose();
+              setQuery('');
+              setActive(0);
+              inputRef.current?.focus();
+            }}><i className="ti ti-x" aria-hidden="true" /></button>
         </div>
 
         <div className="cmdk-list" id="cmdk-list" role="listbox" ref={listRef}>

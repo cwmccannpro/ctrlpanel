@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
-import { THEMES, THEME_IDS, themeColor } from '../src/lib/themes.js';
+import { DEFAULT_THEME, THEMES, THEME_IDS, themeColor } from '../src/lib/themes.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('public/manifest.webmanifest'));
@@ -50,6 +50,24 @@ test('index.html links the manifest, icons and theme-color', () => {
   assert.match(html, /<link rel="icon" href="\/favicon\.svg"/);
   assert.match(html, /<meta name="theme-color" content="#[0-9a-f]{6}"/i);
   assert.match(html, /<meta name="viewport"/);
+});
+
+test('installed and browser startup surfaces use the default theme', () => {
+  assert.equal(manifest.background_color, themeColor(DEFAULT_THEME));
+  assert.equal(manifest.theme_color, themeColor(DEFAULT_THEME));
+  for (const [saved, light, expected] of [
+    [null, false, DEFAULT_THEME], ['system', false, DEFAULT_THEME],
+    ['system', true, 'light'], ['crimson', false, 'crimson'],
+  ]) {
+    const attrs = {};
+    const element = { setAttribute: (name, value) => { attrs[name] = value; }, classList: { add() {} } };
+    runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
+      location: { pathname: '/' }, document: { documentElement: element, querySelector: () => element },
+      localStorage: { getItem: () => saved }, matchMedia: () => ({ matches: light }),
+    });
+    assert.equal(attrs['data-theme'], expected);
+    assert.equal(attrs.content, themeColor(expected));
+  }
 });
 
 test('the no-flash inline script knows every theme and its browser colour', () => {

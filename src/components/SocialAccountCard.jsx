@@ -26,7 +26,7 @@ function details(platform, a) {
   };
 }
 
-export default function SocialAccountCard({ platform, account, onOpen, onRename, onDisconnect, onReconnect, canConnect, busy, children }) {
+export default function SocialAccountCard({ platform, account, onOpen, onRename, onDisconnect, onReconnect, canConnect, busy, children, manage }) {
   const meta = PLATFORMS[platform];
   const { image, sub, stats } = details(platform, account);
   // Instagram's CDN links are signed and expire; fall back to the platform icon.
@@ -47,13 +47,13 @@ export default function SocialAccountCard({ platform, account, onOpen, onRename,
       </div>
       <div className="list-row-meta">{stats}</div>
       {children}
-      <div className="row" style={{ gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
+      {manage && <div className="row" style={{ gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
         <button className="btn btn--sm" onClick={onRename} disabled={busy}><i className="ti ti-pencil" aria-hidden="true" /> Rename</button>
         {canConnect && <button className="btn btn--sm btn--ghost" onClick={onReconnect} disabled={busy}><i className="ti ti-plug-connected" aria-hidden="true" /> Reconnect</button>}
         <button className="btn btn--sm btn--ghost" onClick={onDisconnect} disabled={busy}>
           <i className="ti ti-plug-off" aria-hidden="true" /> Disconnect
         </button>
-      </div>
+      </div>}
     </Card>
   );
 }

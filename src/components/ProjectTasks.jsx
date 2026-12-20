@@ -62,6 +62,6 @@ export default function ProjectTasks({ board, column }) {
       <button className="btn" disabled={!result || saving || !text.trim()}>{saving ? 'Adding…' : 'Add task'}</button>
     </form>
     {error && <p className="project-error" role="alert">{error}</p>}
-    <Link className="project-widget-link" to={todoColumnPath(boardId, column)}>Open {column} in To Do<i className="ti ti-arrow-right" aria-hidden="true" /></Link>
+    <Link className="project-widget-link" to={todoColumnPath(boardId, column)}>Open {column} on task board<i className="ti ti-arrow-right" aria-hidden="true" /></Link>
   </>;
 }

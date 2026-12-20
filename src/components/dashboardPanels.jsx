@@ -1,3 +1,4 @@
+import { CodexUsage, ClaudeUsage } from './AgentUsage.jsx';
 // ============================================================
 // CTRLpanel — Dashboard panel registry
 //
@@ -32,7 +33,7 @@ import {
 import { useAuth } from './AuthProvider.jsx';
 import { useToast } from './Toaster.jsx';
 import { useMasterController } from './MasterController.jsx';
-import { projectForTask } from '../lib/links.js';
+import { projectForTask, todoColumnPath } from '../lib/links.js';
 import { planMyDayPrompt } from '../lib/prompts.js';
 import { useWorkspace } from './WorkspaceProvider.jsx';
 import { useRows, useCrud } from '../lib/useData.js';
@@ -98,13 +99,13 @@ const isDoneTask = (t, board) => {
 function TaskRow({ t, board, meta, plan }) {
   const navigate = useNavigate();
   return (
-    <div className={`dash2-task ${plan.rowClass(t)}`} onClick={() => navigate(board ? `/todo/${board.id}` : '/todo')} title={`${t.title}
+    <button className={`dash2-task ${plan.rowClass(t)}`} onClick={() => navigate(board ? todoColumnPath(board.id, t.column_name, t.id) : '/calendar?view=tasks')} title={`${t.title}
 Drag onto the Day Plan to give it a time`} {...plan.dragProps(t)}>
       <span className="dash2-dot" style={{ background: PRIORITY_COLOR[t.priority] || 'var(--text-secondary)' }} />
       <span className="dash2-task-title">{t.title}</span>
       <PlannedMark at={plan.plannedAt(t)} />
       {meta && <span className="dash2-task-meta">{meta}</span>}
-    </div>
+    </button>
   );
 }
 
@@ -131,7 +132,7 @@ function BoardPanel({ cfg = {}, onCfg = () => {} }) {
       </div>
       <div className="dash2-tasks">
         {!board ? (
-          <Empty>Create a board in To Do to show it here.</Empty>
+          <Empty>Create a task board in Calendar to show it here.</Empty>
         ) : items.length === 0 ? (
           <Empty>Nothing in {column}.</Empty>
         ) : (
@@ -153,12 +154,12 @@ function HighPriorityPanel() {
   return (
     <>
       <div className="dash2-panel-head">
-        <PanelTitle to={board ? `/todo/${board.id}` : '/todo'}>High Priority</PanelTitle>
+        <PanelTitle to={board ? `/calendar/board/${board.id}` : '/calendar/board'}>High Priority</PanelTitle>
         <span className="dash2-count">{items.length}</span>
       </div>
       <div className="dash2-tasks">
         {!board ? (
-          <Empty>Create a board in To Do to show it here.</Empty>
+          <Empty>Create a task board in Calendar to show it here.</Empty>
         ) : items.length === 0 ? (
           <Empty>No high-priority tasks open.</Empty>
         ) : (
@@ -178,22 +179,25 @@ function HighPriorityPanel() {
 }
 
 // Everything due soon across every board, soonest first.
-function UpcomingTasksPanel({ cfg = {}, onCfg = () => {} }) {
+function UpcomingTasksPanel({ hasToday, cfg = {}, onCfg = () => {} }) {
   const navigate = useNavigate();
   const plan = useTaskDragSource();
   const { user } = useAuth();
   const { rows: taskRows } = useRows('tasks', []);
   const tasks = taskRows.filter((t) => t.user_id === user?.id);
+  const { todoBoards } = useWorkspace();
+  const boards = new Map(todoBoards.rows.map(board => [board.id, board]));
   const days = Number(cfg.days) || 14;
   const cutoff = new Date();
   cutoff.setHours(0, 0, 0, 0);
-  const end = new Date(cutoff.getTime() + days * 86400000);
+  const end = new Date(cutoff);
+  end.setDate(end.getDate() + days);
 
   const items = tasks
-    .filter((t) => t.due_date && (t.column_name || '') !== 'Done')
+    .filter(t => t.due_date && !isDoneTask(t, boards.get(t.board_id)))
     .filter((t) => {
       const d = parseLocalDate(t.due_date);
-      return d <= end;
+      return d <= end && (!hasToday || d > cutoff);
     })
     .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
     .slice(0, 12);
@@ -203,7 +207,7 @@ function UpcomingTasksPanel({ cfg = {}, onCfg = () => {} }) {
   return (
     <>
       <div className="dash2-panel-head">
-        <PanelTitle to="/todo">Due Soon</PanelTitle>
+        <PanelTitle to="/calendar?view=tasks">{hasToday ? 'Upcoming' : 'Due soon'}</PanelTitle>
         <div className="segmented segmented--xs">
           {[7, 14, 30].map((d) => (
             <button key={d} className={days === d ? 'active' : ''} onClick={() => onCfg({ days: d })}>{d}d</button>
@@ -213,17 +217,17 @@ function UpcomingTasksPanel({ cfg = {}, onCfg = () => {} }) {
       {overdue > 0 && <div className="dash2-invest-row" style={{ marginBottom: 4 }}><span className="text-red">{overdue} overdue</span></div>}
       <div className="dash2-tasks">
         {items.length === 0 ? (
-          <Empty>Nothing due in the next {days} days.</Empty>
+          <Empty>No upcoming deadlines.</Empty>
         ) : (
           items.map((t) => {
             const late = parseLocalDate(t.due_date) < cutoff;
             return (
-              <div className={`dash2-task ${plan.rowClass(t)}`} key={t.id} onClick={() => navigate(t.board_id ? `/todo/${t.board_id}` : '/todo')} title={`${t.title}\nDrag onto the Day Plan to give it a time`} {...plan.dragProps(t)}>
+              <button className={`dash2-task ${plan.rowClass(t)}`} key={t.id} onClick={() => navigate(t.board_id ? todoColumnPath(t.board_id, t.column_name, t.id) : '/calendar?view=tasks')} title={`${t.title}\nDrag onto the Day Plan to give it a time`} {...plan.dragProps(t)}>
                 <span className="dash2-dot" style={{ background: PRIORITY_COLOR[t.priority] || 'var(--text-secondary)' }} />
                 <span className="dash2-task-title">{t.title}</span>
                 <PlannedMark at={plan.plannedAt(t)} />
                 <span className={`dash2-task-meta ${late ? 'text-red' : ''}`}>{relativeDay(t.due_date)}</span>
-              </div>
+              </button>
             );
           })
         )}
@@ -371,9 +375,9 @@ function HabitsGridPanel() {
 
   return (
     <>
-      <PanelTitle to="/habits">Habits · This Week</PanelTitle>
+      <PanelTitle to="/health#habits">Habits · This Week</PanelTitle>
       {active.length === 0 ? (
-        <Empty>No habits yet. Add them under Habits.</Empty>
+        <Empty>No habits yet.</Empty>
       ) : (
         <div className="dash2-habits">
           <div className="dash2-habit-row dash2-habit-head">
@@ -416,7 +420,7 @@ function HabitsTrendPanel({ cfg = {}, onCfg = () => {} }) {
   return (
     <>
       <div className="dash2-panel-head" style={{ marginBottom: 6 }}>
-        <PanelTitle to="/habits">Consistency</PanelTitle>
+        <PanelTitle to="/health#habits">Consistency</PanelTitle>
         <div className="segmented segmented--xs">
           {RANGES.map((r) => (
             <button key={r} className={range === r ? 'active' : ''} onClick={() => onCfg({ range: r })}>{r}</button>
@@ -446,7 +450,7 @@ function LifePanel() {
   const stats = lifeStats(birthdate, settings?.life_expectancy || 90);
   return (
     <>
-      <PanelTitle to="/habits">Life</PanelTitle>
+      <PanelTitle to="/health#habits">Life</PanelTitle>
       {!stats ? (
         <Empty>Set your birthdate on Habits → Life View.</Empty>
       ) : (
@@ -484,10 +488,11 @@ function ProjectsPanel() {
           <Empty>No active projects.</Empty>
         ) : (
           active.map((p) => (
-            <div className="dash2-task" key={p.id} onClick={() => navigate(`/projects/${p.id}`)} title={p.name}>
+            <button className="dash2-task dash2-project" key={p.id} onClick={() => navigate(`/projects/${p.id}`)} title={p.name}>
+              <i className="ti ti-folder" style={{ color: p.color || 'var(--text-secondary)' }} aria-hidden="true" />
               <span className="dash2-task-title">{p.name}</span>
               <span className="dash2-task-meta">{p.status || 'Active'}</span>
-            </div>
+            </button>
           ))
         )}
       </div>
@@ -619,10 +624,10 @@ function QuickAddPanel({ cfg = {}, onCfg = () => {} }) {
   return (
     <>
       <div className="dash2-panel-head dash2-panel-head--wrap">
-        <PanelTitle to="/todo">Quick Add</PanelTitle>
+        <PanelTitle to="/calendar/board">Quick Add</PanelTitle>
       </div>
       {!board ? (
-        <Empty>Create a board in To Do first.</Empty>
+        <Empty>Create a task board in Calendar first.</Empty>
       ) : (
         <>
           <div className="dash2-panel-head dash2-panel-head--task">
@@ -654,10 +659,7 @@ function TodayTasksPanel() {
   const today = dayKey(new Date());
   const boards = boardRows.filter((b) => !String(b.id).startsWith('tmp-'));
   const boardById = Object.fromEntries(boards.map((b) => [b.id, b]));
-  const isDone = (t) => {
-    const col = t.column_name || '';
-    return col === 'Done' || col === doneColumn(boardById[t.board_id]);
-  };
+  const isDone = t => isDoneTask(t, boardById[t.board_id]);
 
   const focus = tasks.rows
     .filter((t) => t.due_date && t.due_date <= today && !isDone(t))
@@ -678,39 +680,46 @@ function TodayTasksPanel() {
     });
   };
 
-  const submit = () => {
+  const [saving, setSaving] = useState(false);
+  const submit = async () => {
     const capture = parseCapture(text);
-    if (!capture.title) return;
+    if (!capture.title || saving) return;
     const board = boards.find((b) => b.id === readCaptureBoard()) || boards[0] || null;
-    tasks.add(taskRowFromCapture(capture, board, today));
-    if (board) writeCaptureBoard(board.id);
-    setText('');
+    setSaving(true);
+    try {
+      const saved = await tasks.add(taskRowFromCapture(capture, board, today));
+      if (!saved) return;
+      if (board) writeCaptureBoard(board.id);
+      setText(current => current === text ? '' : current);
+    } finally { setSaving(false); }
   };
 
   return (
     <>
       <div className="dash2-panel-head">
-        <PanelTitle to="/todo">Today</PanelTitle>
+        <PanelTitle to="/calendar?view=tasks">Today</PanelTitle>
         <span className="dash2-count">
-          {focus.length ? `${focus.length} left${overdue ? ` · ${overdue} overdue` : ''}` : 'all clear'}
+          {focus.length > 0 && (overdue === focus.length ? `${overdue} overdue` : `${focus.length} left${overdue ? ` · ${overdue} overdue` : ''}`)}
         </span>
         <button className="dash2-ai" onClick={() => send(planMyDayPrompt())} title="Plan my day with the Master Controller" aria-label="Plan my day">
           <i className="ti ti-sparkles" />
         </button>
       </div>
       <div className="dash2-capture">
+        <i className="ti ti-plus" aria-hidden="true" />
         <input
           className="input"
           placeholder="Add a task for today…"
           aria-label="Add a task for today"
+          aria-busy={saving}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submit()}
+          onKeyDown={(e) => !e.nativeEvent.isComposing && e.key === 'Enter' && submit()}
         />
       </div>
       <div className="dash2-tasks dash2-tasks--tall">
         {focus.length === 0 ? (
-          <Empty>Nothing due today. Add something above, or check Due Soon.</Empty>
+          <Empty>Nothing due today.</Empty>
         ) : (
           focus.map((t) => {
             const project = projectForTask(t, projects.rows);
@@ -720,13 +729,13 @@ function TodayTasksPanel() {
                 <i className="ti ti-check" />
               </button>
               <span className="dash2-dot" style={{ background: PRIORITY_COLOR[t.priority] || 'var(--text-secondary)' }} />
-              <span
+              <button
                 className="dash2-task-title"
-                onClick={() => navigate(t.board_id ? `/todo/${t.board_id}` : '/todo')}
+                onClick={() => navigate(t.board_id ? todoColumnPath(t.board_id, t.column_name, t.id) : '/calendar?view=tasks')}
                 title={t.title}
               >
                 {t.title}
-              </span>
+              </button>
               {project && (
                 <button className="dash2-chip" title={`Open project: ${project.name}`} onClick={() => navigate(`/projects/${project.id}`)}>
                   {project.name}
@@ -767,11 +776,11 @@ function TodayHabitsPanel() {
   return (
     <>
       <div className="dash2-panel-head">
-        <PanelTitle to="/habits">Habits Today</PanelTitle>
-        <span className="dash2-count">{doneCount}/{rows.length}</span>
+        <PanelTitle to="/health#habits">Habits</PanelTitle>
+        {!!rows.length && <span className="dash2-count">{doneCount}/{rows.length}</span>}
       </div>
       {rows.length === 0 ? (
-        <Empty>No habits yet. Add them under Habits.</Empty>
+        <Empty>No habits yet.</Empty>
       ) : (
         <>
           <div className="dash2-progress" aria-hidden="true">
@@ -812,13 +821,15 @@ function TodayHabitsPanel() {
    Registry
    ============================================================ */
 export const PANELS = [
+  { id: 'codex_usage', title: 'ChatGPT · Codex usage', description: 'Codex usage windows and reset times from your desktop.', icon: 'ti-brand-openai', group: 'Work', usesAgentUsage: true, Component: CodexUsage },
+  { id: 'claude_usage', title: 'Claude Code usage', description: 'Claude Code usage windows and reset times from your desktop.', icon: 'ti-chart-bar', group: 'Work', usesAgentUsage: true, Component: ClaudeUsage },
   { id: 'drive', title: 'CTRLpanel Drive', description: 'Open the landscape tablet dashboard with your synced center display.', icon: 'ti-car', group: 'Home', Component: DrivePanel },
   { id: 'room_control', title: 'Room Control', description: 'Room lights, desktop connection, and all-on / all-off controls.', icon: 'ti-bulb', group: 'Home', Component: RoomControlPanel },
   // Today
   { id: 'today_tasks', title: 'Today', description: 'Tasks due today, overdue work, and your next priorities.', icon: 'ti-sun', group: 'Today', Component: TodayTasksPanel },
-  { id: 'next_task', title: 'Suggested next task', description: 'Kimi’s next action from your To Do, Calendar, CRM, and Projects.', icon: 'ti-bulb', group: 'Today', Component: NextTaskPanel },
+  { id: 'next_task', title: 'Suggested next task', description: 'Kimi’s next action from your tasks, Calendar, CRM, and Projects.', icon: 'ti-bulb', group: 'Today', Component: NextTaskPanel },
   { id: 'today_habits', title: 'Habits Today', description: 'Tick off today’s habits and see what remains.', icon: 'ti-circle-check', group: 'Today', Component: TodayHabitsPanel },
-  { id: 'knowledge', title: 'Context', description: 'Pinned notes and recently updated context.', icon: 'ti-notebook', group: 'Work', Component: KnowledgePanel },
+  { id: 'knowledge', title: 'Notes', description: 'Pinned and recently updated notes.', icon: 'ti-notebook', group: 'Work', Component: KnowledgePanel },
   // Tasks & work
   { id: 'board', title: 'Task Board Column', description: 'One column of your task board, with quick add.', icon: 'ti-layout-kanban', group: 'Work', Component: BoardPanel },
   { id: 'high_priority', title: 'High Priority Tasks', description: 'Every open urgent and high-priority task on your board.', icon: 'ti-flag', group: 'Work', Component: HighPriorityPanel },
@@ -859,7 +870,7 @@ export const LAYOUTS = {
   today: [
     ['today_tasks', 'upcoming_tasks'],
     ['schedule', 'today_habits'],
-    ['projects', 'knowledge'],
+    ['projects'],
   ],
   work: [
     ['quick_add', 'upcoming_tasks', 'board'],

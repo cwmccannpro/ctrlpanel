@@ -8,6 +8,7 @@ export default function FinanceConnection({ finance, initialUrl = '', onClose })
   const [url, setUrl] = useState(initialUrl || finance.connection?.url || '');
   const [status, setStatus] = useState(null);
   const [error, setError] = useState('');
+  const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => { let active = true; financeSheets.status().then((s) => active && setStatus(s)).catch((e) => active && setError(e.message)); return () => { active = false; }; }, []);
   const submit = async (e) => {
@@ -30,5 +31,12 @@ export default function FinanceConnection({ finance, initialUrl = '', onClose })
       {error && <p className="fin-error" role="alert">{error}</p>}
       <div className="fin-form-actions"><button className="btn btn--ghost" type="button" disabled={busy} onClick={onClose}>Cancel</button><button className="btn btn--accent" disabled={busy || !status?.ready}>{busy ? 'Connecting…' : 'Connect workbook'}</button></div>
     </form>
+    {finance.connected && (confirm ? <div className="fin-error">Unlink this workbook? Your sheet and its data will remain intact.
+      <button className="btn btn--sm" disabled={busy} onClick={async () => {
+        setBusy(true);
+        try { await finance.disconnect(); onClose(); } catch (e) { setError(e.message); } finally { setBusy(false); }
+      }}>Unlink workbook</button>
+      <button className="btn btn--ghost" disabled={busy} onClick={() => setConfirm(false)}>Keep connected</button>
+    </div> : <button className="btn btn--ghost" disabled={busy} onClick={() => setConfirm(true)}>Unlink workbook</button>)}
   </Modal>;
 }

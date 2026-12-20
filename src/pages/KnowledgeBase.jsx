@@ -1,3 +1,4 @@
+import useSectionSettings from '../lib/useSectionSettings.js';
 import { useEffect, useMemo, useState, useRef, lazy, Suspense } from 'react';
 import { useBlocker, useSearchParams } from 'react-router-dom';
 import { useWorkspace } from '../components/WorkspaceProvider.jsx';
@@ -18,6 +19,7 @@ export default function KnowledgeBase({ projectId = null }) {
   const { projects } = useWorkspace();
   const { user, settings, refreshSettings, updateUiPreferences } = useAuth();
   const [syncOpen, setSyncOpen] = useState(false);
+  useSectionSettings('context', setSyncOpen);
   const [tabKey] = useState(() => {
     try { const key=sessionStorage.getItem('ctrlpanel-draft-tab') || crypto.randomUUID(); sessionStorage.setItem('ctrlpanel-draft-tab',key); return key; }
     catch { return 'default'; }
@@ -233,8 +235,8 @@ export default function KnowledgeBase({ projectId = null }) {
   }
   return <div className="kb-page ctx-page">
     {syncOpen && <KnowledgeSync linkedFiles={notes.filter(n => n.external_key?.startsWith('files/') && !n.external_key.endsWith('/index')).length} onClose={() => setSyncOpen(false)} onSaved={() => loadNotes().then(setNotes).catch(e => setError(e.message))} />}
-    <header className="ctx-header"><div className="ctx-brand"><button className="btn btn--ghost btn--icon" title="Toggle library" aria-label="Toggle library" aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><i className="ti ti-layout-sidebar" /></button>{projectId ? <h2>Context</h2> : <h1 className="page-title">Context</h1>}</div>
-      <div className="ctx-header-actions"><button className="btn btn--ghost" aria-label="Context sync" title="Context sync" onClick={() => setSyncOpen(true)}><i className="ti ti-refresh" /><span>Sync</span></button>
+    <header className="ctx-header"><div className="ctx-brand"><button className="btn btn--ghost btn--icon" title="Toggle library" aria-label="Toggle library" aria-expanded={treeOpen} onClick={() => setTreeOpen(!treeOpen)}><i className="ti ti-layout-sidebar" /></button>{projectId ? <h2>Context</h2> : <h1 className="sr-only">Context</h1>}</div>
+      <div className="ctx-header-actions">
         <label className="btn btn--ghost ctx-import" title="Import Markdown"><i className="ti ti-upload" /><span>Import</span><input aria-label="Import Markdown" type="file" accept=".md,.markdown" multiple disabled={saving || loading} onChange={importFiles} /></label>
         <button className="btn btn--accent" disabled={saving || loading} onClick={() => create()}><i className="ti ti-plus" /> New note</button></div></header>
     {error && <div className="kb-error" role="alert">{error}<button className="btn btn--sm" onClick={() => setError('')}>Dismiss</button></div>}

@@ -8,13 +8,13 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import Card from '../components/shared/Card.jsx';
-import Modal from '../components/shared/Modal.jsx';
-import { useCrud } from '../lib/useData.js';
-import { useAuth } from '../components/AuthProvider.jsx';
-import { saveUserSettings } from '../lib/supabase.js';
-import { lifeStats, ageToBirthdate, compactNumber } from '../lib/helpers.js';
-import { RANGES, RANGE_DAYS, ROLL_WINDOW, dayKey, recentDays, buildTrend } from '../lib/habits.js';
+import Card from '../shared/Card.jsx';
+import Modal from '../shared/Modal.jsx';
+import { useCrud } from '../../lib/useData.js';
+import { useAuth } from '../AuthProvider.jsx';
+import { saveUserSettings } from '../../lib/supabase.js';
+import { lifeStats, ageToBirthdate, compactNumber } from '../../lib/helpers.js';
+import { RANGES, RANGE_DAYS, ROLL_WINDOW, dayKey, recentDays, buildTrend } from '../../lib/habits.js';
 
 const TRACK_DAYS = 14; // toggle columns shown in the tracking table
 
@@ -472,10 +472,6 @@ export default function Habits() {
   return (
     <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="page-header" style={{ marginBottom: 0 }}>
-        <div>
-          <h1 className="page-title">Habits</h1>
-
-        </div>
         <div className="segmented">
           <button className={tab === 'habits' ? 'active' : ''} onClick={() => selectTab('habits')}>Tracking</button>
           <button className={tab === 'life' ? 'active' : ''} onClick={() => selectTab('life')}>Life View</button>

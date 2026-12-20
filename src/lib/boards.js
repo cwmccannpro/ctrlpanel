@@ -33,7 +33,7 @@ export function canDropInColumn(task, boards = [], defaults, column) {
 }
 
 /**
- * The one board the dashboard and the bare /todo route use: the board most projects
+ * The one board the dashboard and the bare /calendar/board route use: the board most projects
  * link to, then the one holding the most open tasks, then the newest. Ignores
  * unsaved (tmp-) rows. Returns null when there are no boards.
  */

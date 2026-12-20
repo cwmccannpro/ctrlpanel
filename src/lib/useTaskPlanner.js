@@ -14,8 +14,8 @@ import { DEFAULT_MINS, clampDuration, findFreeSlot, sanitizeBlocks, taskItems } 
 export function useTaskPlanner() {
   const { settings, updateUiPreferences } = useAuth();
   const toast = useToast();
-  const { rows: tasks, patch, loading, reload } = useCrud('tasks');
-  const { rows: boards } = useRows('boards', []);
+  const { rows: tasks, patch, loading, error, reload } = useCrud('tasks');
+  const { rows: boards, loading: loadingBoards, error: boardsError, reload: reloadBoards } = useRows('boards', []);
 
   const saved = settings?.ui_preferences?.calendar?.blocks;
   const [local, setLocal] = useState(null); // optimistic copy until the save lands
@@ -76,13 +76,18 @@ export function useTaskPlanner() {
   );
 
   const toggleDone = useCallback(
-    (task) => {
+    async (task) => {
       const board = boards.find((b) => b.id === task.board_id);
       const done = doneOf(task);
       const reopen = (Array.isArray(board?.columns) && board.columns.find((c) => c !== doneColumn(board))) || 'Backlog';
-      return patch(task.id, { column_name: done ? reopen : doneColumn(board) });
+      const result = await patch(task.id, { column_name: done ? reopen : doneColumn(board) });
+      if (!result.error && !done) toast({
+        message: 'Completed “' + task.title + '”',
+        action: { label: 'Undo', onClick: () => patch(task.id, { column_name: task.column_name }) },
+      });
+      return result;
     },
-    [boards, doneOf, patch]
+    [boards, doneOf, patch, toast]
   );
 
   /** Schedule or move a task and offer Undo. `title` names it when this hook hasn't loaded the row yet. */
@@ -115,5 +120,6 @@ export function useTaskPlanner() {
     [place, toast]
   );
 
-  return { tasks, openTasks, unscheduled, blocks, items, loading, reload, doneOf, schedule, place, unschedule, resize, toggleDone, snapToNextFree };
+  return { tasks, openTasks, unscheduled, blocks, items, loading: loading || loadingBoards,
+    error: error || boardsError, reload, reloadBoards, doneOf, schedule, place, unschedule, resize, toggleDone, snapToNextFree };
 }

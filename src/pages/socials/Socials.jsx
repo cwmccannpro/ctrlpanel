@@ -11,7 +11,7 @@ import { socialApi } from '../../lib/api.js';
 import { SOCIAL_FOLDER_PREFIX, socialSidebarFolders } from '../../lib/sidebarNavigation.js';
 import { PLATFORMS, PLATFORM_LIST, accountLabel, socialSections } from '../../lib/socialPlatforms.js';
 
-export default function Socials() {
+export default function Socials({ manage = false }) {
   const { socials } = useWorkspace();
   const { settings, updateUiPreferences } = useAuth();
   const navigate = useNavigate();
@@ -108,7 +108,7 @@ export default function Socials() {
 
   return (
     <div className="fade-in">
-      <div className="page-header"><h1 className="page-title">Socials</h1></div>
+      {!manage && <div className="page-header"><h1 className="page-title">Socials</h1></div>}
 
       {notice && <Card className={`yt-notice ${notice.failed ? 'is-error' : ''}`} static>
         <i className={`ti ${notice.failed ? 'ti-alert-triangle' : 'ti-circle-check'}`} aria-hidden="true" />
@@ -118,7 +118,7 @@ export default function Socials() {
       </Card>}
 
       <div className="social-sections">
-        <Card className="card-section" static>
+        {(manage || !total || selected) && <Card className="card-section" static>
           <h2 className="social-overview-title">Connect an account</h2>
           <div className="social-connect-options">
             {PLATFORM_LIST.map(meta => (
@@ -135,8 +135,8 @@ export default function Socials() {
           {selected && <SocialConnectionSetup key={selected.meta.id} platform={selected.meta.id}
             setup={setupPanel.setup || selected.state.setup} error={setupPanel.setup ? '' : selected.state.error}
             onRetry={check} busy={Boolean(busy)} onClose={() => setSetupPanel(null)} />}
-        </Card>
-        <Card className="card-section" static>
+        </Card>}
+        {manage && <Card className="card-section" static>
           <div className="spread social-folder-row">
             <h2 className="social-overview-title">Sidebar folders</h2>
             <button className="btn btn--sm" onClick={() => editFolder()} disabled={!settings || savingFolders}>
@@ -154,18 +154,18 @@ export default function Socials() {
           </ul>}
           {savingFolders && <p className="list-row-meta" role="status">Saving sidebar folders…</p>}
           {folderError && <p className="social-connect-error" role="alert">{folderError}</p>}
-        </Card>
+        </Card>}
         {!socials.loaded ? <div className="placeholder" style={{ minHeight: 200 }}><Spinner large /></div> : total > 0 && <>
           <section aria-labelledby="connected-social-accounts">
             <h2 className="social-overview-title" id="connected-social-accounts">Connected accounts</h2>
             {platforms.filter(({ state }) => state.accounts.length).map(({ meta, state }) =>
               <SocialPlatformSection key={meta.id} platform={meta.id} accounts={state.accounts} ready={state.ready} busy={Boolean(busy)}
-                renderFolderPicker={account => renderFolderPicker(meta.id, account)}
+                renderFolderPicker={manage ? account => renderFolderPicker(meta.id, account) : null}
                 onConnect={() => connect(meta.id)} onOpen={a => navigate(meta.path(a.id))}
                 onRename={a => rename(meta.id, a, state.rename)}
                 onDisconnect={a => disconnect(meta.id, a, state.disconnect)} />)}
           </section>
-          <SocialAnalyticsOverview socials={socials} />
+          {!manage && <SocialAnalyticsOverview socials={socials} />}
         </>}
       </div>
     </div>

@@ -5,12 +5,13 @@
 // accent colour is separate and stays the user's own pick. "system" follows the
 // OS: Light when it prefers light, otherwise the default dark.
 
-export const DEFAULT_THEME = 'crimson';
+export const DEFAULT_THEME = 'obsidian';
 export const THEME_KEY = 'ctrlpanel-theme';
 
 // `preview` colours drive the little swatch in Settings (they mirror themes.css).
 export const THEMES = [
-  { id: 'crimson', label: 'Crimson', scheme: 'dark', note: 'Warm near-black', preview: { base: '#0a0808', surface: '#141010', text: '#f0e8e8', muted: '#8a7070' } },
+  { id: 'obsidian', label: 'Obsidian Black', scheme: 'dark', note: 'Ice Grey text', preview: { base: '#070809', surface: '#101215', text: '#edf1f5', muted: '#828b97' } },
+  { id: 'crimson', label: 'Crimson', scheme: 'dark', note: 'Warm near-black', preview: { base: '#0a0808', surface: '#141010', text: '#f0e8e8', muted: '#866e6e' } },
   { id: 'midnight', label: 'Midnight', scheme: 'dark', note: 'Deep blue-black', preview: { base: '#070a12', surface: '#0d121c', text: '#e7ecf6', muted: '#7384a3' } },
   { id: 'graphite', label: 'Graphite', scheme: 'dark', note: 'Neutral charcoal', preview: { base: '#0b0b0d', surface: '#131316', text: '#ededf0', muted: '#8c8c96' } },
   { id: 'forest', label: 'Forest', scheme: 'dark', note: 'Green-tinted dark', preview: { base: '#070b09', surface: '#0d1411', text: '#e6f0ea', muted: '#6e8c7b' } },
