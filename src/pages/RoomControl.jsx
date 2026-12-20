@@ -83,7 +83,7 @@ export default function RoomControl() {
             </div>
           </section>
           <RoomLightControls room={room} devices={devices} mobile={mobile} selected={selected} onSelect={selectLight} />
-          <p className="room-state-note">Light values reflect the last successful Bluetooth send. Linked tower LEDs glow red while any light is marked on. Fan speeds stay unchanged.</p>
+          <p className="room-state-note">Light values reflect the last successful Bluetooth send. With motherboard sync enabled, tower LEDs turn red when any light is marked on and go dark when all are off. Fan speeds stay unchanged.</p>
         </> : <p className="room-notice">No lights are configured for this desktop.</p>}
         <RoomActivity commands={room.commands} devices={devices} />
       </div>

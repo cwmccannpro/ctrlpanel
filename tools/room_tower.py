@@ -14,13 +14,19 @@ def tower_power(devices, states):
 def reports(on):
     # IT5711 RGB Fusion static effect, all 11 lighting zones, then apply.
     # Volatile only. No calibration, flash, fan or speed commands.
+    # Switch addressable headers from streaming to built-in effects first.
+    yield bytes.fromhex('cc 32 00').ljust(64, b'\0')
     effect = bytearray(64)
-    effect[:4] = bytes.fromhex('cc 20 ff 07')
+    effect[0] = 0xcc
     effect[11] = 1
     if on:
         effect[12] = 255  # brightness
         effect[16] = 255  # red (BGR)
-    return bytes(effect), bytes.fromhex('cc 28 ff 07').ljust(64, b'\0')
+    for zone, register in enumerate((*range(0x20, 0x28), 0x90, 0x91, 0x92)):
+        effect[1] = register
+        effect[2:4] = (1 << zone).to_bytes(2, 'little')
+        yield bytes(effect)
+    yield bytes.fromhex('cc 28 ff 07').ljust(64, b'\0')
 
 
 def set_tower(on):
@@ -35,6 +41,8 @@ def set_tower(on):
         for packet in reports(on):
             if device.send_feature_report(packet) != len(packet):
                 raise OSError('Lighting report failed')
+            if packet[1] == 0x32:
+                time.sleep(0.05)
     finally:
         device.close()
 

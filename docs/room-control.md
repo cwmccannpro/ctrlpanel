@@ -15,6 +15,8 @@ receipts, the bridge mirrors the last successfully sent power for configured
 lights. Any known on means red. All known off means dark. With no known
 power it leaves the tower alone. External switches are invisible to the bridge.
 Only motherboard lighting headers are addressed. Cooling is unchanged.
+Case hubs need a motherboard lighting connection and motherboard sync mode.
+USB acceptance confirms only that the motherboard received the effect.
 
 Presets change the whole room. Day uses bright white, Relax uses warm white at
 40%, Work uses bright purple, Party uses red, and Night turns every light off.

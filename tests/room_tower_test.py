@@ -38,8 +38,11 @@ class TowerTests(unittest.TestCase):
 
     def test_only_static_effect_and_apply(self):
         for on in (False, True):
-            effect, apply = reports(on)
-            self.assertEqual((len(effect), len(apply)), (64, 64))
-            self.assertEqual(effect[:4].hex(), 'cc20ff07')
-            self.assertEqual(effect[11:17].hex(), '01ff000000ff' if on else '010000000000')
+            mode, *effects, apply = reports(on)
+            self.assertEqual(mode, bytes.fromhex('cc32') + bytes(62))
+            self.assertEqual([e[1] for e in effects], [*range(32, 40), 144, 145, 146])
+            for zone, effect in enumerate(effects):
+                self.assertEqual(len(effect), 64)
+                self.assertEqual(int.from_bytes(effect[2:4], 'little'), 1 << zone)
+                self.assertEqual(effect[11:17].hex(), '01ff000000ff' if on else '010000000000')
             self.assertEqual(apply[:4].hex(), 'cc28ff07')
