@@ -9,6 +9,13 @@ and the color picker sends when a color is chosen. Keyboard adjustments settle
 briefly before sending. While the desktop sends, repeated unsent edits to a
 setting keep the latest value. Recent activity shows each light's result.
 
+For the Gigabyte IT5711, set `"tower": "it5711"` in the local bridge config,
+install the bridge requirements and restart the bridge. On startup and after
+receipts, the bridge mirrors the last successfully sent power for configured
+lights. Any known on means red. All known off means dark. With no known
+power it leaves the tower alone. External switches are invisible to the bridge.
+Only motherboard lighting headers are addressed. Cooling is unchanged.
+
 Presets change the whole room. Day uses bright white, Relax uses warm white at
 40%, Work uses bright purple, Party uses red, and Night turns every light off.
 On **Schedule**, change a rule's time, repeat days, lights, and action. A rule
