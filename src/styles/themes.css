@@ -150,7 +150,9 @@
    Saturated blobs with fairly firm edges, each parked behind a piece of chrome:
    blue + pink behind the sidebar, violet + sky behind the topbar, teal behind the
    Master Controller dock. A faint grain gives the frost something to catch. */
-:root[data-theme='glass'] .app-shell {
+/* Your wallpaper (Settings → Appearance) wins when the app-wide glass is on;
+   these blobs are the built-in backdrop for "Ambient" and for the solid finish. */
+:root[data-theme='glass'] .app-shell:is(:not(.has-glass), [data-wallpaper='ambient']) {
   background:
     var(--glass-noise),
     radial-gradient(30vw 30vw at 3% 20%, rgba(59, 130, 246, 0.62) 0 35%, rgba(59, 130, 246, 0) 70%),
@@ -161,7 +163,10 @@
     radial-gradient(26vw 26vw at 88% 70%, rgba(251, 191, 36, 0.22) 0 25%, rgba(251, 191, 36, 0) 70%),
     var(--bg-base);
   background-size: 160px 160px, auto, auto, auto, auto, auto, auto, auto;
-  /* The app-wide navigation glass reads these: keep every content sheet solid white. */
+}
+/* The app-wide glass (glass.css) reads these: keep every content sheet solid white. */
+:root[data-theme='glass'] .app-shell,
+:root[data-theme='glass'] .app-shell.has-glass {
   --sheet-fill: var(--bg-surface);
   --sheet-rim: rgba(15, 23, 42, 0.07);
   --sheet-shadow: var(--card-shadow);
@@ -169,14 +174,15 @@
 
 /* ---- Chrome: frosted glass ---- */
 /* The sidebar frosts a ::before layer (not itself) so its fixed flyouts stay
-   relative to the viewport. */
-:root[data-theme='glass'] .sidebar {
+   relative to the viewport. The doubled class outranks the app-wide glass rules
+   in glass.css, whose :is() lists carry up to three classes. */
+:root[data-theme='glass'] .app-shell .sidebar.sidebar {
   background: transparent;
   border: 1px solid var(--glass-edge);
   box-shadow: var(--glass-shadow);
   isolation: isolate;
 }
-:root[data-theme='glass'] .sidebar::before {
+:root[data-theme='glass'] .app-shell .sidebar.sidebar::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -298,4 +304,4 @@
   :root[data-theme='glass'] { --glass-fill: #ffffff; --glass-fill-strong: #ffffff; }
 }
 /* Phone drawer holds a full nav list: read it on the strong fill. */
-:root[data-theme='glass'] .sidebar--drawer::before { background: var(--glass-fill-strong); }
+:root[data-theme='glass'] .app-shell .sidebar.sidebar--drawer::before { background: var(--glass-fill-strong); }

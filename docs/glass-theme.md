@@ -13,7 +13,7 @@ rules below exist so the frost is always over something.
 ## The rules
 1. **Content is solid.** Cards, the dashboard sheet, modals, tables and lists sit on
    opaque `--bg-surface` (white) with a soft shadow. Never put data on glass. The
-   app-wide navigation glass (`navigationGlass.css`) reads `--sheet-fill`; the theme
+   app-wide glass (`glass.css`) reads `--sheet-fill`; the theme
    points it at white so every sheet stays solid.
 2. **Glass is for chrome only.** Sidebar, topbar, the search pill, the Master
    Controller dock, the command palette and toasts. Recipe: `--glass-fill` (white 40%)
@@ -26,9 +26,11 @@ rules below exist so the frost is always over something.
    over `.app-content` (content padding-top 94px = 76px bar + the usual gap), so cards
    scroll beneath it, and the sidebar is an inset floating panel. Skipped while the
    offline banner or bubble navigation is showing.
-4. **The backdrop has colour and shape.** Saturated radial blobs with firm-ish edges on
-   `.app-shell` only, each parked behind chrome (blue/pink → sidebar, violet/sky →
-   topbar, teal → dock), plus a faint SVG noise grain the frost can catch.
+4. **The backdrop has colour and shape.** With the app-wide glass on, the wallpaper
+   picked in Settings (Aurora, Tide, Ember, Dunes… in `glass.css`) is the backdrop.
+   For **Ambient**, and when glass is switched to solid, the theme supplies its own:
+   saturated radial blobs on `.app-shell`, each parked behind chrome (blue/pink →
+   sidebar, violet/sky → topbar, teal → dock), plus a faint SVG noise grain.
 5. **Readable text is dark.** Anything a user needs to read uses `--text-primary` or
    `--text-secondary`. Chart legend labels are forced to `--text-secondary`; the swatch
    carries the series colour.
