@@ -1,0 +1,231 @@
+/* Shared geometry, type and motion for the signed-in workspace. */
+.app-shell {
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --workspace-gap: clamp(16px, 1.5vw, 26px);
+  --hover-fill: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  --subtle-line: color-mix(in srgb, var(--text-primary) 11%, transparent);
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --spring: cubic-bezier(.2,1.5,.4,1);
+  --transition: 160ms var(--ease-out);
+}
+.app-shell .app-content { padding: 18px var(--workspace-gap) 28px; }
+.app-shell .bubble-nav { margin-inline: var(--workspace-gap); }
+.app-shell .app-topbar { padding-inline: calc(var(--workspace-gap) + 4px); }
+.app-shell .bubble > a, .app-shell .bubble > button { font-size: 12.5px; gap: 6px; }
+.app-shell .bubble:not(.current) > :is(a,button) { color: var(--text-secondary); }
+.app-shell .bubble:is(:hover,:focus-within) > :is(a,button) { color: var(--text-primary); }
+.app-shell .bubble:is(:hover,:focus-within) { background: var(--hover-fill); border-radius: 8px; }
+.app-shell .bubble + .bubble::before { background: var(--subtle-line); height: 14px; }
+.app-shell .bubble.current > :is(a,button) { box-shadow: none; }
+.app-shell .bubble.current > a .ti { color: color-mix(in srgb, var(--accent) 72%,var(--text-primary)); }
+.app-shell .bubble.current > a { font-weight: 600; }
+.app-shell .bubble-list .ti-chevron-down { font-size: 10px; opacity: .75; }
+.app-shell .bubble-menu .section-settings-link { border-radius: 0 0 10px 10px; border-color: var(--subtle-line); color: var(--text-secondary); }
+.app-shell .page-title { font-size: clamp(23px, 2vw, 30px); line-height: 1.22; letter-spacing: -.035em; font-weight: 600; }
+.app-shell .page-title::after { content: none; }
+.app-shell .page-header { margin-bottom: 18px; gap: 12px; }
+.app-shell :is(.card-section-title,.modal-title) {
+  color: var(--text-primary); letter-spacing: -.015em;
+  font-size: 15px; font-weight: 600; text-transform: none;
+}
+.app-shell :is(.btn,.input,.select,.textarea) { border-radius: var(--radius-md); }
+.app-shell .btn--sm { border-radius: var(--radius-sm); }
+.app-shell .segmented { border: 1px solid var(--subtle-line); background: var(--tint); border-radius: 11px; }
+.app-shell .segmented > button { border-radius: 7px; font-weight: 500; }
+.app-shell .segmented > button.active { color: var(--text-primary); background: var(--bg-elevated); box-shadow: 0 1px 3px #0001, inset 0 0 0 1px var(--subtle-line); }
+.app-shell :is(.input,.select,.textarea):focus, .widget-search:focus-within {
+  outline: 0;
+  border-color: color-mix(in srgb,var(--accent) 55%,var(--border));
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.app-shell :is(button,a,[role=button],[role=checkbox],[tabindex]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, var(--text-primary));
+  outline-offset: 2px;
+}
+.app-shell :is(.bubble-scroll,.dash2-tasks,.widget-results) :focus-visible { outline-offset: -2px; }
+.app-shell .modal { border-radius: 20px; }
+.app-shell .modal-header { border-color: var(--subtle-line); padding: 16px 20px; }
+.app-shell .modal-footer { border-color: var(--subtle-line); }
+.app-shell .health-header { padding: 0; border: none; align-items: center; }
+.app-shell .health-header h1 { margin: 0; }
+.app-shell .health-section-head { margin-bottom: 14px; }
+.app-shell .health-section-head h2 { margin: 0; font-size: 17px; }
+.app-shell .health-section-head > i { order: -1; margin: 0; font-size: 18px; }
+.app-shell .sidebar .nav-item { border-radius: 9px; }
+.app-shell .nav-item.active { color: var(--text-primary); background: var(--accent-dim); }
+.app-shell .nav-item.active > i { color: color-mix(in srgb, var(--accent) 75%, var(--text-primary)); }
+
+@media (max-width: 760px) {
+  .app-shell { --workspace-gap: 10px; }
+  .app-shell .app-content { padding-block: 12px 88px; }
+  .app-shell .app-topbar { padding-inline: 12px; }
+  .app-shell .bubble-nav { margin-inline: 6px; }
+  .app-shell .bubble-nav > .bubble > button { min-width: 22px; padding-inline: 2px; }
+  .app-shell .bubble-nav > .bubble > a { padding-inline: 6px 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell :where(button, a, input, select, textarea, [role=button], [role=checkbox], [role=tab]) {
+    transition: color var(--transition), background-color var(--transition), border-color var(--transition), box-shadow var(--transition), scale 200ms var(--spring);
+  }
+  .app-shell :is(button:not(:disabled),a[href],[role=button],[role=checkbox],[role=tab]):not([draggable=true]):active {
+    scale: .97; transition-duration: 75ms;
+  }
+  .app-shell .btn:active:not(:disabled) { transform: none; }
+  .app-shell :is(.btn--icon,.account-photo,.dash2-check,.sidebar-create,.widget-fold):not(:disabled):active { scale: .9; }
+  .app-shell :is(.bubble,.dash2-task,.list-row,.widget-choice,.widget-groups button,.nav-item,.settings-rail a) {
+    transition: background-color var(--transition), color var(--transition), box-shadow var(--transition), scale 190ms var(--spring);
+  }
+  .app-shell :is(.ti-chevron-down,.ti-arrow-up-right,.ti-chevron-right,.ti-chevron-left,.ti-plus,.ti-settings) {
+    transition: rotate 200ms var(--ease-out), translate 200ms var(--ease-out);
+  }
+  .app-shell button[aria-expanded=true] > .ti-chevron-down { rotate: 180deg; }
+  .app-shell :is(.bubble-menu,.account-options,.nav-flyout,.sidebar-create-menu,.modal), .sidebar-create-menu {
+    animation: workspace-pop 180ms var(--ease-out);
+  }
+  .app-shell :is(.bubble-menu,.account-options,.sidebar-create-menu) { transform-origin: top; }
+  .app-shell .bubble.current > a .ti, .app-shell .nav-item.active > i,
+  .app-shell .dash2-check.done .ti, .app-shell [aria-checked=true] .ti-check { animation: workspace-tick 240ms var(--spring); }
+  .app-shell .segmented button.active { animation: workspace-select 180ms var(--ease-out); }
+  .app-shell .app-content > .fade-in { animation: workspace-enter 200ms var(--ease-out); }
+  .app-shell .dash2-panel-body:not([hidden]) { animation: workspace-enter 190ms var(--ease-out); }
+  .app-shell :is(.dp-load i,.dash2-progress span,.ring-fill) { transition-timing-function: var(--ease-out); }
+  @media (hover:hover) {
+    .app-shell :is(a,button):hover > .ti-arrow-up-right { translate: 1px -1px; }
+    .app-shell :is(a,button):hover > .ti-settings { rotate: 24deg; }
+    .app-shell :is(a,button):hover > .ti-chevron-right { translate: 2px; }
+    .app-shell button:hover > .ti-chevron-left { translate: -2px; }
+    .app-shell .btn:not(.btn--ghost):enabled:hover { translate: 0 -1px; }
+    .app-shell :is(.btn--icon,.dash2-tool,.account-photo,.sidebar-create):enabled:hover { scale: 1.045; }
+  }
+}
+@keyframes workspace-pop { from { opacity: 0; translate: 0 -4px; scale: .985; } }
+@keyframes workspace-enter { from { opacity: .3; } }
+@keyframes workspace-tick { from { scale: .7; opacity: .5; } }
+@keyframes workspace-select { from { scale: .965; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell :is(button,a,[role=button]):active { scale: none; }
+  .app-shell .btn:active:not(:disabled) { transform: none; }
+}
+/* Shared toolbars and compact row treatments across sections. */
+.app-shell .projects-header { margin-bottom: 0; }
+.app-shell .projects-kpis dt { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.app-shell .projects-kpis dd { margin-top: 2px; font-size: 21px; }
+.app-shell .pstrip-pill {
+  min-width: 0; align-items: center; flex-direction: row-reverse; gap: 10px;
+  border-radius: 10px; padding: 7px 12px; background: transparent; border-color: transparent;
+}
+.app-shell .pstrip-pill:is(:hover,.is-on) { background: var(--hover-fill); border-color: var(--subtle-line); }
+.app-shell .pstrip-pill.is-over { background: var(--accent-dim); border-color: var(--accent); }
+.app-shell .pstrip-pill.is-target { border-color: var(--subtle-line); }
+.app-shell .pstrip-count { font-variant-numeric: tabular-nums; font-size: 12px; }
+.app-shell .pstrip-label { font-size: 13px; }
+.app-shell .kanban-col-head { font-size: 13px; text-transform: none; letter-spacing: -.01em; }
+.app-shell .kanban-card { padding: 12px; border-radius: var(--radius-md); border-color: var(--subtle-line); box-shadow: none; }
+.app-shell .kanban-card-meta { margin-top: 6px; }
+.app-shell .kanban-card-meta:empty { display: none; }
+.app-shell .kanban-card:hover { border-color: var(--border-bright); background: var(--bg-elevated); }
+.app-shell :is(.kanban-col,.inbox-workspace,.ctx-workspace,.calendar-layout,.settings-rail,.settings-content .card-section) { border-radius: var(--radius-lg); }
+.app-shell .inbox-row { padding: 14px 16px; }
+.app-shell .inbox-row:hover, .app-shell .calendar-date:hover { background: var(--hover-fill); }
+.app-shell .calendar-page { gap: 16px; }
+.app-shell .calendar-toolbar h1, .app-shell .fin-header h1.page-title { font-size: clamp(23px, 2vw, 30px); letter-spacing: -.035em; }
+.app-shell :is(.inbox-toolbar,.calendar-toolbar,.ctx-header,.projects-tools,.room-page-head) { gap: 10px; }
+.app-shell .ctx-header { min-height: 36px; }
+.app-shell .ctx-doc-bar, .app-shell .ctx-preview-bar { border-color: var(--subtle-line); }
+.app-shell .bubble-list { padding-inline: 0; }
+@container workspace (min-width: 1200px) and (max-width: 1580px) {
+  .app-shell .bubble-list .bubble > a { padding-left: 8px; }
+  .app-shell .bubble-list .bubble > a + button { padding-inline: 3px 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell .btn:not(.btn--ghost) { transition: translate var(--transition), scale 180ms var(--spring), color var(--transition), border-color var(--transition), background-color var(--transition); }
+  .app-shell :is(.widget-fold,.dash2-task,.inbox-row,.pstrip-pill) > i { transition: opacity 140ms ease, rotate 180ms var(--ease-out); }
+  .app-shell .kanban-col.drag-over { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .app-shell .settings-rail a[aria-current], .app-shell .inbox-row.is-selected { animation: workspace-select 160ms var(--ease-out); }
+}
+
+/* Keep a consistent inset on both the fixed and scrolling navigation groups. */
+.app-shell .sidebar:not(.sidebar--collapsed) :is(.sidebar-nav,.sidebar-dock,.sidebar-footer) {
+  padding-inline: 7px;
+  scrollbar-width: thin;
+}
+.app-shell .sidebar:not(.sidebar--collapsed) :is(.nav-item,.nav-folder-header) {
+  padding-inline: 10px;
+  min-height: 37px;
+}
+.app-shell .sidebar .nav-folder--nested > .nav-folder-header { padding-left: 22px; }
+.app-shell .nav-folder:has(> .nav-folder-header > a.active) > .nav-folder-header {
+  color: var(--text-primary); background: var(--hover-fill);
+}
+.app-shell .nav-section-row > button[aria-expanded=true] > .ti-chevron-down { rotate: none; }
+.app-shell .bubble-list .bubble { border-radius: 20px; }
+.app-shell .bubble.current + .bubble::before, .app-shell .bubble.current::before { opacity: 0; }
+.app-shell .bubble-nav > a[aria-current] { border-radius: 50%; background: var(--accent-dim); }
+.app-shell .bubble-menu :is(a,button):focus-visible { outline-offset: -2px; }
+.app-shell :is(.input,.select,.textarea):hover:not(:disabled,:focus) { border-color: var(--border-bright); }
+.app-shell :is(.dash2-task,.dash2-task-title) { text-align: left; }
+.app-shell .dash2-task:has(.dash2-chip) {
+  display: grid;
+  grid-template-columns: auto auto minmax(0,1fr) auto auto;
+  gap: 3px 8px;
+  padding-block: 7px;
+}
+.app-shell .dash2-task:has(.dash2-chip) .dash2-task-title { grid-column: 3 / -1; }
+.app-shell .dash2-task:has(.dash2-chip) .dash2-chip { grid-column: 3; justify-self: start; max-width: 100%; order: 0; margin-left: 0; }
+.app-shell .dash2-task:has(.dash2-chip) .dash2-task-meta { grid-column: 5; max-width: none; }
+.sidebar .project-nav-item > a:first-child { padding-inline: 32px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-shell .board-toolbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
+}
+.board-picker { margin-right: auto; min-width: 0; max-width: 100%; }
+.app-shell .todo-page .kanban {
+  align-items: stretch; padding: 2px 2px 18px; gap: 14px; scroll-snap-type: x proximity;
+}
+.app-shell .todo-page .kanban-col {
+  min-width: 0; padding: 10px; border: 1px solid var(--sheet-rim,var(--border)); scroll-snap-align: start;
+}
+.app-shell .todo-page .kanban-col-head { flex-wrap: wrap; padding: 2px 3px; gap: 6px; }
+.app-shell .kanban-col-head .row, .app-shell .kanban-card, .app-shell .kanban-column-projects a {
+  min-width: 0; white-space: normal; overflow-wrap: anywhere;
+}
+.app-shell .kanban-column-projects { margin: 0; }
+.app-shell .kanban-col .col-actions { margin-left: auto; }
+.app-shell .kanban-add { padding: 10px; border-radius: var(--radius-md); }
+.app-shell .kanban-card:focus-visible { outline-offset: -2px; }
+.app-shell .kanban-card:not(.dragging):hover { box-shadow: inset 0 1px 0 var(--subtle-line), 0 4px 12px #0001; }
+.app-shell .kanban-col.drag-over { background: var(--accent-dim); border-color: var(--accent); }
+.app-shell .kanban-col-count { padding-inline: 3px; font-variant-numeric: tabular-nums; }
+@container workspace (max-width: 760px) {
+  .app-shell .board-toolbar { gap: 6px; }
+  .board-picker { order: -2; flex: 1 1 45%; }
+  .board-toolbar > button { order: -1; }
+  .board-toolbar > .btn--accent { order: 0; margin-left: auto; }
+  .app-shell .board-toolbar .btn { padding-inline: 10px; }
+  .app-shell .todo-page .kanban { grid-auto-flow: column; grid-auto-columns: min(280px,88%); grid-template-columns: none !important; }
+  .app-shell .todo-page .kanban-col-head { display: grid; width: 100%; }
+  .app-shell .kanban-col .col-actions { margin: 0; }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .app-shell .col-actions { opacity: 1; }
+  .app-shell .col-actions button { min-width: 40px; min-height: 40px; justify-content: center; }
+  .app-shell .sidebar:not(.sidebar--collapsed) :is(.nav-item,.nav-folder-header) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell .nav-folder > .section-settings-link, .app-shell .kanban-card:not(.dragging) { animation: workspace-enter 170ms var(--ease-out); }
+  .app-shell .nav-item, .app-shell .kanban-add, .app-shell .plan-snap i { transition: background-color var(--transition),color var(--transition),rotate var(--transition); }
+  .app-shell :is(.btn,.topbar-search,.nav-item,.segmented > button) > .ti { display: inline-flex; }
+  .app-shell .btn:hover > .ti-plus { rotate: 12deg; }
+  .toast--success > i { animation: workspace-tick 300ms cubic-bezier(.2,1.5,.4,1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell :is(.fade-in,.modal,.modal-overlay,.nav-item,.btn,.segmented button), .toast, .cmdk {
+    animation: none; transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .app-shell :is(.topbar-search,.card,.modal,.nav-flyout,.bubble-nav,.sidebar) {
+    background: var(--bg-surface); backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+}

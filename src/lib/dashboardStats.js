@@ -229,15 +229,15 @@ export function weekKpis({ habits = [], habitLogs = [], tasks = [], boards = [],
   if (h.count) {
     tiles.push({
       id: 'habits', label: 'Habits', value: h.rate === null ? '—' : `${h.rate}%`, sub: 'completed',
-      delta: h.rate !== null && h.prevRate !== null ? delta(h.rate, h.prevRate) : null, unit: ' pts', good: 'up', to: '/habits',
+      delta: h.rate !== null && h.prevRate !== null ? delta(h.rate, h.prevRate) : null, unit: ' pts', good: 'up', to: '/health#habits',
     });
   }
   tiles.push({
     id: 'tasks', label: 'Tasks', value: t.dueThisWeek.total ? `${t.dueThisWeek.done}/${t.dueThisWeek.total}` : `${t.openCount}`,
     sub: t.dueThisWeek.total ? 'due this week, done' : 'open',
-    delta: t.dueThisWeek.total || t.dueLastWeek.total ? delta(t.dueThisWeek.done, t.dueLastWeek.done) : null, unit: ' done', good: 'up', to: '/todo',
+    delta: t.dueThisWeek.total || t.dueLastWeek.total ? delta(t.dueThisWeek.done, t.dueLastWeek.done) : null, unit: ' done', good: 'up', to: '/calendar?view=tasks',
   });
-  tiles.push({ id: 'overdue', label: 'Overdue', value: String(t.overdue.length), sub: t.overdue.length ? 'need a decision' : 'all caught up', delta: null, good: 'down', to: '/todo' });
+  tiles.push({ id: 'overdue', label: 'Overdue', value: String(t.overdue.length), sub: t.overdue.length ? 'need a decision' : 'all caught up', delta: null, good: 'down', to: '/calendar?view=tasks' });
   tiles.push({ id: 'workouts', label: 'Workouts', value: String(w.count), sub: `${w.activeDays} active day${w.activeDays === 1 ? '' : 's'}`, delta: w.count || w.prevCount ? delta(w.count, w.prevCount) : null, unit: '', good: 'up', to: '/health#fitness' });
   if (s.count || s.prevTotal) {
     tiles.push({
@@ -246,7 +246,7 @@ export function weekKpis({ habits = [], habitLogs = [], tasks = [], boards = [],
     });
   }
   if (h.longestStreak?.streak >= 2) {
-    tiles.push({ id: 'streak', label: 'Best streak', value: `${h.longestStreak.streak}d`, sub: h.longestStreak.name, delta: null, good: 'up', to: '/habits' });
+    tiles.push({ id: 'streak', label: 'Best streak', value: `${h.longestStreak.streak}d`, sub: h.longestStreak.name, delta: null, good: 'up', to: '/health#habits' });
   }
   return { windows, tiles };
 }

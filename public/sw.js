@@ -9,7 +9,7 @@
  *
  * tests/pwa.test.mjs runs this file in a sandbox to enforce those rules.
  */
-const VERSION = 'ctrlpanel-v5-context';
+const VERSION = 'ctrlpanel-v7-obsidian';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const CDN = `${VERSION}-cdn`;
@@ -19,7 +19,7 @@ const MAX_ASSET_ENTRIES = 160; // old deploys' hashed files age out instead of p
 const OFFLINE_HTML =
   '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
   '<title>CTRLpanel — offline</title>' +
-  '<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#0a0808;color:#f0e8e8;font:15px system-ui,sans-serif;text-align:center">' +
+  '<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#070809;color:#edf1f5;font:15px system-ui,sans-serif;text-align:center">' +
   '<div><h1 style="font-size:18px;margin:0 0 8px">You’re offline</h1><p style="margin:0;color:#8a7070">Reconnect and reload to open CTRLpanel.</p></div>';
 
 self.addEventListener('install', (event) => {
@@ -105,7 +105,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === self.location.origin) {
     if (url.pathname.startsWith('/api/')) return; // never cache the API
     if (request.mode === 'navigate') return event.respondWith(navigate(request));
-    if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest' || url.pathname === '/favicon.svg') {
+    if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest' || url.pathname === '/mark.svg' || url.pathname === '/favicon.svg') {
       return event.respondWith(cacheFirst(request, ASSETS));
     }
     return; // everything else on this origin goes straight to the network

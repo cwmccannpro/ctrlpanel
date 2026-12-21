@@ -14,8 +14,8 @@ import { DEFAULT_MINS, clampDuration, findFreeSlot, missedBlocks, pruneDeletedBl
 export function useTaskPlanner() {
   const { settings, updateUiPreferences } = useAuth();
   const toast = useToast();
-  const { rows: tasks, patch, loading, error: tasksError, reload } = useCrud('tasks');
-  const { rows: boards } = useRows('boards', []);
+  const { rows: tasks, patch, loading, error, reload } = useCrud('tasks');
+  const { rows: boards, loading: loadingBoards, error: boardsError, reload: reloadBoards } = useRows('boards', []);
 
   const saved = settings?.ui_preferences?.calendar?.blocks;
   const [local, setLocal] = useState(null); // optimistic copy until the save lands
@@ -54,13 +54,19 @@ export function useTaskPlanner() {
   // the task goes back to the tray so it can be planned again.
   const missed = useMemo(() => missedBlocks(blocks, openTasks), [blocks, openTasks]);
   const unscheduled = useMemo(() => openTasks.filter((t) => !blocks[t.id] || missed[t.id]), [openTasks, blocks, missed]);
+  // Blocks still worth showing as a plan (missed ones left out).
+  const planned = useMemo(() => {
+    const out = { ...blocks };
+    for (const id of Object.keys(missed)) delete out[id];
+    return out;
+  }, [blocks, missed]);
 
   // Drop past blocks left behind by deleted tasks, once the task list has really loaded.
   useEffect(() => {
-    if (loading || tasksError || !tasks.length || local) return;
+    if (loading || error || !tasks.length || local) return;
     const next = pruneDeletedBlocks(blocks, tasks);
     if (next) updateUiPreferences('calendar', { blocks: next }).catch(() => {});
-  }, [loading, tasksError, tasks, blocks, local, updateUiPreferences]);
+  }, [loading, error, tasks, blocks, local, updateUiPreferences]);
 
   const schedule = useCallback(
     (taskId, start, mins) => {
@@ -86,13 +92,18 @@ export function useTaskPlanner() {
   );
 
   const toggleDone = useCallback(
-    (task) => {
+    async (task) => {
       const board = boards.find((b) => b.id === task.board_id);
       const done = doneOf(task);
       const reopen = (Array.isArray(board?.columns) && board.columns.find((c) => c !== doneColumn(board))) || 'Backlog';
-      return patch(task.id, { column_name: done ? reopen : doneColumn(board) });
+      const result = await patch(task.id, { column_name: done ? reopen : doneColumn(board) });
+      if (!result.error && !done) toast({
+        message: 'Completed “' + task.title + '”',
+        action: { label: 'Undo', onClick: () => patch(task.id, { column_name: task.column_name }) },
+      });
+      return result;
     },
-    [boards, doneOf, patch]
+    [boards, doneOf, patch, toast]
   );
 
   /** Schedule or move a task and offer Undo. `title` names it when this hook hasn't loaded the row yet. */
@@ -125,5 +136,6 @@ export function useTaskPlanner() {
     [place, toast]
   );
 
-  return { tasks, openTasks, unscheduled, missed, blocks, items, loading, reload, doneOf, schedule, place, unschedule, resize, toggleDone, snapToNextFree };
+  return { tasks, openTasks, unscheduled, missed, planned, blocks, items, loading: loading || loadingBoards,
+    error: error || boardsError, reload, reloadBoards, doneOf, schedule, place, unschedule, resize, toggleDone, snapToNextFree };
 }

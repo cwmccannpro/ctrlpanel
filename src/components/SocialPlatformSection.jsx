@@ -9,7 +9,7 @@ export default function SocialPlatformSection({ platform, ready, accounts, busy,
       <div className="grid grid-3">
         {accounts.map(account => <SocialAccountCard key={account.id} platform={platform} account={account} busy={busy}
           onOpen={() => onOpen(account)} onRename={() => onRename(account)} onDisconnect={() => onDisconnect(account)}
-          onReconnect={onConnect} canConnect={ready}>{renderFolderPicker(account)}</SocialAccountCard>)}
+          onReconnect={onConnect} canConnect={ready} manage={!!renderFolderPicker}>{renderFolderPicker?.(account)}</SocialAccountCard>)}
       </div>
     </section>
   );

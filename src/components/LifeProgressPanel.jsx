@@ -18,13 +18,13 @@ export default function LifeProgressPanel() {
 
   return (
     <div className="dash2-panel dash2-life-progress">
-      <button className="dash2-life-progress-head" onClick={() => navigate('/habits')} type="button">
+      <button className="dash2-life-progress-head" onClick={() => navigate('/health#habits')} type="button">
         <span>Life lived</span>
         <span>{pct.toFixed(1)}%</span>
       </button>
       <button
         className="dash2-life-track"
-        onClick={() => navigate('/habits')}
+        onClick={() => navigate('/health#habits')}
         type="button"
         title={`${stats.ageYears} years lived of an estimated ${expectancy}`}
         aria-label={`${pct.toFixed(1)} percent of estimated life lived`}

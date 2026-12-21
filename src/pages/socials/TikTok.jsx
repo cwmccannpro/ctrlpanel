@@ -4,7 +4,7 @@ import { useWorkspace } from '../../components/WorkspaceProvider.jsx';
 import Card from '../../components/shared/Card.jsx';
 import SocialContentList from '../../components/SocialContentList.jsx';
 import { tiktok } from '../../lib/api.js';
-import { accountLabel } from '../../lib/socialPlatforms.js';
+import { accountLabel, analyticsReport } from '../../lib/socialPlatforms.js';
 import { number } from '../../lib/helpers.js';
 
 const show = value => value == null ? '—' : number(value);
@@ -21,7 +21,7 @@ function TikTokAnalytics({ account }) {
 
   useEffect(() => {
     let active = true;
-    tiktok.analytics(id, range).then(
+    tiktok.analytics(id, range).then(analyticsReport).then(
       data => { if (active) setResult({ range, refresh, data }); },
       error => { if (active) setResult({ range, refresh, error: error.message }); },
     );

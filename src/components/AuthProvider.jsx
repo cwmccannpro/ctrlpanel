@@ -10,8 +10,8 @@ import {
   getUserSettings,
   saveUiPreferences,
 } from '../lib/supabase.js';
-import { applyAccent, FONT_SIZES } from '../lib/helpers.js';
-import { isTheme, saveTheme } from '../lib/themes.js';
+import { applyAccent, resolveAccent, FONT_SIZES } from '../lib/helpers.js';
+import { saveTheme } from '../lib/themes.js';
 
 const AuthContext = createContext(null);
 
@@ -51,9 +51,11 @@ export function AuthProvider({ children }) {
     const s = await getUserSettings(uid);
     setSettings(s);
     // Apply the user's saved theme/display prefs.
-    if (s?.accent_color) applyAccent(s.accent_color);
-    const savedTheme = s?.ui_preferences?.appearance?.theme;
-    if (isTheme(savedTheme)) saveTheme(savedTheme);
+    if (s) {
+      applyAccent(resolveAccent(s.accent_color));
+      // Without a saved choice, drop any previous account's cached theme.
+      saveTheme(s.ui_preferences?.appearance?.theme);
+    }
     if (s?.font_size) {
       document.documentElement.style.setProperty('--font-scale', FONT_SIZES[s.font_size] || '16px');
     }
@@ -102,6 +104,7 @@ export function AuthProvider({ children }) {
     session,
     user,
     profile,
+    setProfile,
     settings,
     connectors,
     connectorKey,

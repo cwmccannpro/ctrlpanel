@@ -5,9 +5,10 @@ export const PROJECT_WIDGETS = {
   charter: { title: 'Charter', icon: 'ti-target-arrow' },
   context: { title: 'Context notes', icon: 'ti-notebook' },
   canvas: { title: 'Excalidraw preview', icon: 'ti-pencil' },
+  activity: { title: 'Activity', icon: 'ti-history' },
 };
 
-export const DEFAULT_PROJECT_LAYOUT = [['crm', 'upcoming'], ['services']];
+export const DEFAULT_PROJECT_LAYOUT = [['crm', 'upcoming'], ['services', 'activity']];
 export const DEFAULT_PROJECT_SIDE_WIDTH = 33;
 export const MIN_PROJECT_WIDGET_HEIGHT = 124;
 export const MAX_PROJECT_WIDGET_HEIGHT = 900;

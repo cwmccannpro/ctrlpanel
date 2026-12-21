@@ -34,8 +34,8 @@ test('project widgets can be added, dragged between columns, reordered, and remo
   layout = moveProjectWidget(layout, 'charter', 0, 'crm');
   layout = moveProjectWidget(layout, 'services', 0, 'upcoming');
   layout = moveProjectWidget(layout, 'upcoming');
-  assert.deepEqual(layout, [['charter', 'crm', 'services'], []]);
-  assert.deepEqual(DEFAULT_PROJECT_LAYOUT, [['crm', 'upcoming'], ['services']]);
+  assert.deepEqual(layout, [['charter', 'crm', 'services'], ['activity']]);
+  assert.deepEqual(DEFAULT_PROJECT_LAYOUT, [['crm', 'upcoming'], ['services', 'activity']]);
 });
 
 test('widget heights save independently and older layouts use automatic height', () => {

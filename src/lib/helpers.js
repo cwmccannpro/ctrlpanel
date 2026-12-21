@@ -3,8 +3,15 @@
 // ============================================================
 
 /* ---- Accent color theming ---- */
+export const DEFAULT_ACCENT = '#f52229';
+
+// Existing settings rows store the previous Red swatch even when never customized.
+export function resolveAccent(value) {
+  return !value || value === '#e11d48' ? DEFAULT_ACCENT : value;
+}
+
 export const ACCENT_OPTIONS = [
-  { name: 'Red', value: '#e11d48' },
+  { name: 'Racing Red', value: DEFAULT_ACCENT },
   { name: 'Blue', value: '#3b82f6' },
   { name: 'Green', value: '#10b981' },
   { name: 'Purple', value: '#8b5cf6' },
@@ -35,7 +42,7 @@ export function applyAccent(hex) {
 }
 
 export function getSavedAccent() {
-  return localStorage.getItem(ACCENT_KEY) || '#e11d48';
+  return resolveAccent(localStorage.getItem(ACCENT_KEY));
 }
 
 export function saveAccent(hex) {
@@ -58,6 +65,13 @@ export function loadDisplayPrefs() {
 }
 
 /* ---- Greeting / time ---- */
+export function profileHeading(name) {
+  const parts = String(name || '').trim().split(/\s+/);
+  return parts.map((part, index) => index && index < parts.length - 1
+    ? Array.from(part)[0].toUpperCase() + '.'
+    : part).join(' ');
+}
+
 export function greeting(date = new Date()) {
   const h = date.getHours();
   if (h < 12) return 'Good morning';
@@ -206,10 +220,9 @@ export function ageToBirthdate(age) {
 
 /* ---- Strings ---- */
 export function initials(name = '') {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const selected = parts.length > 2 ? [parts[0], parts[1], parts.at(-1)] : parts;
+  return selected
     .map((w) => w[0].toUpperCase())
     .join('');
 }

@@ -184,14 +184,16 @@ export function rankItems(items, query) {
 
 /** Pages reachable from anywhere. Dynamic items (projects, boards…) are added by the palette. */
 export const PAGES = [
+  { label: 'Inbox', to: '/inbox', icon: 'ti-inbox', keywords: 'email mail gmail outlook sms messages instagram messenger twilio unified combined' },
   { label: 'Read', to: '/read', icon: 'ti-book-2', keywords: 'books bookshelf library pdf documents' },
   { label: 'CTRLpanel Drive', to: '/drive', icon: 'ti-car', keywords: 'android tablet car landscape infotainment maps spotify' },
   { label: 'Room Control', to: '/room', icon: 'ti-bulb', keywords: 'lights bulbs bluetooth brightness color room' },
   { label: 'Dashboard', to: '/', icon: 'ti-layout-dashboard', keywords: 'home overview today' },
   { label: 'Calendar', to: '/calendar', icon: 'ti-calendar', keywords: 'schedule events agenda' },
-  { label: 'To Do', to: '/todo', icon: 'ti-checkbox', keywords: 'tasks kanban board' },
-  { label: 'Context', to: '/context', icon: 'ti-notebook', keywords: 'knowledge base notes docs wiki constellation' },
-  { label: 'Habits', to: '/habits', icon: 'ti-repeat', keywords: 'streak routine tracker' },
+  { label: 'Calendar · Task lists', to: '/calendar?view=tasks', icon: 'ti-list-check', keywords: 'to do tasks projects' },
+  { label: 'Calendar · Task board', to: '/calendar/board', icon: 'ti-layout-kanban', keywords: 'to do tasks kanban board' },
+  { label: 'Knowledge graph', to: '/context', icon: 'ti-topology-star-3', keywords: 'context knowledge base notes docs wiki constellation' },
+  { label: 'Habits', to: '/health#habits', icon: 'ti-repeat', keywords: 'streak routine tracker' },
   { label: 'Projects', to: '/projects', icon: 'ti-folder', keywords: 'overview manage' },
   { label: 'CRM', to: '/crm', icon: 'ti-users', keywords: 'contacts people pages' },
   { label: 'Health', to: '/health', icon: 'ti-heart', keywords: 'nutrition supplements fitness wellness' },

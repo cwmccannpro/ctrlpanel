@@ -72,3 +72,16 @@ export function instagramAccountKind(type) {
   if (type === 'BUSINESS') return 'Business';
   return '';
 }
+// A successful HTTP response can still be missing the report. Keep absent metrics unknown.
+export function analyticsReport(data) {
+  if (!data?.totals || typeof data.totals !== 'object' || Array.isArray(data.totals)) {
+    throw new Error('Analytics are unavailable. Try refreshing the report.');
+  }
+  const rows = value => Array.isArray(value) ? value.filter(row => row && typeof row === 'object') : [];
+  const labels = value => Array.isArray(value) ? value.filter(label => typeof label === 'string') : [];
+  const series = rows(data.series);
+  return {
+    ...data, series, posts: rows(data.posts), notes: labels(data.notes), unavailable: labels(data.unavailable),
+    hasFollowerSeries: Boolean(data.hasFollowerSeries && series.length),
+  };
+}

@@ -58,7 +58,7 @@ test('no component or stylesheet hardcodes the default theme colours (use var(--
   for (const f of files) {
     if (allowed.includes(f.split('\\').join('/'))) continue;
     read(f.split('\\').join('/')).split('\n').forEach((line, i) => {
-      if (!/#(0a0808|141010|1a1414|1e1818|2a2020|f0e8e8|8a7070|3d2e2e)\b/i.test(line)) return;
+      if (!/#(070809|101215|191c20|24282d|343a41|edf1f5|adb5bf|828b97|0a0808|141010|1a1414|1e1818|2a2020|f0e8e8|8a7070|3d2e2e)\b/i.test(line)) return;
       // Intentional: the "System" theme swatch (half dark, half light) and a fixed workout-type chip colour.
       if (/theme-preview--auto|linear-gradient\(90deg, #0a0808|Rest: '#3d2e2e'|Chart chrome/.test(line)) return;
       offenders.push(`${f.split('\\').join('/')}:${i + 1}: ${line.trim().slice(0, 80)}`);

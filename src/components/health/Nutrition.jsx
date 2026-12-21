@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import Card from '../shared/Card.jsx';
 import Modal from '../shared/Modal.jsx';
@@ -79,10 +79,9 @@ export default function Nutrition({ embedded = false }) {
         <button className="btn" onClick={() => setEditor({ photo: false })}><i className="ti ti-message" aria-hidden="true" /> Describe a meal</button>
         <button className="btn" onClick={() => setPast({ days: HISTORY_PAGE_DAYS })}><i className="ti ti-history" aria-hidden="true" /> Past entries</button>
         <button className="btn btn--ghost btn--icon" onClick={reload} aria-label="Refresh nutrition log"><i className="ti ti-refresh" aria-hidden="true" /></button>
-        <Link className="btn btn--ghost btn--icon" to="/settings#nutrition" aria-label="Nutrition settings"><i className="ti ti-settings" aria-hidden="true" /></Link>
       </div>
     </div>
-    <p className="list-row-meta">{timeZone} · Click a nutrient to set your daily target. <Link to="/settings#nutrition">Connect your GPT</Link></p>
+    <p className="list-row-meta">{timeZone} · Click a nutrient to set your daily target.</p>
     {meals.error && <p className="body-text text-red" role="alert">Could not load meals: {meals.error} <button className="btn btn--sm" onClick={meals.reload}>Retry</button></p>}
     <NutritionOverview meals={todaysMeals} goalRow={goals.rows.at(-1)} loading={meals.loading} error={meals.error} goalsLoading={goals.loading} goalsError={goals.error} retryGoals={goals.reload} />
     <Card className="card-section" static>

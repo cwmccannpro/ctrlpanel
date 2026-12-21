@@ -152,7 +152,7 @@ export async function executeTool(name, input = {}, { navigate, confirm } = {}) 
       case 'save_context': return JSON.stringify({ok:true,note:await saveSessionContext(input)});
       case 'navigate_to': {
         const routes = {
-          dashboard: '/', calendar: '/calendar', todo: '/todo', habits: '/habits',
+          dashboard: '/', calendar: '/calendar', todo: '/calendar/board', habits: '/health#habits',
           projects: '/projects', crm: '/crm',
           health: '/health', nutrition: '/health#nutrition', supplements: '/health#supplements', fitness: '/health#fitness', weight: '/health#weight',
           networth: '/finance#assets', budget: '/finance#cashflow', investing: '/finance#investing',

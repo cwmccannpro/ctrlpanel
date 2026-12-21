@@ -1,3 +1,4 @@
+import useSectionSettings from '../lib/useSectionSettings.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import useFinance from '../lib/useFinance.js';
@@ -28,10 +29,10 @@ export default function FinanceDashboard() {
   const location = useLocation();
   const toast = useToast();
   const [connecting, setConnecting] = useState(() => Boolean(params.get('connect')));
+  useSectionSettings('finance', setConnecting);
   const [editing, setEditing] = useState(null);
   const [snapshotting, setSnapshotting] = useState(false);
   const [month, setMonth] = useState(financeDay().slice(0, 7));
-  const [disconnecting, setDisconnecting] = useState(false);
   const s = useMemo(() => financeSummary(f.data, month), [f.data, month]);
   const data = f.data || {};
   const accounts = data.accounts || [];
@@ -51,9 +52,8 @@ export default function FinanceDashboard() {
   }, [location.hash, ready]);
 
   return <div className="fin-page fade-in">
-    <header className="fin-header"><div><span className="fin-eyebrow">PERSONAL FINANCE</span><h1>Finance<span>.</span></h1><p>Balances, cashflow, investments and goals in one place.</p></div><div className="fin-header-actions">
+    <header className="fin-header"><h1 className="page-title">Finance</h1><div className="fin-header-actions">
       {f.connected && <><a className="btn btn--sm" href={f.connection.url} target="_blank" rel="noreferrer"><i className="ti ti-external-link" aria-hidden="true" /> Open Sheet</a><button className="btn btn--sm" onClick={() => f.reload().catch(() => {})} disabled={f.loading}><i className={`ti ti-refresh ${f.loading ? 'fin-spinning' : ''}`} aria-hidden="true" /> Refresh</button></>}
-      <button className="btn btn--sm" onClick={() => setConnecting(true)}><i className="ti ti-link" aria-hidden="true" /> {needsSetup ? 'Sheets setup' : f.connected ? 'Source' : 'Connect Sheets'}</button>
     </div></header>
     {f.connected && <nav className="fin-jump segmented" aria-label="Finance sections">{SECTIONS.map(([id, label, icon]) => <a key={id} href={`#${id}`}><i className={`ti ${icon}`} aria-hidden="true" />{label}</a>)}</nav>}
     {f.error && <div className="fin-error" role="alert">
@@ -64,8 +64,7 @@ export default function FinanceDashboard() {
       <button className="btn btn--sm" onClick={() => f.reload().catch(() => {})} disabled={f.loading}>Try again</button>
     </div>}
     {f.loading && !f.refreshedAt && !f.error ? <div className="fin-loading" role="status"><span className="fin-skeleton" /><span className="fin-skeleton" /><p>Reading your finance workbook…</p></div> : !ready && f.error ? null : !f.connected ? <section className="fin-welcome"><div className="fin-welcome-art"><i className="ti ti-building-bank" aria-hidden="true" /><span className="fin-welcome-line" /></div><span className="fin-eyebrow">ONE SOURCE. EVERY VIEW.</span><h2>Your money, in focus.</h2><p>Connect a private Google Sheet to turn your balances, bills, and transactions into a finance dashboard you can edit.</p><button className="btn btn--accent" onClick={() => setConnecting(true)}><i className="ti ti-link" aria-hidden="true" /> Connect finance workbook</button><div className="fin-welcome-features"><span><i className="ti ti-arrows-exchange" aria-hidden="true" /> Direct edits to Sheets</span><span><i className="ti ti-lock" aria-hidden="true" /> Private to your account</span><span><i className="ti ti-layout-dashboard" aria-hidden="true" /> Matching dashboard widgets</span></div></section> : <>
-      <div className="fin-source-status"><span className={`fin-status-dot ${f.error ? 'fin-status-dot--error' : ''}`} /><span>{f.connection.title}</span><span className="fin-source-separator">/</span><span>{f.error ? 'Showing last successful read' : f.loading ? 'Refreshing…' : `Read at ${new Date(f.refreshedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}</span><span className="fin-spacer" /><button onClick={() => setDisconnecting(true)} className="fin-text-button">Unlink</button></div>
-      {disconnecting && <div className="fin-error">Unlink this workbook? Your sheet and its data will remain intact.<button className="btn btn--sm" onClick={async () => { try { await f.disconnect(); setDisconnecting(false); } catch (e) { toast({ tone: 'error', message: e.message }); } }}>Unlink workbook</button><button className="btn btn--ghost btn--sm" onClick={() => setDisconnecting(false)}>Keep connected</button></div>}
+      <div className="fin-source-status"><span className={`fin-status-dot ${f.error ? 'fin-status-dot--error' : ''}`} /><span>{f.connection.title}</span><span className="fin-source-separator">/</span><span>{f.error ? 'Showing last successful read' : f.loading ? 'Refreshing…' : `Read at ${new Date(f.refreshedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`}</span><span className="fin-spacer" /></div>
 
       <div id="overview" className="fin-block fin-overview">
         <section className="fin-hero"><div className="fin-hero-main"><span className="fin-eyebrow">TOTAL ASSETS</span><div className="fin-hero-value">{currency(s.netWorth)}</div><div className="fin-hero-foot"><span className="fin-chip">{s.unknownBalances ? `${s.unknownBalances} unknown balances` : 'All balances recorded'}</span><span>USD · From your source workbook</span></div></div><div className="fin-hero-aside"><span className="fin-eyebrow">CASH RESERVE</span><strong>{s.reserve === null ? '—' : s.reserve.toFixed(1)}<small>months</small></strong><p>Available cash / planned monthly bills</p>{s.savingsRate !== null && <span className="fin-chip">{(s.savingsRate * 100).toFixed(0)}% planned savings rate</span>}</div></section>

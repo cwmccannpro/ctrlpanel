@@ -140,7 +140,7 @@
 .project-task-add button { flex: none; }
 .project-widget-link { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; min-height: 28px; font-weight: 500; }
 .project-widget-link:hover, .project-widget-list a:hover { color: var(--accent); }
-.project-services-tools { display: flex; justify-content: space-between; margin: 0 -6px 5px; }
+.project-services-tools { display: flex; justify-content: space-between; margin-bottom: 5px; }
 .project-services-tools > :last-child { margin-left: auto; }
 .project-service-group + .project-service-group { margin-top: 14px; }
 .project-service-group-label {

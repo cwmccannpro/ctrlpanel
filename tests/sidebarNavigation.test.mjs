@@ -104,6 +104,8 @@ test('Health is one top-level link with no sub-pages; search jumps to its sectio
   assert.ok(PAGES.some((page) => page.to === '/health#supplements'));
   assert.ok(PAGES.some((page) => page.to === '/health#fitness'));
   assert.ok(PAGES.some((page) => page.to === '/health#weight'));
+  assert.ok(PAGES.some((page) => page.to === '/health#habits'));
+  assert.equal(all.links.some(link => link.to === '/habits'), false);
 });
 
 test('Finance is one top-level link with no sub-pages; search jumps to its sections', () => {
@@ -127,16 +129,16 @@ test('sidebar visibility leaves widget settings and other preferences intact', (
 
 test('saved sidebar order can move folders and devices across the pinned divider while Settings stays in the footer', () => {
   const defaults = orderedSidebarEntries(all).map(sidebarEntryId);
-  assert.deepEqual(defaults.slice(-4), ['sidebar:pinned', '/read', '/drive', '/room']);
+  assert.deepEqual(defaults.slice(-5), ['sidebar:pinned', '/context', '/read', '/drive', '/room']);
   const order = { root: ['folder:projects', '/drive', '/settings', '/todo', 'sidebar:pinned', '/calendar', '/room'] };
   const visible = visibleSidebarNavigation(all, { '/todo': false, '/settings': false });
   const entries = orderedSidebarEntries(visible, order).map(sidebarEntryId);
   assert.deepEqual(entries.slice(0, 3), ['folder:projects', '/read', '/drive']);
-  assert.deepEqual(entries.slice(-3), ['sidebar:pinned', '/calendar', '/room']);
-  assert.ok(entries.indexOf('/context') < entries.indexOf('sidebar:pinned'));
+  assert.deepEqual(entries.slice(-4), ['sidebar:pinned', '/calendar', '/room', '/context']);
   assert.equal(entries.includes('/todo'), false);
   assert.equal(entries.includes('/settings'), false);
-  assert.equal(orderedSidebarEntries(all, order).map(sidebarEntryId)[3], '/todo');
+  assert.equal(orderedSidebarEntries(all, order).some(entry => entry.to === '/todo'), false);
+  assert.equal(all.links.filter(entry => entry.label === 'Calendar').length, 1);
   const explicit = orderedSidebarEntries(all, { root: [...order.root, '/read'] }).map(sidebarEntryId);
   assert.ok(explicit.indexOf('/read') > explicit.indexOf('sidebar:pinned'));
 });
@@ -171,4 +173,12 @@ test('Socials can group accounts across providers and keeps empty folders', () =
   assert.deepEqual(items(visibleSidebarNavigation(navigation, { [studio]: false })).map(sidebarEntryId), [empty]);
   const deleted = sidebarNavigation({ ...workspace, socialFolders: { ...socialFolders, [studio]: null } });
   assert.deepEqual(items(deleted).map(sidebarEntryId), [empty, video, instagram]);
+});
+
+test('project context belongs to its project and the knowledge graph is a utility', () => {
+  const project = all.folders.find(f => f.id === 'folder:projects').items[0];
+  assert.equal(project.contextTo, '/projects/project-1/context');
+  const graph = all.links.find(link => link.to === '/context');
+  assert.equal(graph.label, 'Knowledge graph');
+  assert.equal(graph.dock, true);
 });

@@ -1,3 +1,4 @@
+import useSectionSettings from '../lib/useSectionSettings.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
@@ -9,6 +10,7 @@ import ProjectCrmPriority from './ProjectCrmPriority.jsx';
 import ServiceLinks from './ServiceLinks.jsx';
 import ProjectCharter from './ProjectCharter.jsx';
 import ProjectTasks from './ProjectTasks.jsx';
+import ProjectActivity from './projects/ProjectActivity.jsx';
 import { columnsOf } from '../lib/boards.js';
 import { KANBAN_COLUMNS } from '../lib/mockData.js';
 import { queryTable } from '../lib/supabase.js';
@@ -53,10 +55,11 @@ function widgetContent(id, project, patch, taskBoard) {
     case 'crm': return <ProjectCrmPriority project={project} />;
     case 'upcoming': return taskBoard
       ? <ProjectTasks key={`${taskBoard.id}:${project.todo_column_name}`} board={taskBoard} column={project.todo_column_name} />
-      : <p className="project-widget-empty">No To Do column linked.</p>;
+      : <p className="project-widget-empty">No task column linked.</p>;
     case 'services': return <ServiceLinks value={project.service_links || EMPTY_SERVICES} onChange={(links) => patch({ service_links: links })} />;
     case 'charter': return <ProjectCharter value={project.charter} onSave={(charter) => patch({ charter })} />;
     case 'context': return <ContextNotes project={project} />;
+    case 'activity': return <ProjectActivity project={project} />;
     case 'canvas': return <>
       {project.excalidraw_preview
         ? <img className="rollup-thumb" src={project.excalidraw_preview} alt="Project canvas preview" />
@@ -136,6 +139,7 @@ export default function ProjectDashboard({ project, patch }) {
   const layout = draft?.columns || projectLayout(saved?.columns);
   const sideWidth = draft?.sideWidth ?? projectSideWidth(saved?.sideWidth);
   const heights = draft?.heights ?? projectWidgetHeights(saved?.heights);
+  useSectionSettings('layout', setDraft, { columns: layout, sideWidth, heights });
   const crmEnabled = Boolean(project.crm_board_id);
   const visibleLayout = crmEnabled ? layout : layout.map((column) => column.filter((id) => id !== 'crm'));
   const available = Object.keys(PROJECT_WIDGETS).filter((id) =>
@@ -174,8 +178,7 @@ export default function ProjectDashboard({ project, patch }) {
   }
 
   return <section className="project-dashboard" aria-label="Project dashboard">
-    <div className="project-dashboard-toolbar">
-      {draft ? <>
+    {draft && <div className="project-dashboard-toolbar">
         <label className="project-column-width"><span>Side column width</span>
           <input type="range" min="26" max="48" value={sideWidth} disabled={saving} onChange={(event) => setDraft({ ...draft, sideWidth: event.target.valueAsNumber })} />
         </label>
@@ -189,10 +192,9 @@ export default function ProjectDashboard({ project, patch }) {
         <button className="btn btn--ghost" disabled={saving} onClick={() => setDraft({ columns: DEFAULT_PROJECT_LAYOUT, sideWidth: DEFAULT_PROJECT_SIDE_WIDTH, heights: {} })}>Reset</button>
         <button className="btn btn--ghost" disabled={saving} onClick={() => { setDraft(null); setError(''); }}>Cancel</button>
         <button className="btn btn--accent" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save layout'}</button>
-      </> : <button className="btn btn--ghost" onClick={() => setDraft({ columns: layout, sideWidth, heights })}><i className="ti ti-layout-grid" /> Customize</button>}
-    </div>
+    </div>}
     {error && <p className="project-error" role="alert">{error}</p>}
-    {!draft && visibleLayout.every((column) => !column.length) && <p className="project-widget-empty">Use Customize to add widgets.</p>}
+    {!draft && visibleLayout.every((column) => !column.length) && <p className="project-widget-empty">Open Project settings and choose Customize dashboard to add widgets.</p>}
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}>
       <div className="project-widgets" style={{ '--project-side-width': `${sideWidth}fr`, '--project-main-width': `${100 - sideWidth}fr` }}
         data-single={!draft && visibleLayout.some((column) => !column.length)}>

@@ -11,6 +11,7 @@
 // process.env populated from Worker secrets/vars).
 // ============================================================
 import { handleAiRequest } from '../backend/ai.js';
+import { handleInboxRequest, renewInboxConnections } from '../backend/inbox.js';
 import { runScheduledWorkspaceReview } from '../backend/workspaceReview.js';
 import { handleAgentUsage } from '../backend/agentUsage.js';
 import { contextRequest } from '../backend/knowledge.js';
@@ -35,8 +36,15 @@ async function userFrom(request, url) {
 }
 
 export default {
-  async scheduled(controller) {
-    await runScheduledWorkspaceReview(controller.scheduledTime);
+  async scheduled(controller, env) {
+    for (const [key, value] of Object.entries(env || {})) {
+      if (typeof value === 'string' && process.env[key] === undefined) process.env[key] = value;
+    }
+    const date = new Date(controller.scheduledTime);
+    await Promise.all([
+      runScheduledWorkspaceReview(controller.scheduledTime),
+      date.getUTCHours() === 4 && date.getUTCMinutes() === 0 ? renewInboxConnections() : Promise.resolve(),
+    ]);
   },
 
   async fetch(request, env, ctx) {
@@ -51,6 +59,7 @@ export default {
     const method = request.method;
 
     try {
+      if (pathname.startsWith('/api/inbox/')) return handleInboxRequest(request);
       if (pathname.startsWith('/api/room/')) return handleRoomRequest(request);
       if (pathname.startsWith('/api/caldav/')) return handleCaldavRequest(request);
       if (pathname === '/api/knowledge/notes') {

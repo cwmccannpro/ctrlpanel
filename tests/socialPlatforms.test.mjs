@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PLATFORMS, PLATFORM_LIST, accountLabel, instagramAccountKind, socialSections } from '../src/lib/socialPlatforms.js';
+import { PLATFORMS, PLATFORM_LIST, accountLabel, analyticsReport, instagramAccountKind, socialSections } from '../src/lib/socialPlatforms.js';
+
+test('analytics rejects incomplete envelopes and keeps unavailable metrics unknown', () => {
+  assert.throws(() => analyticsReport({ ready: true }), /unavailable/);
+  const report = analyticsReport({ totals: { views: null }, series: [null], hasFollowerSeries: true });
+  assert.equal(report.totals.views, null);
+  assert.equal(report.hasFollowerSeries, false);
+  for (const key of ['notes', 'series', 'posts', 'unavailable']) assert.deepEqual(report[key], []);
+});
 
 test('a section uses the owner’s own name first, then the platform default', () => {
   assert.equal(accountLabel('youtube', { label: ' Main ', title: 'Real Title' }), 'Main');

@@ -7,6 +7,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 // Every page is its own chunk: a first visit downloads the shell + the page you open; the
 // rest are fetched on demand (and warmed while idle — see lib/prefetch.js).
 const loaders = {
+  Inbox: () => import('./pages/Inbox.jsx'),
+  Employee: () => import('./pages/Employee.jsx'),
   Read: () => import('./pages/Read.jsx'),
   OpenReadPdf: () => import('./pages/OpenReadPdf.jsx'),
   Drive: () => import('./pages/Drive.jsx'),
@@ -14,7 +16,6 @@ const loaders = {
   Dashboard: () => import('./pages/Dashboard.jsx'),
   Calendar: () => import('./pages/Calendar.jsx'),
   ToDo: () => import('./pages/ToDo.jsx'),
-  Habits: () => import('./pages/Habits.jsx'),
   Projects: () => import('./pages/Projects.jsx'),
   ProjectDetail: () => import('./pages/ProjectDetail.jsx'),
   Crm: () => import('./pages/Crm.jsx'),
@@ -28,14 +29,17 @@ const loaders = {
   X: () => import('./pages/socials/X.jsx'),
   TikTok: () => import('./pages/socials/TikTok.jsx'),
 };
+// Public only. Keep marketing assets out of the signed-in prefetch queue.
+export const Landing = lazy(() => import('./pages/Landing.jsx'));
 const Dashboard = lazy(loaders.Dashboard);
+const Inbox = lazy(loaders.Inbox);
+const Employee = lazy(loaders.Employee);
 const Read = lazy(loaders.Read);
 const OpenReadPdf = lazy(loaders.OpenReadPdf);
 const Drive = lazy(loaders.Drive);
 const RoomControl = lazy(loaders.RoomControl);
 const Calendar = lazy(loaders.Calendar);
 const ToDo = lazy(loaders.ToDo);
-const Habits = lazy(loaders.Habits);
 const Projects = lazy(loaders.Projects);
 const ProjectDetail = lazy(loaders.ProjectDetail);
 const Crm = lazy(loaders.Crm);
@@ -51,13 +55,14 @@ const TikTok = lazy(loaders.TikTok);
 
 // Order = prefetch order (most-visited first). Dashboard loads with the first render.
 export const pageLoaders = [
+  loaders.Inbox,
+  loaders.Employee,
   loaders.Drive,
   loaders.Read,
   loaders.OpenReadPdf,
   loaders.RoomControl,
   loaders.ToDo,
   loaders.Calendar,
-  loaders.Habits,
   loaders.KnowledgeBase,
   loaders.Projects,
   loaders.ProjectDetail,
@@ -77,16 +82,23 @@ function LegacyKnowledgeRoute() {
   return <Navigate replace to={{ pathname: '/context', search, hash }} />;
 }
 
+function LegacyTaskRoute() {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate replace to={{ pathname: pathname.replace(/^\/todo/i, '/calendar/board'), search, hash }} />;
+}
+
 export const appChildren = [
+  { path: 'inbox', element: <Inbox /> },
+  { path: 'employees/:id', element: <Employee /> },
   { path: 'read', element: <Read /> },
   { path: 'read/:bookId', element: <OpenReadPdf /> },
   { path: 'drive', element: <Drive /> },
   { path: 'room', element: <RoomControl /> },
   { index: true, element: <Dashboard /> },
   { path: 'calendar', element: <Calendar /> },
-  { path: 'todo', element: <ToDo /> },
-  { path: 'todo/:boardId', element: <ToDo /> },
-  { path: 'habits', element: <Habits /> },
+  { path: 'calendar/board/:boardId?', element: <ToDo /> },
+  { path: 'todo/:boardId?', element: <LegacyTaskRoute /> },
+  { path: 'habits', element: <Navigate to="/health#habits" replace /> },
   { path: 'projects', element: <Projects /> },
   { path: 'projects/:id/:tab?', element: <ProjectDetail /> },
   { path: 'context', element: <KnowledgeBase /> },

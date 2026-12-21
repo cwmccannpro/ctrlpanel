@@ -5,7 +5,9 @@ import { useWorkspace } from './WorkspaceProvider.jsx';
 import Modal from './shared/Modal.jsx';
 import { columnsOf } from '../lib/boards.js';
 import { KANBAN_COLUMNS } from '../lib/mockData.js';
-import { crmPath } from '../lib/projectRoutes.js';
+import { crmPath, projectPath } from '../lib/projectRoutes.js';
+import { projectColor } from '../lib/projectsOverview.js';
+import ProjectColorPicker from './projects/ProjectColorPicker.jsx';
 
 const STATUSES = ['Active', 'Paused', 'Complete'];
 
@@ -16,6 +18,9 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
   const [initial] = useState(() => ({
     name: project.name || '',
     status: project.status || 'Active',
+    description: project.description || '',
+    goal: project.goal || '',
+    color: projectColor(project.color),
     todo_board_id: project.todo_board_id || '',
     todo_column_name: project.todo_column_name || '',
     crm_board_id: project.crm_board_id || '',
@@ -32,6 +37,9 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
   const changes = {};
   if (draft.name.trim() !== initial.name.trim()) changes.name = draft.name.trim();
   if (draft.status !== initial.status) changes.status = draft.status;
+  if (draft.description.trim() !== initial.description.trim()) changes.description = draft.description.trim();
+  if (draft.goal.trim() !== initial.goal.trim()) changes.goal = draft.goal.trim();
+  if (draft.color !== initial.color) changes.color = draft.color;
   if (draft.crm_board_id !== initial.crm_board_id) changes.crm_board_id = draft.crm_board_id || null;
   if (todoChanged) {
     changes.todo_board_id = draft.todo_board_id || null;
@@ -74,6 +82,9 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
         event.preventDefault();
         if (canSave) run('save', () => onSave(changes));
       }}>
+        {!pending && !Object.keys(changes).length && <Link className="btn btn--sm" onClick={close} to={projectPath(project.id) + '?settings=layout'}>
+          <i className="ti ti-layout-grid" /> Customize dashboard
+        </Link>}
         <div className="project-settings-details">
           <label className="field"><span className="field-label">Project name</span>
             <input className="input" value={draft.name} disabled={!!pending} onChange={(event) => change({ name: event.target.value })} required autoFocus />
@@ -85,9 +96,16 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
             </select>
           </label>
         </div>
+        <label className="field"><span className="field-label">Description</span>
+          <textarea className="input" rows={2} value={draft.description} disabled={!!pending} onChange={(event) => change({ description: event.target.value })} />
+        </label>
+        <label className="field"><span className="field-label">Goal</span>
+          <input className="input" value={draft.goal} disabled={!!pending} onChange={(event) => change({ goal: event.target.value })} placeholder="What does done look like?" />
+        </label>
+        <ProjectColorPicker value={draft.color} disabled={!!pending} onChange={(color) => change({ color })} />
 
         <fieldset className="project-settings-section">
-          <legend>To Do</legend>
+          <legend>Calendar tasks</legend>
           <div className="project-settings-board">
             <label className="field"><span className="field-label">Board</span>
               <select className="select" value={draft.todo_board_id} disabled={!!pending || todoBoards.loading}
@@ -106,9 +124,9 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
               </select>
             </label>
           </div>
-          {todoBoards.loading ? <p className="body-text">Loading To Do boards…</p>
-            : todoBoards.error ? <p className="project-error" role="alert">Could not load To Do boards. <button className="btn btn--ghost" type="button" onClick={todoBoards.reload}>Retry</button></p>
-            : !boards.length && <p className="body-text">Create a board in <Link to="/todo">To Do</Link> to link a column.</p>}
+          {todoBoards.loading ? <p className="body-text">Loading task boards…</p>
+            : todoBoards.error ? <p className="project-error" role="alert">Could not load task boards. <button className="btn btn--ghost" type="button" onClick={todoBoards.reload}>Retry</button></p>
+            : !boards.length && <p className="body-text">Create a <Link to="/calendar/board">task board</Link> to link a column.</p>}
         </fieldset>
 
         <fieldset className="project-settings-section">

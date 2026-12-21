@@ -1,4 +1,5 @@
 export const projectPath = (projectId, tab = '') => `/projects/${projectId}${tab ? `/${tab}` : ''}`;
+export const notePath = note => (note.project_id ? projectPath(note.project_id, 'context') : '/context') + '?note=' + encodeURIComponent(note.id);
 export const crmPath = (boardId) => boardId ? `/crm/${encodeURIComponent(boardId)}` : '/crm';
 
 export function projectCrmPath(projects, boardId) {

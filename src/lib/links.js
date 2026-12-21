@@ -26,7 +26,7 @@ export const tasksOfProject = (tasks = [], project) =>
 export function todoColumnPath(boardId, column, taskId) {
   const params = new URLSearchParams({ column });
   if (taskId) params.set('task', taskId);
-  return `/todo/${boardId}?${params}`;
+  return `/calendar/board/${boardId}?${params}`;
 }
 
 export const notesOfProject = (notes = [], projectId) => notes.filter((n) => n.project_id === projectId);

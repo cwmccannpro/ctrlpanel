@@ -1,16 +1,15 @@
 import { socialSections } from './socialPlatforms.js';
-import { crmPath } from './projectRoutes.js';
+import { crmPath, projectPath } from './projectRoutes.js';
 
 // Stable route/folder IDs keep visibility choices intact after a rename.
 // `dock: true` links start at the bottom until the user changes their placement.
 export const TOP_LINKS = [
   { to: '/', label: 'Dashboard', icon: 'ti-layout-dashboard', end: true },
+  { to: '/inbox', label: 'Inbox', icon: 'ti-inbox' },
   { to: '/calendar', label: 'Calendar', icon: 'ti-calendar' },
-  { to: '/todo', label: 'To Do', icon: 'ti-checkbox' },
-  { to: '/context', label: 'Context', icon: 'ti-notebook' },
-  { to: '/habits', label: 'Habits', icon: 'ti-repeat' },
   { to: '/health', label: 'Health', icon: 'ti-heart' },
   { to: '/finance', label: 'Finance', icon: 'ti-coin' },
+  { to: '/context', label: 'Knowledge graph', icon: 'ti-topology-star-3', dock: true },
   { to: '/read', label: 'Read', icon: 'ti-book-2', dock: true },
   { to: '/drive', label: 'Drive', icon: 'ti-car', dock: true },
   { to: '/room', label: 'Room Control', icon: 'ti-bulb', dock: true },
@@ -92,7 +91,9 @@ export function sidebarNavigation({ projects = [], crmBoards = [], socials, soci
       },
       {
         id: 'folder:projects', label: 'Projects', icon: 'ti-folder', indexTo: '/projects', emptyLabel: 'No projects yet',
-        items: projects.map((p) => ({ label: p.name || 'Untitled', to: `/projects/${p.id}` })),
+        items: projects.map((p) => ({
+          label: p.name || 'Untitled', to: projectPath(p.id), contextTo: projectPath(p.id, 'context'),
+        })),
       },
       {
         id: 'folder:socials', label: 'Socials', icon: 'ti-share', indexTo: '/socials', emptyLabel: 'No accounts yet',

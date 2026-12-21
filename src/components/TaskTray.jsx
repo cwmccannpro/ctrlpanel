@@ -1,117 +1,100 @@
 import { useMemo, useState } from 'react';
-import { DEFAULT_MINS, DURATIONS, durationLabel, tintFor } from '../lib/taskBlocks.js';
-import { dayKey, parseLocalDate } from '../lib/helpers.js';
+import { Link } from 'react-router-dom';
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { useAuth } from './AuthProvider.jsx';
+import { useWorkspace } from './WorkspaceProvider.jsx';
+import { useToast } from './Toaster.jsx';
+import { sizes, taskLayout, taskLists, taskSources } from '../lib/calendarTasks.js';
+import CalendarTaskList from './CalendarTaskList.jsx';
+import TaskListResize from './TaskListResize.jsx';
+import TaskListPicker from './TaskListPicker.jsx';
 
-const RANK = { Urgent: 0, High: 1, Medium: 2, Low: 3 };
-const GROUPS = [
-  { id: 'overdue', label: 'Overdue', tone: 'bad' },
-  { id: 'today', label: 'Today' },
-  { id: 'week', label: 'This week' },
-  { id: 'later', label: 'Later' },
-  { id: 'none', label: 'No date' },
-];
-
-function dueBucket(task) {
-  if (!task.due_date) return { id: 'none', label: '' };
-  const due = parseLocalDate(task.due_date);
-  const today = parseLocalDate(dayKey(new Date()));
-  const diff = Math.round((due - today) / 86400000);
-  const label = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : diff === -1 ? 'Yesterday' : diff < 0 ? `${-diff}d overdue` : due.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-  return { id: diff < 0 ? 'overdue' : diff === 0 ? 'today' : diff <= 7 ? 'week' : 'later', label, diff };
-}
-
-// A block whose day passed without the task being done files the task under Overdue.
-function missedBucket(start, due) {
-  if (!start || due.id === 'overdue') return due;
-  const when = new Date(start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-  return { id: 'overdue', label: `Missed ${when}`, diff: -1 };
-}
-
-/**
- * To Do tasks that haven't got a time yet (or whose planned day passed). Drag a row onto the calendar (it snaps
- * to 15 minutes and to neighbouring events), or press ⚡ to drop it into the next
- * free slot. The duration chip cycles 15m → 2h before you place it.
- */
-export default function TaskTray({ planner, drag, setDrag, onSnap, onOpenTask, onClose }) {
+export default function TaskTray({ planner, expanded, onExpand, canDrag, ...scheduling }) {
+  const { settings, updateUiPreferences } = useAuth();
+  const { projects, todoBoards } = useWorkspace();
+  const toast = useToast();
   const [query, setQuery] = useState('');
-  const [scope, setScope] = useState('soon');
-  const [mins, setMins] = useState({});
-  const lengthOf = (t) => mins[t.id] || DEFAULT_MINS;
-
-  const { groups, total } = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = planner.unscheduled
-      .filter((t) => !q || String(t.title || '').toLowerCase().includes(q))
-      .map((t) => ({ task: t, due: missedBucket(planner.missed?.[t.id], dueBucket(t)) }))
-      .filter(({ due }) => scope === 'all' || ['overdue', 'today', 'week'].includes(due.id))
-      .sort((a, b) => (RANK[a.task.priority] ?? 9) - (RANK[b.task.priority] ?? 9) || (a.due.diff ?? 1e9) - (b.due.diff ?? 1e9));
-    return {
-      total: list.length,
-      groups: GROUPS.map((g) => ({ ...g, items: list.filter((x) => x.due.id === g.id) })).filter((g) => g.items.length),
-    };
-  }, [planner.unscheduled, planner.missed, query, scope]);
-
-  const cycle = (t) => {
-    const i = DURATIONS.indexOf(lengthOf(t));
-    setMins((m) => ({ ...m, [t.id]: DURATIONS[(i + 1) % DURATIONS.length] }));
+  const [scope, setScope] = useState('open');
+  const [draft, setDraft] = useState(null);
+  const [picking, setPicking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const sources = useMemo(() => taskSources(projects.rows, todoBoards.rows), [projects.rows, todoBoards.rows]);
+  const saved = settings?.ui_preferences?.calendar?.taskLayout;
+  const layout = useMemo(() => taskLayout(saved, sources), [saved, sources]);
+  const { widgets, width } = draft || layout;
+  const lists = useMemo(() => taskLists(widgets, sources, planner.openTasks, planner.planned, scope, query),
+    [widgets, sources, planner.openTasks, planner.planned, scope, query]);
+  const pending = projects.loading || todoBoards.loading || (planner.loading && !planner.tasks.length);
+  const failed = projects.error || todoBoards.error || planner.error;
+  const edit = () => setDraft(draft || layout);
+  const pick = () => { edit(); setPicking(true); };
+  const toggle = id => setDraft(prev => ({ ...prev, widgets: prev.widgets.some(w => w.id === id)
+    ? prev.widgets.filter(w => w.id !== id) : [...prev.widgets, { id }] }));
+  const save = async () => {
+    setSaving(true);
+    try {
+      await updateUiPreferences('calendar', { taskLayout: taskLayout(draft, sources) });
+      setDraft(null);
+    } catch {
+      toast({ tone: 'error', message: 'Layout could not be saved. Your changes are still here.' });
+    } finally { setSaving(false); }
   };
-
-  return (
-    <aside className="tray" aria-label="Tasks to schedule">
-      <header className="tray-head">
-        <div>
-          <span>To schedule</span>
-          <h2>To Do <small>{total}</small></h2>
-        </div>
-        {onClose && <button className="btn btn--ghost btn--icon" aria-label="Hide task tray" onClick={onClose}><i className="ti ti-layout-sidebar-right-collapse" /></button>}
-      </header>
-      <div className="tray-tools">
-        <div className="segmented segmented--xs" role="group" aria-label="Which tasks">
-          <button className={scope === 'soon' ? 'active' : ''} onClick={() => setScope('soon')}>Due soon</button>
-          <button className={scope === 'all' ? 'active' : ''} onClick={() => setScope('all')}>All</button>
-        </div>
-        <label className="tray-search"><i className="ti ti-search" /><input className="input" placeholder="Filter tasks" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Filter tasks" /></label>
-      </div>
-
-      <div className="tray-list">
-        {planner.loading && !planner.tasks.length ? (
-          <p className="tray-empty">Loading tasks…</p>
-        ) : groups.length === 0 ? (
-          <div className="tray-empty"><i className="ti ti-circle-check" /><p>{!planner.unscheduled.length ? 'Everything open is on the calendar.' : query ? 'Nothing matches that filter.' : 'Nothing due this week.'}</p>{planner.unscheduled.length > 0 && scope === 'soon' && !query && <button className="btn btn--sm" onClick={() => setScope('all')}>Show all {planner.unscheduled.length}</button>}</div>
-        ) : (
-          groups.map((g) => (
-            <section key={g.id} className={`tray-group ${g.tone || ''}`}>
-              <h3>{g.label}<small>{g.items.length}</small></h3>
-              <ul>
-                {g.items.map(({ task, due }) => (
-                  <li
-                    key={task.id}
-                    className={`tray-task ${drag?.taskId === task.id ? 'is-dragging' : ''}`}
-                    style={{ '--tint': tintFor(task.priority) }}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.effectAllowed = 'move';
-                      e.dataTransfer.setData('text/plain', task.title || 'Task');
-                      const m = lengthOf(task);
-                      setTimeout(() => setDrag({ taskId: task.id, mins: m, grabMin: Math.min(10, m / 2), from: 'tray' }), 0);
-                    }}
-                    onDragEnd={() => setDrag(null)}
-                  >
-                    <i className="tray-grip ti ti-grip-vertical" aria-hidden="true" />
-                    <button className="tray-main" onClick={() => onOpenTask(task)} title="Open task">
-                      <strong>{task.title || 'Untitled task'}</strong>
-                      <small>{[due.label, task.priority].filter(Boolean).join(' · ')}</small>
-                    </button>
-                    <button className="tray-dur" onClick={() => cycle(task)} title="Duration — click to change" aria-label={`Duration ${durationLabel(lengthOf(task))}. Change`}>{durationLabel(lengthOf(task))}</button>
-                    <button className="tray-snap" onClick={() => onSnap(task, lengthOf(task))} title="Snap to the next free slot" aria-label={`Snap ${task.title} to the next free slot`}><i className="ti ti-bolt" /></button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))
-        )}
-      </div>
-      <footer className="tray-foot"><i className="ti ti-hand-move" /> Drag onto the week. Snaps to 15 min and to neighbouring events. <b>⚡</b> picks the next free gap.</footer>
-    </aside>
-  );
+  const move = ({ active, over }) => {
+    if (!over || active.id === over.id) return;
+    const index = id => widgets.findIndex(w => w.id === id);
+    setDraft({ ...draft, widgets: arrayMove(widgets, index(active.id), index(over.id)) });
+  };
+  return <aside className={'task-tray' + (draft ? ' editing' : '')} aria-label="Task lists"
+    style={{ '--tray-width': width + 'px' }}>
+    {draft && !expanded && <TaskListResize axis="width" reverse value={width} label="Resize task area"
+      onChange={width => setDraft({ ...draft, width: width ?? sizes.width.initial })} />}
+    <header className="tray-heading">
+      <h2>Tasks</h2>
+      <button className="btn btn--ghost btn--sm" onClick={onExpand} title={expanded ? 'Return to calendar' : 'Expand task lists'}>
+        <i className={'ti ' + (expanded ? 'ti-arrows-minimize' : 'ti-arrows-maximize')} />
+        {expanded ? 'Calendar' : 'Full view'}
+      </button>
+      {!draft && <Link className="btn btn--ghost btn--sm" to="/calendar/board"><i className="ti ti-layout-kanban" /> Board</Link>}
+    </header>
+    <div className="tray-actions">
+      <button className="btn btn--sm" onClick={pick} disabled={pending || !!failed || saving}><i className="ti ti-plus" /> Add list</button>
+      {draft ? <>
+        <button className="btn btn--sm btn--ghost" disabled={saving} onClick={() => setDraft(null)}>Cancel</button>
+        <button className="btn btn--sm btn--accent" disabled={saving || !widgets.length || pending || !!failed} onClick={save}>
+          <i className="ti ti-check" /> {saving ? 'Saving…' : 'Done'}
+        </button>
+      </> : <button className="btn btn--sm btn--ghost" onClick={edit} disabled={pending || !!failed}>
+        <i className="ti ti-adjustments-horizontal" /> Customize
+      </button>}
+    </div>
+    {draft ? <p className="tray-tip">Drag the grips to reorder. Pull an edge to resize.</p> :
+      <div className="tray-filters">
+        <label><i className="ti ti-search" /><input type="search" className="input" placeholder="Find a task" aria-label="Filter tasks" value={query} onChange={e => setQuery(e.target.value)} /></label>
+        <select className="select" aria-label="Task filter" value={scope} onChange={e => setScope(e.target.value)}>
+          <option value="open">All open</option><option value="unplanned">Unscheduled</option><option value="soon">Due soon</option>
+        </select>
+      </div>}
+    {failed ? <p role="alert" className="tray-tip">Some task data could not load. <button className="btn" onClick={() => {
+      projects.reload(); todoBoards.reload(); planner.reload(); planner.reloadBoards();
+    }}>Retry</button></p> : pending ? <p className="tray-tip">Loading tasks…</p> :
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={move}>
+        <SortableContext items={widgets} strategy={rectSortingStrategy}>
+          <div className="task-lists" inert={saving ? '' : undefined}>
+            {lists.map(list => <CalendarTaskList key={list.id} {...scheduling} list={list} editing={!!draft}
+              expanded={expanded} planner={planner} canDrag={canDrag} filtered={!!query || scope !== 'open'}
+              onAdd={pick} onRemove={() => toggle(list.id)} onComplete={planner.toggleDone}
+              onResize={patch => setDraft({ ...draft, widgets: widgets.map(w => w.id === list.id ? { ...w, ...patch } : w) })} />)}
+            {!lists.length && <button className="btn" onClick={pick}>Choose a list to continue</button>}
+          </div>
+        </SortableContext>
+      </DndContext>}
+    {!draft && !failed && !pending && <footer className="tray-tip">
+      {!todoBoards.rows.length ? <Link to="/calendar/board">Create a board to add tasks ↗</Link> :
+        canDrag ? 'Drag a task onto the calendar or use ⚡ for the next free slot.' : 'Select a task to set an exact time or use ⚡ for the next free slot.'}
+    </footer>}
+    {picking && <TaskListPicker sources={sources} widgets={widgets} onToggle={toggle} onClose={() => setPicking(false)} />}
+  </aside>;
 }

@@ -2,12 +2,14 @@ export const dateKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
 export const sameDate = (a, b) => dateKey(a) === dateKey(b);
 export function calendarDays(cursor, view = 'Month') {
   const start = new Date(cursor.getFullYear(), cursor.getMonth(), view === 'Month' ? 1 : cursor.getDate());
+  if (view === 'Day') return [start];
   start.setDate(start.getDate() - start.getDay());
   return Array.from({
     length: view === 'Month' ? 42 : 7
   }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
 }
 export function moveCalendar(cursor, direction, view) {
+  if (view === 'Day') return new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + direction);
   return view === 'Week' ? new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + direction * 7) : new Date(cursor.getFullYear(), cursor.getMonth() + direction, 1);
 }
 export function eventsForDay(events, date) {

@@ -23,6 +23,7 @@ LOCAL = ROOT / '.room-local'
 sys.path.insert(0, str(LOCAL / 'pydeps'))
 from bleak import BleakClient, BleakScanner
 from room_protocol import frames, NO_RESPONSE_PROFILES, SETTLE_SECONDS
+from room_tower import TowerSync
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -164,6 +165,7 @@ async def main():
     task = None
     delay = 3
     discovery = DiscoveryCache(config['devices'])
+    tower = TowerSync() if config.get('tower') == 'it5711' else None
     scanner = BleakScanner(detection_callback=discovery.remember)
     discovery.scanner = scanner
     await scanner.start()
@@ -179,6 +181,8 @@ async def main():
                     continue
                 # execute() refreshes the heartbeat before each bounded BLE operation.
                 response = await api('poll')
+                if tower:
+                    await asyncio.to_thread(tower.sync, response['devices'], response.get('last_sent', {}))
                 if response.get('command'):
                     if task:
                         raise RuntimeError('Another command is already executing')

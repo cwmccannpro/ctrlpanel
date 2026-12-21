@@ -1,5 +1,53 @@
 # CTRLpanel — Project Context for Agents
 
+## Calendar and project task lists (2026-12-18)
+- Calendar is the single navigation item. Day (phone default), Week (desktop default) and Month share the task tray. Full view uses `/calendar?view=tasks`. The Kanban editor lives at `/calendar/board/:boardId?`, with redirects preserving old `/todo` board, column and task links.
+- `TaskTray.jsx` uses a local Customize draft. Done saves `ui_preferences.calendar.taskLayout` through the existing merge RPC. Each widget stores its project ID and optional dimensions. Other tasks collects open work outside the selected lists. See `lib/calendarTasks.js` and `tests/calendarTasks.test.mjs`.
+- Link a project explicitly from Add list or Project settings. Changing a layout never moves tasks. Task capture uses the linked board and column, and scheduling still uses `calendar.blocks`.
+
+## Custom combined Inbox (2026-12-09)
+- `/inbox` is a custom, read-only combined feed. Direct adapters: multiple Gmail/Outlook accounts,
+  Instagram professional DMs, Facebook Page Messenger and existing Twilio SMS-capable numbers.
+  No external inbox middleware. Replies/attachments open in the provider app; no message sending,
+  purchasing, webhook changes or provider read-state changes are implemented.
+- `backend/inbox.js` is the Bearer-only Express/Worker dispatcher; OAuth callbacks require signed,
+  browser-bound state. Mail adapters: `inboxProviders.js`; Meta/Twilio: `inboxMessaging.js`.
+  Credentials live in service-role-only `inbox_accounts` (RLS, no browser policy); migration
+  `20261209-combined-inbox.sql` is also in the schema. Never return tokens to the frontend.
+- Instagram's DM grant is separate from Socials analytics. It renews on reads and daily at
+  04:00 UTC through the existing Worker cron (`renewInboxConnections`). Gmail/Outlook refresh on read.
+  Personal Facebook chats and existing phone SMS need separate device/provider integrations.
+- Latest 20 items/account, loaded on entry or Refresh. Per-account failures preserve other feeds;
+  unknown unread status stays null. Setup: `docs/combined-inbox.md`; tests: `tests/inbox.test.mjs`.
+- User onboarding is provider sign-in buttons only (`InboxConnections.jsx`): no developer settings
+  or API-key fields. Operator preflight: `node tools/inbox-setup-check.mjs`. HTTPS callbacks default
+  from `FRONTEND_URL`; apps/permissions still need one-time registration with each provider.
+  `reconnect_required` errors show Reconnect; temporary errors show Retry. Reconnect signs and
+  verifies the existing account identity, preserving credentials when a different account is selected.
+
+## Employee profiles + sidebar create menu (2026-12-09)
+- The + beside the sidebar wordmark opens New employee (first), New project, New task and New note.
+  `SidebarCreate.jsx` uses existing project/task/note writers; creation dialogs load on demand.
+- Employee links follow the main sidebar groups after a separator, above the pinned-page dock.
+  `/employees/:id` opens a saved profile with name, role, provider, color and instructions.
+- Profiles live in `ui_preferences.employees`, keyed by UUID, through the existing atomic preference RPC.
+  Null entries represent removed profiles (Undo restores one key). `lib/employees.js` validates reads/writes.
+- This is profile setup only: no subscription login, desktop runner, task execution or fabricated connection state.
+  Credentials must never be saved in these preferences. The retired agent tables remain retired.
+
+## Projects overview redesign (2026-12-07)
+- `/projects` (`pages/Projects.jsx`, styles `projectsOverview.css`) has List / Board / Cards views, a status strip
+  (All open · Active · Paused · Complete with counts), KPI row, search, sort (needs attention, recent activity,
+  newest, name, most open tasks) and pins. View/sort/pins live in `ui_preferences.projects` (no schema change).
+  Dragging a project (native DnD, `lib/useProjectDrag.js`) onto a board column or a status pill changes its status,
+  with an Undo toast. Shortcuts: `/` search, `N` new project, `1/2/3` views; on a project page `[` / `]` step projects.
+- Signals (open / overdue / due in 7 days / next task / notes / last activity) come only from the linked To Do
+  column and `knowledge_notes.project_id`: pure logic in `lib/projectsOverview.js` (tests `projectsOverview.test.mjs`),
+  light rows loaded by `lib/useProjectSignals.js`. Components in `components/projects/`.
+- Project page header: breadcrumb + stepper, colour, status switch, pin, description/goal and a "glance" strip.
+  New `activity` project widget (in the default side column). Settings/new-project dialogs edit description, goal, colour.
+- Local preview without sign-in: launch config `projects-fixture` (`.android-tools/`, gitignored, fake in-memory Supabase).
+
 ## Dashboard: seamless view + saved layouts (2026-11-21)
 - Outside Customize the row is `.dash2.is-seamless`: the columns fuse into ONE surface (no per-column card,
   no gutters, no rules between panels); Customize (`.is-editing`) brings the per-column surfaces, dividers
@@ -197,8 +245,8 @@
 
 ## Architecture — the rules that keep this private
 1. **Auth gates everything.** `AuthProvider` (src/components) holds session/profile/
-   settings; routes are wrapped in `RequireAuth`; signed-out users only see
-   /login and /register. New accounts are provisioned empty by a DB trigger
+   settings; routes are wrapped in `RequireAuth`; signed-out users see the public landing page at `/`,
+   `/login` and `/register`. Signed-in visits to `/` still open the Dashboard. New accounts are provisioned empty by a DB trigger
    (`handle_new_user` → profiles + user_settings). **Never seed user data.**
 2. **RLS does the isolation.** Every data table has `user_id default auth.uid()`
    and an "own rows" policy. The browser uses only the anon key; inserts never
@@ -407,20 +455,20 @@
   date-only strings: parse with `parseLocalDate`, never `new Date('YYYY-MM-DD')`.
   Tests: `tests/instagram.test.mjs` (fake Meta + Supabase behind global fetch),
   `tests/socialPlatforms.test.mjs`.
-## Design System (unchanged — FOLLOW EXACTLY)
+## Design System (Obsidian Black by default)
 ```css
 :root {
-  --bg-base:#0a0808; --bg-surface:#141010; --bg-elevated:#1a1414;
-  --border:#1e1818; --border-bright:#2a2020;
-  --accent:#e11d48; --accent-dim:rgba(225,29,72,.12); --accent-glow:rgba(225,29,72,.25);
-  --text-primary:#f0e8e8; --text-secondary:#8a7070; --text-muted:#3d2e2e;
+  --bg-base:#070809; --bg-surface:#101215; --bg-elevated:#191c20;
+  --border:#24282d; --border-bright:#343a41;
+  --accent:#f52229; --accent-dim:rgba(245,34,41,.12); --accent-glow:rgba(245,34,41,.25);
+  --text-primary:#edf1f5; --text-secondary:#adb5bf; --text-muted:#828b97;
   --font:'Inter',sans-serif; --radius-sm:6px; --radius-md:8px; --radius-lg:12px;
   --transition:150ms ease;
 }
 ```
 Glass-morphism `.card`, `pulse-border` + `breathe` animations, 11px uppercase
 section labels, 13px body. Accent is swappable per user (Settings) — never
-hardcode `#e11d48` in components; use `var(--accent)`. Shared styles live in
+hardcode `#f52229` in components; use `var(--accent)`. Shared styles live in
 `src/styles/components.css`; reuse `.btn .input .card .badge .list-row
 .edit-row .toolbar .segmented .switch` etc. before inventing new ones.
 
@@ -560,15 +608,16 @@ hardcode `#e11d48` in components; use `var(--accent)`. Shared styles live in
 - **Dates — never use `toISOString().slice(0, 10)` for a day.** It is UTC, so after ~8pm in the US it
   names tomorrow. Use `dayKey(date)` (`helpers.js`, re-exported by `habits.js`) for "today"/per-day
   keys and `parseLocalDate(str)` for date-only strings from the DB (due dates, transaction dates).
-- **Themes** (Settings → Theme): Crimson (default, tokens in `globals.css`), Midnight, Graphite,
+- **Themes** (Settings → Theme): Obsidian Black (default, tokens in `globals.css`), Crimson, Midnight, Graphite,
   Forest, AMOLED, Light and System. A theme only overrides surface/border/text tokens
   (`src/styles/themes.css`, applied as `<html data-theme>` by `src/lib/themes.js`); the accent stays
   the user's own pick. Saved in localStorage (`ctrlpanel-theme`, painted before first render by an
   inline script in `index.html` — keep its id list in sync) and `ui_preferences.appearance.theme`.
   **Never hardcode a surface/border/text colour** in CSS or JSX (charts use `var(--border)` etc.);
   use the tokens or the theme breaks. `tests/themes.test.mjs` enforces a complete token set and
-  WCAG contrast (primary 7:1, secondary 4.5:1, muted 3:1) for every non-default theme. The default
-  Crimson `--text-muted` is ~1.5:1 on its surfaces — fixed by the design system, left alone.
+  WCAG contrast (primary 7:1, secondary 4.5:1, muted 3:1) for all themes. Racing Red replaces the former Red swatch.
+  `resolveAccent` handles the legacy Red value without rewriting user rows.
+  The signed-out home page (`Landing.jsx`, `landing.css`) uses fixed brand tokens and local-only demo state.
 - **Phone layout** (`src/styles/mobile.css`, loaded after `components.css`/`themes.css`): below 760px
   (`MOBILE_QUERY` in `src/lib/useMediaQuery.js` — keep the CSS in sync) the sidebar is an off-canvas
   drawer opened by a topbar hamburger (`App.jsx` owns `navOpen`; closes on route change, backdrop, Esc).

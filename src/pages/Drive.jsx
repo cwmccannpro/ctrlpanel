@@ -1,3 +1,4 @@
+import useSectionSettings from '../lib/useSectionSettings.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../components/AuthProvider.jsx';
@@ -55,6 +56,7 @@ export default function Drive() {
   const [now, setNow] = useState(new Date());
   const [native, setNative] = useState({ available: false, access: false, music: null, maps: null });
   const [config, setConfig] = useState(false);
+  useSectionSettings('drive', setConfig);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [voice, setVoice] = useState(null);
@@ -138,7 +140,7 @@ export default function Drive() {
     </main>
     {partial && <div className="drive-error" role="status">Partial view: counts cover up to 500 records per source.</div>}
     {error && <div className="drive-error" role="alert">{error}<button onClick={refresh}>Retry sync</button></div>}
-    <footer className="drive-footer"><button onClick={() => speak('maps')} aria-label="Speak a destination"><Glyph name="mic" /></button><nav aria-label="Display pages">{DRIVE_PAGES.map((name, i) => <button key={name} aria-current={page === i && !config ? 'page' : undefined} onClick={() => { setConfig(false); changePage(i); }}><Glyph name={PAGE_ICONS[name]} /><span>{name}</span></button>)}</nav><button onClick={() => speak('music')} aria-label="Speak a song choice"><Glyph name="music" /></button></footer>
+    <footer className="drive-footer"><button onClick={() => speak('maps')} aria-label="Speak a destination"><Glyph name="mic" /></button><nav aria-label="Display pages">{DRIVE_PAGES.map((name, i) => <button key={name} aria-label={name} title={name} aria-current={page === i && !config ? 'page' : undefined} onClick={() => { setConfig(false); changePage(i); }}><Glyph name={PAGE_ICONS[name]} /><span>{name}</span></button>)}</nav><button onClick={() => speak('music')} aria-label="Speak a song choice"><Glyph name="music" /></button></footer>
     {voice && <VoiceDialog voice={voice} setVoice={setVoice} speak={speak} />}
   </div>;
 }

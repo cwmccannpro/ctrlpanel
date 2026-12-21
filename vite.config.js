@@ -4,6 +4,10 @@ import react from '@vitejs/plugin-react';
 // CTRLpanel frontend dev server. Proxies /api → Express backend on :3001
 export default defineConfig({
   plugins: [react()],
+  // Fixture servers can re-optimize their own dependencies while this app is open.
+  // Sharing Vite's default cache leaves lazy routes requesting obsolete files.
+  cacheDir: 'node_modules/.vite-ctrlpanel',
+  optimizeDeps: { entries: ['index.html', 'tablet.html'] },
   build: {
     rollupOptions: {
       output: {
@@ -21,6 +25,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Local test browsers keep locked cache files under this directory on Windows.
+    watch: { ignored: ['**/.android-tools/**'] },
     proxy: {
       '/api': {
         target: 'http://localhost:3001',

@@ -1,3 +1,4 @@
+import useSectionSettings from '../lib/useSectionSettings.js';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import CrmSheet from './CrmSheet.jsx';
@@ -13,6 +14,8 @@ import '../styles/crm.css';
 
 export default function ProjectCrm({ project, boardId = project?.crm_board_id, onBoardChange }) {
   const { crmBoards, projects } = useWorkspace();
+  const [options, setOptions] = useState(false);
+  useSectionSettings('crm', setOptions);
   const [linking, setLinking] = useState(false);
   const [linkNonce, setLinkNonce] = useState(0); // bump after (re)connecting so the sheet view reloads
   const [error, setError] = useState('');
@@ -78,16 +81,18 @@ export default function ProjectCrm({ project, boardId = project?.crm_board_id, o
         {board && (
           <>
             {!board.spreadsheet_id && <button className="btn btn--ghost btn--icon" title="Connect Google Sheets" aria-label="Connect Google Sheets" onClick={() => setLinking(true)}><SheetsLogo /></button>}
-            <details className="col-toggle">
-              <summary className="btn btn--ghost btn--icon" aria-label="Page options" title="Page options"><i className="ti ti-dots" /></summary>
-              <div className="col-toggle-menu crm-page-menu">
-                <button className="btn btn--ghost" onClick={renameBoard} disabled={busy}>Rename page</button>
-                {board.spreadsheet_id && <button className="btn btn--ghost" onClick={() => setLinking(true)}>Change spreadsheet</button>}
-                {project
-                  ? <button className="btn btn--ghost" onClick={() => run(() => onBoardChange(null))} disabled={busy}>Unlink from project</button>
-                  : !projects.loading && !projects.error && !linkedProjects.length && <button className="btn btn--ghost" onClick={deleteBoard} disabled={busy}>Delete page</button>}
+            {options && <Modal title="CRM page settings" onClose={() => setOptions(false)}>
+              <p className="body-text">{board.name}</p>
+              <div className="row" style={{ flexWrap: 'wrap', marginTop: 16 }}>
+                <button className="btn" onClick={renameBoard} disabled={busy}>Rename page</button>
+                <button className="btn" onClick={() => { setOptions(false); setLinking(true); }}>
+                  {board.spreadsheet_id ? 'Change spreadsheet' : 'Connect Google Sheets'}
+                </button>
+                {!project && !projects.loading && !projects.error && !linkedProjects.length &&
+                  <button className="btn btn--danger" onClick={deleteBoard} disabled={busy}>Delete page</button>}
               </div>
-            </details>
+              {error && <p role="alert">{error}</p>}
+            </Modal>}
             {project
               ? <Link className="btn btn--ghost" to={crmPath(board.id)}><i className="ti ti-address-book" aria-hidden="true" /> Open in CRM</Link>
               : <button type="button" className="btn btn--ghost" ref={projectsTrigger} aria-haspopup="dialog" onClick={() => setShowProjects(true)}>

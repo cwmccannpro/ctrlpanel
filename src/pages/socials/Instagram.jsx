@@ -16,7 +16,7 @@ import { useAuth } from '../../components/AuthProvider.jsx';
 import { useWorkspace } from '../../components/WorkspaceProvider.jsx';
 import { instagram } from '../../lib/api.js';
 import { number, compactNumber, parseLocalDate } from '../../lib/helpers.js';
-import { PLATFORMS, accountLabel, instagramAccountKind } from '../../lib/socialPlatforms.js';
+import { PLATFORMS, accountLabel, analyticsReport, instagramAccountKind } from '../../lib/socialPlatforms.js';
 
 const RANGES = [
   { id: '7d', label: '7d' },
@@ -66,7 +66,7 @@ export default function Instagram() {
     setError('');
     setData(null);
     try {
-      const next = await instagram.analytics(accountId, r);
+      const next = analyticsReport(await instagram.analytics(accountId, r));
       if (pending === request.current) setData({ id: accountId, range: r, data: next });
     } catch (e) {
       if (pending === request.current) setError(e.message || 'Could not load analytics.');
@@ -132,7 +132,7 @@ export default function Instagram() {
     );
   }
 
-  const view = live || account;
+  const view = { ...account, ...live };
   const kind = instagramAccountKind(view.account_type);
 
   return (
@@ -164,8 +164,8 @@ export default function Instagram() {
             <div>
               <div className="value-md" style={{ color: 'var(--text-primary)' }}>{view.name || `@${view.username}`}</div>
               <div className="list-row-meta">
-                @{view.username} · {number(view.followers_count)} followers · {number(view.follows_count)} following ·
-                {' '}{number(view.media_count)} posts{kind ? ` · ${kind}` : ''}
+                @{view.username} · {show(view.followers_count)} followers · {show(view.follows_count)} following ·
+                {' '}{show(view.media_count)} posts{kind ? ` · ${kind}` : ''}
               </div>
             </div>
           </div>
@@ -185,10 +185,6 @@ export default function Instagram() {
       {error ? (
         <Card className="card-section" static>
           <p className="body-text" style={{ color: 'var(--accent)' }}><i className="ti ti-alert-triangle" /> {error}</p>
-          <p className="list-row-meta mt-16">
-            Instagram access lasts 60 days and renews whenever you open this page. If it lapsed or was revoked,
-            disconnect and connect the account again from Socials.
-          </p>
         </Card>
       ) : loading && !data ? (
         <div className="placeholder" style={{ minHeight: 200 }}><Spinner large /></div>

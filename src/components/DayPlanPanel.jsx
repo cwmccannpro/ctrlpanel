@@ -6,6 +6,7 @@ import DayPlanHero from './DayPlanHero.jsx';
 import { canEditEvent, newDraft } from '../lib/calendarEdit.js';
 import { eventsForDay } from '../lib/calendarView.js';
 import { dayKey } from '../lib/helpers.js';
+import { todoColumnPath } from '../lib/links.js';
 import { dayLoad, durationLabel } from '../lib/taskBlocks.js';
 import { useTaskDrag } from '../lib/taskDrag.js';
 import { refreshCalendarEvents, useCalendarSources } from '../lib/useCalendarEvents.js';
@@ -65,7 +66,11 @@ export default function DayPlanPanel({ cfg = {}, onCfg = () => {} }) {
   const dayTasks = dayItems.filter((e) => e.kind === 'task');
   const eventCount = dayItems.length - dayTasks.length;
 
-  const open = (e) => (canEditEvent(e) ? setEditing({ event: e }) : navigate(e.kind === 'task' ? '/todo' : '/calendar'));
+  const open = (e) => {
+    if (canEditEvent(e)) return setEditing({ event: e });
+    const task = e.kind === 'task' && planner.tasks.find(t => t.id === e.task_id);
+    navigate(task?.board_id ? todoColumnPath(task.board_id, task.column_name, task.id) : '/calendar');
+  };
   const createAt = (d, startMin, mins) => setEditing({ draft: newDraft(d, { startMin, mins }) });
 
   /* ---------- timeline height: drag the bottom edge, or toggle the full day ---------- */
@@ -137,16 +142,13 @@ export default function DayPlanPanel({ cfg = {}, onCfg = () => {} }) {
         </div>
       </div>
 
-      <div className="dp-date">{date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-
-      <DayPlanHero plan={plan} now={now} isToday={isToday} free={load.free} />
-
-      <div className="dp-stats">
+      {plan.hero && <DayPlanHero plan={plan} now={now} isToday={isToday} free={load.free} />}
+      {dayItems.length > 0 && <div className="dp-stats">
         <div><b>{durationLabel(load.busy)}</b><span>booked</span></div>
         <div><b>{durationLabel(Math.max(0, load.free))}</b><span>free</span></div>
         <div><b>{eventCount}</b><span>events</span></div>
         <div><b>{dayTasks.filter((t) => t.done).length}/{dayTasks.length}</b><span>tasks</span></div>
-      </div>
+      </div>}
       {load.busy > 0 && <div className="dp-load" aria-hidden="true"><i style={{ width: `${Math.min(100, (load.busy / (18 * 60)) * 100)}%` }} /></div>}
 
       <div ref={timeline} className={`dp-timeline ${resizing ? 'is-resizing' : ''}`} style={{ height }}>
