@@ -1,5 +1,5 @@
 import useSectionSettings from '../lib/useSectionSettings.js';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import GlassLens from './GlassLens.jsx';
@@ -7,20 +7,27 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import { useAuth } from './AuthProvider.jsx';
 import { useWorkspace } from './WorkspaceProvider.jsx';
+import { useToast } from './Toaster.jsx';
 import ProjectCrmPriority from './ProjectCrmPriority.jsx';
 import ServiceLinks from './ServiceLinks.jsx';
 import ProjectCharter from './ProjectCharter.jsx';
 import ProjectTasks from './ProjectTasks.jsx';
 import ProjectActivity from './projects/ProjectActivity.jsx';
+import ProjectComingUp from './projects/ProjectComingUp.jsx';
+import ProjectBusinessWidget from './business/ProjectBusinessWidget.jsx';
+import ChannelTab from './business/ChannelTab.jsx';
 import { columnsOf } from '../lib/boards.js';
 import { KANBAN_COLUMNS } from '../lib/mockData.js';
 import { queryTable } from '../lib/supabase.js';
 import { projectPath } from '../lib/projectRoutes.js';
+import { KINDS } from '../lib/projectKinds.js';
 import {
-  DEFAULT_PROJECT_LAYOUT, DEFAULT_PROJECT_SIDE_WIDTH, PROJECT_WIDGETS, MIN_PROJECT_WIDGET_HEIGHT,
-  MAX_PROJECT_WIDGET_HEIGHT, moveProjectWidget, projectLayout, projectSideWidth, projectWidgetHeight, projectWidgetHeights,
+  MAIN_PREFIX, MAX_COLUMNS, MAX_PROJECT_WIDGET_HEIGHT, MIN_PROJECT_WIDGET_HEIGHT, PROJECT_WIDGETS,
+  addProjectColumn, addProjectWidget, availableProjectWidgets, defaultProjectLayout, isMainWidget, moveProjectWidget,
+  removeProjectColumn, resolveProjectLayout, serializeProjectLayout, setProjectWidth, updateProjectWidget, widgetFits,
 } from '../lib/projectDashboard.js';
 
+const ProjectMainWidget = lazy(() => import('./ProjectMainWidget.jsx'));
 const EMPTY_SERVICES = [];
 
 function ContextNotes({ project }) {
@@ -51,16 +58,25 @@ function ContextNotes({ project }) {
   </>;
 }
 
-function widgetContent(id, project, patch, taskBoard) {
-  switch (id) {
+function widgetContent(item, { project, patch, taskBoard, onCfg }) {
+  if (isMainWidget(item.id)) {
+    return <Suspense fallback={<p className="project-widget-empty">Loading…</p>}>
+      <ProjectMainWidget id={item.id.slice(MAIN_PREFIX.length)} cfg={item.cfg} onCfg={onCfg} />
+    </Suspense>;
+  }
+  switch (item.id) {
     case 'crm': return <ProjectCrmPriority project={project} />;
-    case 'upcoming': return taskBoard
+    case 'tasks': return taskBoard
       ? <ProjectTasks key={`${taskBoard.id}:${project.todo_column_name}`} board={taskBoard} column={project.todo_column_name} />
-      : <p className="project-widget-empty">No task column linked.</p>;
+      : <p className="project-widget-empty">No task list linked. Link one in project settings.</p>;
+    case 'coming': return <ProjectComingUp project={project} />;
     case 'services': return <ServiceLinks value={project.service_links || EMPTY_SERVICES} onChange={(links) => patch({ service_links: links })} />;
     case 'charter': return <ProjectCharter value={project.charter} onSave={(charter) => patch({ charter })} />;
     case 'context': return <ContextNotes project={project} />;
     case 'activity': return <ProjectActivity project={project} />;
+    case 'channel': return <ChannelTab project={project} patch={patch} compact />;
+    case 'numbers': case 'needs': case 'pipeline': case 'leads': case 'reviews': case 'automations':
+      return <ProjectBusinessWidget project={project} widget={item.id} />;
     case 'canvas': return <>
       {project.excalidraw_preview
         ? <img className="rollup-thumb" src={project.excalidraw_preview} alt="Project canvas preview" />
@@ -71,137 +87,197 @@ function widgetContent(id, project, patch, taskBoard) {
   }
 }
 
-function Widget({ id, editing, lane, height, onResize, onMove, onRemove, project, patch, taskBoard }) {
-  const { title, icon } = PROJECT_WIDGETS[id];
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: !editing });
+function Widget({ item, def, editing, column, columns, onChange, ctx }) {
+  const { title, icon } = def;
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.uid, disabled: !editing });
   const start = useRef(null);
   const currentHeight = (element) => element.closest('.project-widget').getBoundingClientRect().height;
+  const resize = (h) => onChange.update(item.uid, { h });
   function resizeByKey(event) {
     const amount = event.shiftKey ? 48 : 12;
-    const value = height ?? currentHeight(event.currentTarget);
+    const value = item.h ?? currentHeight(event.currentTarget);
     switch (event.key) {
-      case 'ArrowUp': onResize(value - amount); break;
-      case 'ArrowDown': onResize(value + amount); break;
-      case 'Home': onResize(MIN_PROJECT_WIDGET_HEIGHT); break;
-      case 'End': onResize(MAX_PROJECT_WIDGET_HEIGHT); break;
-      case 'Delete': onResize(null); break;
+      case 'ArrowUp': resize(value - amount); break;
+      case 'ArrowDown': resize(value + amount); break;
+      case 'Home': resize(MIN_PROJECT_WIDGET_HEIGHT); break;
+      case 'End': resize(MAX_PROJECT_WIDGET_HEIGHT); break;
+      case 'Delete': resize(null); break;
       default: return;
     }
     event.preventDefault();
   }
-  return <section className={`project-widget project-widget--${id}${isDragging ? ' drag-lens' : ''}`} ref={setNodeRef} data-resized={height != null}
-    style={{ height, transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 2 : undefined }}>
+  return <section className={`project-widget project-widget--${item.id.replace(':', '-')}${isDragging ? ' drag-lens' : ''}`} ref={setNodeRef} data-resized={item.h != null}
+    style={{ height: item.h ?? undefined, transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 2 : undefined }}>
     {isDragging && <GlassLens />}
     <header className="project-widget-title">
       <h2><i className={`ti ${icon}`} aria-hidden="true" />{title}</h2>
       {editing && <div className="project-widget-tools">
-        <button className="btn btn--ghost btn--icon" type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Reorder ${title}`} title={`Reorder ${title}`}><i className="ti ti-grip-vertical" /></button>
-        <button className="btn btn--ghost btn--icon" type="button" onClick={onMove} aria-label={`Move ${title} to ${lane ? 'main' : 'side'} column`} title={`Move to ${lane ? 'main' : 'side'} column`}><i className={`ti ti-arrow-${lane ? 'left' : 'right'}`} /></button>
-        <button className="btn btn--ghost btn--icon" type="button" onClick={onRemove} aria-label={`Hide ${title}`} title={`Hide ${title}`}><i className="ti ti-x" /></button>
+        <button className="btn btn--ghost btn--icon" type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Reorder ${title}`} title="Drag to move"><i className="ti ti-grip-vertical" /></button>
+        {column > 0 && <button className="btn btn--ghost btn--icon" type="button" onClick={() => onChange.move(item.uid, column - 1)} aria-label={`Move ${title} left`} title="Move left"><i className="ti ti-arrow-left" /></button>}
+        {column < columns - 1 && <button className="btn btn--ghost btn--icon" type="button" onClick={() => onChange.move(item.uid, column + 1)} aria-label={`Move ${title} right`} title="Move right"><i className="ti ti-arrow-right" /></button>}
+        <button className="btn btn--ghost btn--icon" type="button" onClick={() => onChange.move(item.uid, null)} aria-label={`Remove ${title}`} title="Remove"><i className="ti ti-x" /></button>
       </div>}
     </header>
-    <div className="project-widget-content" inert={editing ? '' : undefined}>{widgetContent(id, project, patch, taskBoard)}</div>
+    <div className="project-widget-content" inert={editing ? '' : undefined}>
+      {widgetContent(item, { ...ctx, onCfg: (cfgPatch) => onChange.cfg(item.uid, cfgPatch) })}
+    </div>
     {editing && <div className="project-widget-resize" role="separator" aria-orientation="horizontal" tabIndex={0}
       aria-label={`Resize ${title}`} aria-valuemin={MIN_PROJECT_WIDGET_HEIGHT} aria-valuemax={MAX_PROJECT_WIDGET_HEIGHT}
-      aria-valuenow={height ?? MIN_PROJECT_WIDGET_HEIGHT} aria-valuetext={height == null ? 'Automatic height' : `${height} pixels`}
+      aria-valuenow={item.h ?? MIN_PROJECT_WIDGET_HEIGHT} aria-valuetext={item.h == null ? 'Automatic height' : `${item.h} pixels`}
       title="Drag or use arrow keys to resize. Double-click to reset."
-      onKeyDown={resizeByKey} onDoubleClick={() => onResize(null)}
+      onKeyDown={resizeByKey} onDoubleClick={() => resize(null)}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         start.current = { y: event.clientY, height: currentHeight(event.currentTarget) };
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
-      onPointerMove={(event) => { if (start.current) onResize(start.current.height + event.clientY - start.current.y); }}
+      onPointerMove={(event) => { if (start.current) resize(start.current.height + event.clientY - start.current.y); }}
       onLostPointerCapture={() => { start.current = null; }}
     />}
   </section>;
 }
 
-function Column({ index, widgets, editing, onChange, heights, onResize, project, patch, taskBoard }) {
-  const { setNodeRef, isOver } = useDroppable({ id: `column-${index}`, disabled: !editing });
+function Column({ index, items, width, count, editing, defs, onChange, onAdd, ctx }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `pcol-${index}`, disabled: !editing });
   return <div className="project-widgets-column" ref={setNodeRef} data-drop={isOver}>
-    <SortableContext items={widgets} strategy={verticalListSortingStrategy}>
-      {widgets.map((id) => <Widget key={id} id={id} project={project} patch={patch} taskBoard={taskBoard} editing={editing} lane={index}
-        height={heights[id]} onResize={(height) => onResize(id, height)} onMove={() => onChange(id, 1 - index)} onRemove={() => onChange(id)} />)}
+    {editing && <div className="project-column-tools">
+      <button type="button" className="btn btn--ghost btn--icon btn--xs" disabled={width <= 1} onClick={() => onChange.width(index, width - 0.5)} aria-label="Narrower" title="Narrower"><i className="ti ti-minus" /></button>
+      <span className="list-row-meta">Width {width}</span>
+      <button type="button" className="btn btn--ghost btn--icon btn--xs" disabled={width >= 4} onClick={() => onChange.width(index, width + 0.5)} aria-label="Wider" title="Wider"><i className="ti ti-plus" /></button>
+      {count > 1 && <button type="button" className="btn btn--ghost btn--icon btn--xs" onClick={() => onChange.removeColumn(index)} aria-label="Remove column" title="Remove column (its widgets move next door)"><i className="ti ti-trash" /></button>}
+    </div>}
+    <SortableContext items={items.map((it) => it.uid)} strategy={verticalListSortingStrategy}>
+      {items.map((item) => defs(item.id) && <Widget key={item.uid} item={item} def={defs(item.id)} editing={editing} column={index} columns={count} onChange={onChange} ctx={ctx} />)}
     </SortableContext>
-    {editing && !widgets.length && <div className="project-widgets-drop">Drop a widget here</div>}
+    {editing && !items.length && <div className="project-widgets-drop">Drop a widget here</div>}
+    {editing && <button type="button" className="btn btn--ghost project-widget-add" onClick={() => onAdd(index)}><i className="ti ti-plus" aria-hidden="true" /> Add widget</button>}
   </div>;
 }
 
+function Picker({ column, project, layout, mainWidgets, onPick, onClose }) {
+  const [query, setQuery] = useState('');
+  const match = (w) => !query || `${w.title} ${w.description}`.toLowerCase().includes(query.toLowerCase());
+  const own = availableProjectWidgets(layout, project).map((id) => ({ id, ...PROJECT_WIDGETS[id] })).filter(match);
+  const groups = [...new Set(own.map((w) => w.group))].map((group) => [group, own.filter((w) => w.group === group)]);
+  const main = (mainWidgets || []).filter(match);
+  const mainGroups = [...new Set(main.map((w) => w.group))].map((group) => [`Dashboard · ${group}`, main.map((w) => ({ ...w, id: MAIN_PREFIX + w.id })).filter((w) => w.group === group)]);
+  return <div className="project-picker" role="dialog" aria-label="Add widget">
+    <div className="project-picker-head">
+      <input className="input" autoFocus type="search" placeholder="Search widgets" value={query} onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }} />
+      <button type="button" className="btn btn--ghost btn--icon" onClick={onClose} aria-label="Close"><i className="ti ti-x" /></button>
+    </div>
+    {[...groups, ...mainGroups].map(([group, widgets]) => widgets.length > 0 && <div key={group} className="project-picker-group">
+      <h3>{group}</h3>
+      {widgets.map((w) => <button key={w.id} type="button" className="project-picker-item" onClick={() => onPick(w.id, column)}>
+        <i className={`ti ${w.icon}`} aria-hidden="true" />
+        <span><strong>{w.title}</strong><small>{w.description}</small></span>
+      </button>)}
+    </div>)}
+    {!mainWidgets && <p className="list-row-meta">Loading dashboard widgets…</p>}
+  </div>;
+}
+
+/**
+ * The project dashboard. Works like the main dashboard: Customize, then add widgets (this
+ * project's own or any main-dashboard widget), drag them between up to four columns, size
+ * columns and heights. A layout can be kept for this project or used for every project of
+ * its kind (every business, every channel…).
+ */
 export default function ProjectDashboard({ project, patch }) {
   const { settings, updateUiPreferences, user } = useAuth();
   const { todoBoards } = useWorkspace();
-  const boards = todoBoards.rows.filter((board) => board.user_id === user?.id && !board.id.startsWith('tmp-'));
+  const toast = useToast();
+  const kind = project.kind || 'project';
+  const boards = todoBoards.rows.filter((board) => board.user_id === user?.id && !String(board.id).startsWith('tmp-'));
   const taskBoard = boards.find((board) => board.id === project.todo_board_id && columnsOf(board, KANBAN_COLUMNS).includes(project.todo_column_name));
   const preference = `projectDashboard-${project.id}`;
-  const saved = settings?.ui_preferences?.[preference];
+  const resolved = useMemo(() => resolveProjectLayout(settings?.ui_preferences, project), [settings?.ui_preferences, project]);
   const [draft, setDraft] = useState(null);
+  const [picker, setPicker] = useState(null); // column index
+  const [mainWidgets, setMainWidgets] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const layout = draft?.columns || projectLayout(saved?.columns);
-  const sideWidth = draft?.sideWidth ?? projectSideWidth(saved?.sideWidth);
-  const heights = draft?.heights ?? projectWidgetHeights(saved?.heights);
-  useSectionSettings('layout', setDraft, { columns: layout, sideWidth, heights });
-  const crmEnabled = Boolean(project.crm_board_id);
-  const visibleLayout = crmEnabled ? layout : layout.map((column) => column.filter((id) => id !== 'crm'));
-  const available = Object.keys(PROJECT_WIDGETS).filter((id) =>
-    (id !== 'crm' || crmEnabled) && !layout.some((column) => column.includes(id))
-  );
+  const editing = Boolean(draft);
+  const layout = draft || resolved.layout;
+  useSectionSettings('layout', setDraft, resolved.layout);
+
+  // The main dashboard's widget list only downloads once someone customizes.
+  useEffect(() => {
+    if (!editing || mainWidgets) return;
+    import('./ProjectMainWidget.jsx').then((m) => setMainWidgets(m.MAIN_WIDGETS)).catch(() => setMainWidgets([]));
+  }, [editing, mainWidgets]);
+
+  const mainDefs = useMemo(() => new Map((mainWidgets || []).map((w) => [MAIN_PREFIX + w.id, w])), [mainWidgets]);
+  const defs = (id) => (isMainWidget(id) ? mainDefs.get(id) || { title: 'Dashboard widget', icon: 'ti-layout-dashboard' } : PROJECT_WIDGETS[id]);
+  const visible = layout.columns.map((col) => col.filter((it) => widgetFits(it.id, project)));
+  const edit = (fn) => setDraft((current) => (current ? fn(current) : current));
+  // Widget settings (folds, ranges…) save straight away outside Customize, like the main dashboard.
+  const saveNow = (next) => updateUiPreferences(preference, serializeProjectLayout(next))
+    .catch(() => toast({ tone: 'error', message: 'Could not save the dashboard.' }));
+  const onChange = {
+    move: (uid, column, before) => edit((l) => moveProjectWidget(l, uid, column, before)),
+    update: (uid, p) => edit((l) => updateProjectWidget(l, uid, p)),
+    cfg: (uid, cfgPatch) => {
+      const apply = (l) => updateProjectWidget(l, uid, { cfg: { ...l.columns.flat().find((it) => it.uid === uid)?.cfg, ...cfgPatch } });
+      if (draft) edit(apply); else saveNow(apply(layout));
+    },
+    width: (index, value) => edit((l) => setProjectWidth(l, index, value)),
+    removeColumn: (index) => edit((l) => removeProjectColumn(l, index)),
+  };
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
-  const change = (id, column, before) => {
-    if (!saving) setDraft((current) => ({ ...current, columns: moveProjectWidget(current.columns, id, column, before) }));
-  };
-  const resize = (id, value) => {
-    if (saving) return;
-    setDraft((current) => ({ ...current, heights: { ...current.heights, [id]: projectWidgetHeight(value) } }));
-  };
 
   function dragEnd({ active, over }) {
     if (!over || active.id === over.id) return;
-    const column = over.id === 'column-0' ? 0 : over.id === 'column-1' ? 1
-      : layout.findIndex((items) => items.includes(over.id));
-    if (column >= 0) change(active.id, column, over.id.startsWith('column-') ? undefined : over.id);
+    const overColumn = String(over.id).startsWith('pcol-') ? Number(String(over.id).slice(5))
+      : layout.columns.findIndex((col) => col.some((it) => it.uid === over.id));
+    if (overColumn >= 0) onChange.move(active.id, overColumn, String(over.id).startsWith('pcol-') ? undefined : over.id);
   }
 
-  async function save() {
+  async function save(asTemplate = false) {
     setSaving(true);
-    setError('');
     try {
-      await updateUiPreferences(preference, { ...draft, heights: projectWidgetHeights(draft.heights) });
+      const payload = serializeProjectLayout(draft);
+      await updateUiPreferences(preference, payload);
+      if (asTemplate) await updateUiPreferences(`projectDashboard-default-${kind}`, payload);
       setDraft(null);
+      setPicker(null);
+      if (asTemplate) toast(`Saved. New ${KINDS[kind].plural.toLowerCase()} start with this layout.`);
     } catch (reason) {
-      setError(reason.message || 'Could not save the dashboard.');
+      toast({ tone: 'error', message: reason.message || 'Could not save the dashboard.' });
     } finally {
       setSaving(false);
     }
   }
 
-  return <section className="project-dashboard" aria-label="Project dashboard">
-    {draft && <div className="project-dashboard-toolbar">
-        <label className="project-column-width"><span>Side column width</span>
-          <input type="range" min="26" max="48" value={sideWidth} disabled={saving} onChange={(event) => setDraft({ ...draft, sideWidth: event.target.valueAsNumber })} />
-        </label>
-        {available.length > 0 && <select className="select" aria-label="Add widget" value="" disabled={saving} onChange={(event) => {
-          const id = event.target.value;
-          if (id) change(id, id === 'services' ? 1 : 0);
-        }}>
-          <option value="">Add widget</option>
-          {available.map((id) => <option key={id} value={id}>{PROJECT_WIDGETS[id].title}</option>)}
-        </select>}
-        <button className="btn btn--ghost" disabled={saving} onClick={() => setDraft({ columns: DEFAULT_PROJECT_LAYOUT, sideWidth: DEFAULT_PROJECT_SIDE_WIDTH, heights: {} })}>Reset</button>
-        <button className="btn btn--ghost" disabled={saving} onClick={() => { setDraft(null); setError(''); }}>Cancel</button>
-        <button className="btn btn--accent" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save layout'}</button>
+  const empty = visible.every((col) => !col.length);
+  return <section className={`project-dashboard${editing ? ' is-editing' : ''}`} aria-label="Project dashboard">
+    {editing ? <div className="project-dashboard-toolbar">
+      {layout.columns.length < MAX_COLUMNS && <button className="btn btn--ghost" disabled={saving} onClick={() => edit(addProjectColumn)}><i className="ti ti-columns-3" /> Add column</button>}
+      <button className="btn btn--ghost" disabled={saving} onClick={() => setDraft(defaultProjectLayout(kind))}>Reset</button>
+      <button className="btn btn--ghost" disabled={saving} onClick={() => { setDraft(null); setPicker(null); }}>Cancel</button>
+      <button className="btn btn--ghost" disabled={saving} onClick={() => save(true)} title={`New and untouched ${KINDS[kind].plural.toLowerCase()} use this layout`}>
+        Use for every {KINDS[kind].label.toLowerCase()}
+      </button>
+      <button className="btn btn--accent" disabled={saving} onClick={() => save(false)}>{saving ? 'Saving…' : 'Done'}</button>
+    </div> : <button type="button" className="btn btn--ghost btn--icon project-dashboard-customize" onClick={() => setDraft(resolved.layout)}
+      aria-label="Customize dashboard" title="Customize dashboard"><i className="ti ti-adjustments-horizontal" /></button>}
+    {picker != null && <Picker column={picker} project={project} layout={layout} mainWidgets={mainWidgets}
+      onClose={() => setPicker(null)}
+      onPick={(id, column) => { edit((l) => addProjectWidget(l, id, column)); setPicker(null); }} />}
+    {!editing && empty && <div className="placeholder">
+      <i className="ti ti-layout-dashboard" />
+      <h2>Nothing on this dashboard</h2>
+      <button className="btn btn--accent" onClick={() => setDraft(resolved.layout)}>Customize</button>
     </div>}
-    {error && <p className="project-error" role="alert">{error}</p>}
-    {!draft && visibleLayout.every((column) => !column.length) && <p className="project-widget-empty">Open Project settings and choose Customize dashboard to add widgets.</p>}
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={dragEnd}>
-      <div className="project-widgets" style={{ '--project-side-width': `${sideWidth}fr`, '--project-main-width': `${100 - sideWidth}fr` }}
-        data-single={!draft && visibleLayout.some((column) => !column.length)}>
-        {visibleLayout.map((widgets, index) => (draft || widgets.length > 0) && <Column key={index} index={index} widgets={widgets}
-          editing={!!draft} onChange={change} heights={heights} onResize={resize} project={project} patch={patch} taskBoard={taskBoard} />)}
+      <div className="project-widgets" data-count={layout.columns.length}
+        style={{ '--pcols': visible.map((items, i) => (editing || items.length ? `minmax(0, ${layout.widths[i]}fr)` : null)).filter(Boolean).join(' ') || 'minmax(0, 1fr)' }}>
+        {visible.map((items, index) => (editing || items.length > 0) && <Column key={index} index={index} items={items}
+          width={layout.widths[index]} count={layout.columns.length} editing={editing} defs={defs} onChange={onChange}
+          onAdd={setPicker} ctx={{ project, patch, taskBoard }} />)}
       </div>
     </DndContext>
   </section>;

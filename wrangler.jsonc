@@ -18,6 +18,10 @@
   //   CALDAV_SECRET (optional; encrypts saved iCloud passwords, else the service-role key is used)
   //   Optional AI limits (see .env.example): AI_DAILY_USD_LIMIT, AI_DAILY_REQUEST_LIMIT,
   //   AI_BURST_PER_MINUTE, AI_ALLOWED_EMAILS
+  //   Business workspaces (docs/business-workspaces.md): RESEND_API_KEY, BUSINESS_EMAIL_FROM,
+  //   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER (optional default sender),
+  //   BUSINESS_GOOGLE_REDIRECT_URI (optional; defaults to FRONTEND_URL + /api/business/google/callback),
+  //   BUSINESS_OAUTH_SECRET (optional; signs Google sign-in state, else the service-role key)
   //
   // NOTE: VITE_* values are ALSO baked into the frontend at build time from
   // .env — keep .env and the Worker secrets in sync.
@@ -27,7 +31,7 @@
   // Preserve dashboard-set variables across wrangler deploys
   "keep_vars": true,
   "triggers": {
-    "crons": ["*/15 * * * *"]
+    "crons": ["*/5 * * * *"]
   },
   "vars": {
     "FRONTEND_URL": "https://ctrlpanel.cwmccann.pro",

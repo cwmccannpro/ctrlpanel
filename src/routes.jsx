@@ -31,6 +31,9 @@ const loaders = {
 };
 // Public only. Keep marketing assets out of the signed-in prefetch queue.
 export const Landing = lazy(() => import('./pages/Landing.jsx'));
+// Public business pages: a lead form and a review request. Customers never sign in.
+export const PublicForm = lazy(() => import('./pages/PublicForm.jsx'));
+export const PublicReview = lazy(() => import('./pages/PublicReview.jsx'));
 const Dashboard = lazy(loaders.Dashboard);
 const Inbox = lazy(loaders.Inbox);
 const Employee = lazy(loaders.Employee);
@@ -89,6 +92,9 @@ function LegacyTaskRoute() {
 
 export const appChildren = [
   { path: 'inbox', element: <Inbox /> },
+  // Agency merged into the Business page (/projects) on 2026-12-21.
+  { path: 'agency', element: <Navigate to="/projects?kind=business" replace /> },
+  { path: 'business', element: <Navigate to="/projects" replace /> },
   { path: 'employees/:id', element: <Employee /> },
   { path: 'read', element: <Read /> },
   { path: 'read/:bookId', element: <OpenReadPdf /> },

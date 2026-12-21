@@ -1,5 +1,38 @@
 # CTRLpanel — Project Context for Agents
 
+## Business workspaces / agency mode (2026-12-21)
+- **One Business section**: `/projects` (sidebar folder "Business", id still `folder:projects`) lists projects, businesses
+  and channels, filtered by `?kind=project|business|channel`. `projects.kind` + `projects.channel` jsonb (same migration);
+  `lib/projectKinds.js` (`kindOf` also treats a project with a businesses row as a business). The Businesses filter is the
+  old Agency view (numbers, needs, per-business table); `/agency` and `/business` redirect. "New" offers New project /
+  business / channel (also `?new=<kind>`, the palette and the sidebar + menu); `ProjectCreate` takes `kind`.
+- **Channels** = Shorts channels made with Content Factory (desktop-only folders + `publisher.mjs` CLI, no API). The Channel
+  tab (`ChannelTab.jsx`) holds slug/engine/platforms/cadence, links Socials accounts, and copies a setup prompt for Claude
+  in the Content Factory folder; setup tasks land on a **Channels** board column. A desktop bridge for status is future work.
+- **Project page sections** (`lib/projectSections.js`): one flat list, no nested nav. Dashboard, then for a business
+  Pipeline / Contacts / Reviews / Automations, then Channel / CRM when they apply, Excalidraw, Context, and Business setup
+  last. URLs are `/projects/:id/<section>`; old `/business?view=x` links redirect. The list runs **vertically beside the
+  content when the main nav is the top bubble bar** and **horizontally under the header when the main nav is the sidebar**
+  (phones: horizontal). Businesses hide the open-tasks glance bar. The header is one slim line (breadcrumb with the
+  name, stepper, status, pin); there is no big title or description line.
+- **CRM sheets live in projects** (2026-12-21): no CRM folder in the main nav. Every project has a Contacts section: for a
+  business, its contacts with the linked CRM sheet underneath; for other kinds, the linked sheet (`ProjectCrm`).
+  `/projects/:id/crm` and `/crm/:id` of a linked sheet redirect to that Contacts section; `/crm` (palette "CRM sheets")
+  remains for sheets not linked yet, which the Business page also lists. `BusinessScope` loads business data once per page.
+- **Project dashboard v2** (`lib/projectDashboard.js`, `components/ProjectDashboard.jsx`): Customize like the main
+  dashboard: 1–4 columns with widths, add/remove/drag/resize widgets, any main-dashboard panel (`main:<id>`, via
+  `ProjectMainWidget.jsx`), plus project, business and channel widgets filtered by kind. Saved per project in
+  `ui_preferences['projectDashboard-<id>']`; "Use for every <kind>" saves `projectDashboard-default-<kind>`, which
+  projects without their own layout use. v1 layouts (`columns` of ids, `sideWidth`, `heights`) migrate on read.
+- A business's tools live in `components/business/`. Data: `businesses` + `business_*` tables (owner RLS,
+  same-owner triggers; `business_google_tokens` service-role only), migration `20261221-business-workspaces.sql`.
+- Pure rules shared by browser and backend: `lib/business.js`. Browser data layer: `lib/businessStore.js`.
+  Engine + public routes + Google Business Profile: `backend/business.js` (`/api/business/*` Bearer,
+  `/api/public/forms|reviews/*` no auth). Worker cron now ticks every 5 minutes; older jobs keep 15-minute cadence.
+- Task connection: business tasks land in the project's linked column (a **Clients** board column is created
+  and linked when missing). Customers never sign in; no team seats or sharing (owner-only rule still holds).
+- Setup and behaviour: `docs/business-workspaces.md`. Tests: `tests/business.test.mjs`.
+
 ## Calendar and project task lists (2026-12-18)
 - Calendar is the single navigation item. Day (phone default), Week (desktop default) and Month share the task tray. Full view uses `/calendar?view=tasks`. The Kanban editor lives at `/calendar/board/:boardId?`, with redirects preserving old `/todo` board, column and task links.
 - `TaskTray.jsx` uses a local Customize draft. Done saves `ui_preferences.calendar.taskLayout` through the existing merge RPC. Each widget stores its project ID and optional dimensions. Other tasks collects open work outside the selected lists. See `lib/calendarTasks.js` and `tests/calendarTasks.test.mjs`.

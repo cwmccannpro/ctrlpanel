@@ -12,6 +12,7 @@
 // ============================================================
 import { handleAiRequest } from '../backend/ai.js';
 import { handleInboxRequest, renewInboxConnections } from '../backend/inbox.js';
+import { handleBusinessRequest, runScheduledBusiness } from '../backend/business.js';
 import { runScheduledWorkspaceReview } from '../backend/workspaceReview.js';
 import { handleAgentUsage } from '../backend/agentUsage.js';
 import { contextRequest } from '../backend/knowledge.js';
@@ -41,10 +42,15 @@ export default {
       if (typeof value === 'string' && process.env[key] === undefined) process.env[key] = value;
     }
     const date = new Date(controller.scheduledTime);
-    await Promise.all([
-      runScheduledWorkspaceReview(controller.scheduledTime),
+    // The cron ticks every 5 minutes for business automations; the older jobs keep their 15-minute cadence.
+    const quarter = date.getUTCMinutes() % 15 === 0;
+    const results = await Promise.allSettled([
+      quarter ? runScheduledWorkspaceReview(controller.scheduledTime) : Promise.resolve(),
       date.getUTCHours() === 4 && date.getUTCMinutes() === 0 ? renewInboxConnections() : Promise.resolve(),
+      runScheduledBusiness(controller.scheduledTime),
     ]);
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
   },
 
   async fetch(request, env, ctx) {
@@ -60,6 +66,7 @@ export default {
 
     try {
       if (pathname.startsWith('/api/inbox/')) return handleInboxRequest(request);
+      if (pathname.startsWith('/api/business/') || pathname.startsWith('/api/public/')) return handleBusinessRequest(request);
       if (pathname.startsWith('/api/room/')) return handleRoomRequest(request);
       if (pathname.startsWith('/api/caldav/')) return handleCaldavRequest(request);
       if (pathname === '/api/knowledge/notes') {

@@ -241,7 +241,7 @@
   .projects-kpis dd { font-size: 20px; }
   .pboard-col { flex-basis: min(84vw, 320px); }
   .pglance > div { flex: 1 1 33%; border-bottom: 1px solid var(--border); }
-  .project-crumbs-nav { display: none; }
+  .project-crumbs-nav, .project-topline .pstepper { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pcard, .pstrip-pill, .pmenu-list { transition: none; animation: none; }
@@ -275,3 +275,9 @@
   .projects-page .pstrip { gap: 3px; }
   .projects-page .pstrip-pill { gap: 5px; padding-inline: 8px; }
 }
+
+.projects-loose-crm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 20px 0 0; font-size: 13px; color: var(--text-secondary); }
+.projects-loose-crm a { display: inline-flex; align-items: center; gap: 5px; color: var(--text-primary); text-decoration: none; }
+.projects-loose-crm a:hover { color: var(--accent); }
+.project-sheet { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+.project-sheet-add { margin-top: 20px; }

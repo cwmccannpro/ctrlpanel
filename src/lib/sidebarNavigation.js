@@ -1,5 +1,5 @@
 import { socialSections } from './socialPlatforms.js';
-import { crmPath, projectPath } from './projectRoutes.js';
+import { projectPath } from './projectRoutes.js';
 
 // Stable route/folder IDs keep visibility choices intact after a rename.
 // `dock: true` links start at the bottom until the user changes their placement.
@@ -74,7 +74,8 @@ export function socialSidebarFolders(preferences) {
     .map(([id, label]) => ({ id, label, icon: 'ti-folder', emptyLabel: 'No accounts in this folder', items: [] }));
 }
 
-export function sidebarNavigation({ projects = [], crmBoards = [], socials, socialFolders } = {}) {
+// CRM sheets are not a nav entry: each one lives in its project's Contacts section.
+export function sidebarNavigation({ projects = [], socials, socialFolders } = {}) {
   const folders = socialSidebarFolders(socialFolders);
   const folderItems = new Map(folders.map((folder) => [folder.id, folder.items]));
   const socialItems = [...folders];
@@ -86,11 +87,8 @@ export function sidebarNavigation({ projects = [], crmBoards = [], socials, soci
     links: TOP_LINKS,
     folders: [
       {
-        id: 'folder:crm', label: 'CRM', icon: 'ti-users', indexTo: crmPath(), emptyLabel: 'No CRM pages yet',
-        items: crmBoards.map((board) => ({ label: board.name || 'Untitled', to: crmPath(board.id) })),
-      },
-      {
-        id: 'folder:projects', label: 'Projects', icon: 'ti-folder', indexTo: '/projects', emptyLabel: 'No projects yet',
+        // Projects, client businesses and channels live together under Business.
+        id: 'folder:projects', label: 'Business', icon: 'ti-briefcase', indexTo: '/projects', emptyLabel: 'Nothing here yet',
         items: projects.map((p) => ({
           label: p.name || 'Untitled', to: projectPath(p.id), contextTo: projectPath(p.id, 'context'),
         })),
