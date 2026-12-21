@@ -10,7 +10,6 @@ import { todoColumnPath } from '../lib/links.js';
 import { dayLoad, durationLabel } from '../lib/taskBlocks.js';
 import { useTaskDrag } from '../lib/taskDrag.js';
 import { refreshCalendarEvents, useCalendarSources } from '../lib/useCalendarEvents.js';
-import { useTaskPlanner } from '../lib/useTaskPlanner.js';
 import { GRID } from '../lib/weekLayout.js';
 import { upNext } from '../lib/upNext.js';
 import '../styles/dayplan.css';
@@ -35,7 +34,7 @@ const atMin = (d, m) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 
  * the timeline too; the in-flight drag is shared through lib/taskDrag.js. Blocks that
  * overlap each other or a calendar event sit side by side (lanes from weekLayout.js).
  */
-export default function DayPlanPanel({ cfg = {}, onCfg = () => {} }) {
+export default function DayPlanPanel({ planner, cfg = {}, onCfg = () => {} }) {
   const navigate = useNavigate();
   const { events, providers } = useCalendarSources();
   const timeline = useRef(null);
@@ -45,7 +44,6 @@ export default function DayPlanPanel({ cfg = {}, onCfg = () => {} }) {
   useEffect(() => { if (!resizing) setHeight(saved); }, [saved]); // eslint-disable-line react-hooks/exhaustive-deps
   const writable = providers.length > 0;
   const [editing, setEditing] = useState(null);
-  const planner = useTaskPlanner();
   const [offset, setOffset] = useState(0);
   const [drag, setDrag] = useTaskDrag();
   const [now, setNow] = useState(() => new Date());
@@ -146,8 +144,8 @@ export default function DayPlanPanel({ cfg = {}, onCfg = () => {} }) {
       {dayItems.length > 0 && <div className="dp-stats">
         <div><b>{durationLabel(load.busy)}</b><span>booked</span></div>
         <div><b>{durationLabel(Math.max(0, load.free))}</b><span>free</span></div>
-        <div><b>{eventCount}</b><span>events</span></div>
-        <div><b>{dayTasks.filter((t) => t.done).length}/{dayTasks.length}</b><span>tasks</span></div>
+        <div><b>{eventCount}</b><span>{eventCount === 1 ? 'event' : 'events'}</span></div>
+        {dayTasks.length > 0 && <div><b>{dayTasks.filter((t) => t.done).length}/{dayTasks.length}</b><span>tasks</span></div>}
       </div>}
       {load.busy > 0 && <div className="dp-load" aria-hidden="true"><i style={{ width: `${Math.min(100, (load.busy / (18 * 60)) * 100)}%` }} /></div>}
 

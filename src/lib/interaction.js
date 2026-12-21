@@ -43,9 +43,9 @@ export function trackGlassLight(event) {
 // Move only the selected glass pill. Its label and hit target stay put.
 function glideSelection(control) {
   if (!window.KeyframeEffect || !('pseudoElement' in KeyframeEffect.prototype)) return;
-  const target = control.closest('.segmented > button, .settings-rail > a, .nav-item, .bubble');
+  const target = control.closest('.segmented > button, .health-jump > a, .settings-rail > a, .nav-item, .bubble');
   const group = target?.closest('.segmented, .settings-rail, .sidebar, .bubble-list');
-  const previous = group?.querySelector('.segmented > .active, .settings-rail > [aria-current], .nav-item.active, .bubble.current');
+  const previous = group?.querySelector('.segmented > .active, .health-jump > [aria-current], .settings-rail > [aria-current], .nav-item.active, .bubble.current');
   if (!previous || target === previous) return;
   const from = previous.getBoundingClientRect();
   requestAnimationFrame(() => {

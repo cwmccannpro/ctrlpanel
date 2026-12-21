@@ -16,7 +16,7 @@
 .app-shell .bubble > a, .app-shell .bubble > button { font-size: 12.5px; gap: 6px; }
 .app-shell .bubble:not(.current) > :is(a,button) { color: var(--text-secondary); }
 .app-shell .bubble:is(:hover,:focus-within) > :is(a,button) { color: var(--text-primary); }
-.app-shell .bubble:is(:hover,:focus-within) { background: var(--hover-fill); border-radius: 8px; }
+.app-shell .bubble:is(:hover,:focus-within) { background: var(--hover-fill); }
 .app-shell .bubble + .bubble::before { background: var(--subtle-line); height: 14px; }
 .app-shell .bubble.current > :is(a,button) { box-shadow: none; }
 .app-shell .bubble.current > a .ti { color: color-mix(in srgb, var(--accent) 72%,var(--text-primary)); }
@@ -160,7 +160,11 @@
   color: var(--text-primary); background: var(--hover-fill);
 }
 .app-shell .nav-section-row > button[aria-expanded=true] > .ti-chevron-down { rotate: none; }
-.app-shell .bubble-list .bubble { border-radius: 20px; }
+.app-shell .bubble-nav :is(.bubble, .bubble > a, .bubble > button),
+.app-shell .bubble-nav > :is(button,a) { border-radius: 999px; }
+.app-shell .bubble-nav .bubble > :is(a,button):hover { background: transparent; }
+.app-shell .bubble:not(.current):is(:hover,:focus-within)::before,
+.app-shell .bubble:is(:hover,:focus-within) + .bubble::before { opacity: 0; }
 .app-shell .bubble.current + .bubble::before, .app-shell .bubble.current::before { opacity: 0; }
 .app-shell .bubble-nav > a[aria-current] { border-radius: 50%; background: var(--accent-dim); }
 .app-shell .bubble-menu :is(a,button):focus-visible { outline-offset: -2px; }
@@ -229,3 +233,8 @@
     background: var(--bg-surface); backdrop-filter: none; -webkit-backdrop-filter: none;
   }
 }
+
+.app-shell .crm-page-toolbar .page-title { margin: 0 auto 0 0; }
+.app-shell .crm-page-toolbar:has(.page-title) { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.app-shell .crm-page-toolbar:has(.page-title) .select { max-width: min(45%, 280px); }
+.app-shell .crm-page-list > .crm-empty:only-child { background: none; border: 0; box-shadow: none; }

@@ -8,8 +8,7 @@ export default function Crm() {
 
   return (
     <div className="fade-in">
-      <div className="page-header"><h1 className="page-title">CRM</h1></div>
-      <ProjectCrm key={boardId || 'index'} boardId={boardId} onBoardChange={(id) => navigate(crmPath(id))} />
+      <ProjectCrm showTitle key={boardId || 'index'} boardId={boardId} onBoardChange={(id) => navigate(crmPath(id))} />
     </div>
   );
 }

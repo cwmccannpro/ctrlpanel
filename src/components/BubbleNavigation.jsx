@@ -155,6 +155,7 @@ export default function BubbleNavigation() {
 
   return <nav aria-label="Sections" className="bubble-nav">
     {(edges.left || edges.right) && <button className="bubble-prev" aria-label="Previous sections" disabled={!edges.left} onClick={() => step(-1)}><i className="ti ti-chevron-left" /></button>}
+    {(edges.left || edges.right) && <button className="bubble-next" aria-label="Next sections" disabled={!edges.right} onClick={() => step(1)}><i className="ti ti-chevron-right" /></button>}
     <SidebarCreate>{create => <div className="bubble-scroll" ref={strip}
       data-left={edges.left} data-right={edges.right} onScroll={() => {
       measure();
@@ -164,7 +165,6 @@ export default function BubbleNavigation() {
         {entries.map(entry => renderEntry(entry, create))}
       </div>
     </div>}</SidebarCreate>
-    {(edges.left || edges.right) && <button className="bubble-next" aria-label="Next sections" disabled={!edges.right} onClick={() => step(1)}><i className="ti ti-chevron-right" /></button>}
     {graph && <Link to={graph.to} aria-label={graph.label} title={graph.label}
       aria-current={location.pathname === graph.to ? 'page' : undefined}>
       <i className={'ti ' + graph.icon} aria-hidden="true" />

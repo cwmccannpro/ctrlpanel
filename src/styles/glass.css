@@ -97,13 +97,13 @@
       border-color: var(--sheet-rim);
       box-shadow: var(--lens-edge);
     }
-    .app-shell.has-glass :is(.segmented > button.active, .bubble.current, .nav-item.active, .settings-rail a[aria-current]) {
+    .app-shell.has-glass :is(.segmented > button.active, .health-jump > [aria-current], .bubble.current, .nav-item.active, .settings-rail a[aria-current]) {
       position: relative; isolation: isolate; background: transparent; box-shadow: none;
     }
-    .app-shell.has-glass :is(.segmented > button.active, .bubble.current, .nav-item.active, .settings-rail a[aria-current])::after {
+    .app-shell.has-glass :is(.segmented > button.active, .health-jump > [aria-current], .bubble.current, .nav-item.active, .settings-rail a[aria-current])::after {
       content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
     }
-    .app-shell.has-glass :is(.segmented > button.active, .bubble.current, .nav-item.active, .settings-rail a[aria-current])::after,
+    .app-shell.has-glass :is(.segmented > button.active, .health-jump > [aria-current], .bubble.current, .nav-item.active, .settings-rail a[aria-current])::after,
     .app-shell.has-glass :is(.pstrip-pill.is-on, .calendar-tray-toggle.on, .nav-subitem.active) {
       background: var(--lens), color-mix(in srgb, var(--text-primary) 8%, transparent);
       box-shadow: var(--lens-edge);
@@ -122,6 +122,67 @@
       border-color: var(--sheet-rim);
     }
     .has-glass select option { color: var(--text-primary); background: var(--bg-elevated); }
+    .app-shell.has-glass :is(.tray-filters,.projects-tools,.crm-page-toolbar) :is(.select,.input),
+    .app-shell.has-glass select.dash2-select {
+      border: 1px solid var(--sheet-rim);
+      border-radius: 999px;
+      background-color: color-mix(in srgb, var(--bg-elevated) 38%, transparent);
+      box-shadow: var(--lens-edge);
+    }
+    .app-shell.has-glass select.dash2-select {
+      padding: 6px 10px;
+      text-transform: none;
+      letter-spacing: normal;
+      font-size: 12px;
+    }
+    .app-shell.has-glass :is(.tray-filters,.projects-tools,.crm-page-toolbar) :is(.select,.input):focus-visible,
+    .app-shell.has-glass select.dash2-select:focus-visible {
+      outline: 2px solid color-mix(in srgb,var(--accent) 65%,var(--text-primary));
+      outline-offset: 2px;
+    }
+    /* Keep native keyboard handling and system pickers on older browsers. */
+    @supports (appearance: base-select) {
+      .app-shell.has-glass select:not([multiple],[size]),
+      .app-shell.has-glass select:not([multiple],[size])::picker(select) {
+        appearance: base-select;
+      }
+      .app-shell.has-glass select:not([multiple],[size]) {
+        min-width: 0;
+        background-image: none;
+        align-items: center;
+        gap: 6px;
+        text-overflow: ellipsis;
+      }
+      .has-glass select::picker-icon { font-size: 10px; color: var(--text-secondary); }
+      .has-glass select:open::picker-icon { rotate: 180deg; }
+      .has-glass select::picker(select) {
+        margin-block: 5px;
+        min-width: max(anchor-size(width), 158px);
+        max-width: calc(100vw - 16px);
+        max-height: min(48dvh, 360px);
+        padding: 5px;
+        border: 1px solid var(--sheet-rim);
+        border-radius: 18px;
+        color: var(--text-primary);
+        background: var(--lens), color-mix(in srgb,var(--bg-elevated) 80%,transparent);
+        backdrop-filter: blur(24px) saturate(145%);
+        box-shadow: var(--sheet-shadow);
+      }
+      .has-glass select:not([multiple],[size]) option {
+        background: transparent;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.4;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        padding: 8px 12px;
+        border-radius: 12px;
+        cursor: pointer;
+      }
+      .has-glass select option:checked { background: var(--accent-dim); }
+      .has-glass select option:enabled:is(:hover,:focus-visible) { background: var(--hover-fill); outline-offset: -2px; }
+      .has-glass select option:disabled { color: var(--text-muted); cursor: default; }
+    }
     .has-glass .nutrient-box:hover { border-color: var(--accent); }
     .app-shell.has-glass :is(.kanban-card, .pboard-col .pcard, .theme-card, .dp-timeline) {
       background: var(--lens), color-mix(in srgb,var(--bg-elevated) 38%,transparent);
@@ -181,7 +242,7 @@
     }
     .app-shell.has-glass :is(.dash2-drag-ghost,.native-preview).drag-lens { border-radius: 999px; border-style: solid; border-width: 1px; }
     @media (prefers-reduced-motion: no-preference) {
-      .has-glass :is(.segmented > button.active, .nav-item.active, .bubble.current, .settings-rail a[aria-current])::after,
+      .has-glass :is(.segmented > button.active, .health-jump > [aria-current], .nav-item.active, .bubble.current, .settings-rail a[aria-current])::after,
       .has-glass :is(.btn,.topbar-search,.account-photo,.kanban-card,.pstrip-pill)[data-glint]:hover {
         -webkit-backdrop-filter: blur(7px) saturate(140%);
         backdrop-filter: blur(5px) saturate(140%) var(--control-refraction, blur(2px));

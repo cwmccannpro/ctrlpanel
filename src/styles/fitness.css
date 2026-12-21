@@ -9,7 +9,7 @@
 .fitness-week-summary { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--text-secondary); }
 .fitness-week-summary > span { opacity: .6; }
 .fitness-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-.fitness-day { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; min-height: 110px; padding: 16px 14px 20px; font: inherit; text-align: left; cursor: pointer; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); transition: background var(--transition), border-color var(--transition); }
+.fitness-day { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; min-height: 78px; padding: 12px 12px 14px; font: inherit; text-align: left; cursor: pointer; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); transition: background var(--transition), border-color var(--transition); }
 .fitness-day:hover { background: var(--bg-elevated); border-color: var(--border-bright); }
 .fitness-day.is-selected { background: var(--bg-elevated); border-color: color-mix(in srgb, var(--day-color) 60%, var(--border)); }
 .fitness-day-name { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
@@ -95,7 +95,7 @@
   .fitness-page-head { align-items: flex-start; padding-top: 0; }
   .fitness-week-label { align-items: flex-start; flex-direction: column; gap: 8px; }
   .fitness-week { gap: 5px; }
-  .fitness-day { min-height: 91px; padding: 12px 6px 15px; gap: 8px; align-items: center; text-align: center; border-radius: 8px; }
+  .fitness-day { min-height: 64px; padding: 12px 6px 15px; gap: 8px; align-items: center; text-align: center; border-radius: 8px; }
   .fitness-day-type { font-size: 12px; }
   .fitness-day-count { display: none; }
   .fitness-day-name { justify-content: center; gap: 4px; font-size: 10px; }

@@ -133,7 +133,7 @@ function ProjectsOverview() {
           <div className="segmented" role="group" aria-label="View">
             {VIEWS.map((view, index) => (
               <button key={view.id} type="button" className={prefs.view === view.id ? 'active' : ''} aria-pressed={prefs.view === view.id}
-                title={`${view.label} view (${index + 1})`} onClick={() => savePrefs({ view: view.id })}>
+                aria-label={view.label} title={`${view.label} view (${index + 1})`} onClick={() => savePrefs({ view: view.id })}>
                 <i className={`ti ${view.icon}`} aria-hidden="true" /><span className="projects-view-label">{view.label}</span>
               </button>
             ))}

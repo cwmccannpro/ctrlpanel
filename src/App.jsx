@@ -66,7 +66,7 @@ function Topbar({ showMenu, navOpen, onMenu }) {
       <DateClock />
       <button className="topbar-search" onClick={palette.open} aria-label="Search or jump to anything" title={`Search & quick add (${palette.modKey}+K)`}>
         <i className="ti ti-search" />
-        <span className="topbar-search-label">Search or add a task</span>
+        <span className="topbar-search-label">Search</span>
         <kbd className="cmdk-kbd">{palette.modKey}+K</kbd>
       </button>
       <AccountMenu />

@@ -3019,31 +3019,6 @@ table.data-table {
 .dash2-tool:first-child { cursor: grab; }
 .dash2-tool:first-child:active { cursor: grabbing; }
 
-.dash2-panel-resize {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 7px;
-  cursor: ns-resize;
-  touch-action: none;
-}
-.dash2-panel-resize::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 2px;
-  width: 34px;
-  height: 3px;
-  transform: translateX(-50%);
-  border-radius: 3px;
-  background: var(--border-bright);
-  opacity: 0;
-  transition: opacity var(--transition);
-}
-.dash2-panel:hover .dash2-panel-resize::after { opacity: 1; }
-.dash2-panel-resize:hover::after { background: var(--accent); opacity: 1; }
-
 /* Drop targets */
 .dash2-surface.is-over { outline: 1px solid var(--accent); outline-offset: -1px; }
 .dash2-col-empty {

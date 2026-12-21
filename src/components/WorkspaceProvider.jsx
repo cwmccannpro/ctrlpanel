@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { dashboardWriter } from '../lib/dashboardLayout.js';
+import { saveUserSettings } from '../lib/supabase.js';
 import { useCrud } from '../lib/useData.js';
 import { socialApi } from '../lib/api.js';
 import { useAuth } from './AuthProvider.jsx';
@@ -73,12 +75,14 @@ function useSocials() {
     instagram: actions.instagram, x: actions.x, tiktok: actions.tiktok };
 }
 export function WorkspaceProvider({ children }) {
+  const { user } = useAuth();
+  const dashboard = useMemo(() => dashboardWriter(user?.id, saveUserSettings), [user?.id]);
   const projects = useCrud('projects', 'created_at');
   const crmBoards = useCrud('crm_boards', 'created_at');
   const todoBoards = useCrud('boards', 'created_at');
   const socials = useSocials();
   return (
-    <WorkspaceContext.Provider value={{ projects, crmBoards, todoBoards, socials }}>
+    <WorkspaceContext.Provider value={{ projects, crmBoards, todoBoards, socials, dashboard }}>
       {children}
     </WorkspaceContext.Provider>
   );

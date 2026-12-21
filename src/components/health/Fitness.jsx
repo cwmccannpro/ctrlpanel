@@ -127,8 +127,8 @@ export default function Fitness({ embedded = false }) {
               className={`fitness-day${selected === day.key ? ' is-selected' : ''}${saved.rest ? ' is-rest' : ''}`} style={{ '--day-color': typeColor(saved.type) }}
               disabled={saving} onClick={() => selectDay(day.key)} onKeyDown={(event) => tabKeyDown(event, index)}>
               <span className="fitness-day-name">{day.key}{todayKey === day.key && <span className="fitness-today-dot" aria-hidden="true" />}</span>
-              <span className="fitness-day-type" title={saved.type}>{schedule.loading ? '…' : schedule.error ? '—' : saved.type || (saved.planned ? 'Planned' : 'Not planned')}</span>
-              <span className="fitness-day-count">{available ? saved.exercises.length ? countLabel(saved.exercises.length, 'exercise') : saved.rest ? 'Recovery' : 'Open day' : ' '}</span>
+              <span className="fitness-day-type" title={saved.type}>{schedule.loading ? '…' : schedule.error ? '—' : saved.type || (saved.planned ? 'Planned' : 'Open')}</span>
+              <span className="fitness-day-count">{available ? saved.exercises.length ? countLabel(saved.exercises.length, 'exercise') : saved.rest ? 'Recovery' : '' : ' '}</span>
               <span className="fitness-day-line" aria-hidden="true" />
             </button>
           );
@@ -156,10 +156,7 @@ export default function Fitness({ embedded = false }) {
                 <span className="fitness-ex-value"><span className="fitness-mobile-label">Reps</span>{exercise.reps || '—'}</span>
                 <span className="fitness-ex-value fitness-ex-weight"><span className="fitness-mobile-label">Weight</span>{exercise.weight || '—'}</span>
               </li>)}</ol>
-            </div> : <div className={`fitness-empty${plan.rest ? ' fitness-empty--rest' : ''}`}>
-              <i className={`ti ${plan.rest ? 'ti-leaf' : 'ti-barbell'}`} aria-hidden="true" /><h3>{plan.rest ? 'Room to recover.' : plan.planned ? 'Build out your session.' : 'Make this day your own.'}</h3>
-              <p>{plan.rest ? 'A pause in the plan. Come back ready for your next session.' : plan.planned ? 'Your day is named. Add exercises, sets, and reps when you’re ready.' : 'Choose a focus, add your exercises, or leave space for rest.'}</p>
-            </div>}
+            </div> : null}
             {plan.notes && <div className="fitness-notes"><i className="ti ti-notes" aria-hidden="true" /><div><span className="fitness-eyebrow">Session notes</span><p>{plan.notes}</p></div></div>}
             {saveError && <p className="fitness-error" role="alert">{saveError}</p>}
           </>}

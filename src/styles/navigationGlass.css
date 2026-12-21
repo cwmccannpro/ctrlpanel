@@ -26,8 +26,7 @@
   background: transparent; color: var(--text-primary); font: inherit; font-size: 13px;
   border: 0; cursor: pointer; text-decoration: none; min-height: 34px;
 }
-.bubble-nav > :is(button,a) { flex: none; width: 36px; border-radius: 8px; margin: 0; }
-.bubble-nav > .bubble-next { order: 1; }
+.bubble-nav > :is(button,a) { flex: none; width: 36px; border-radius: 999px; margin: 0; }
 .bubble-nav > .sidebar-create, .bubble-nav > a { order: 2; }
 .bubble-nav > button:disabled { opacity: .28; cursor: default; }
 .bubble-nav .ti { font-size: 16px; }
@@ -41,11 +40,11 @@
 .bubble-nav > :is(.sidebar-create,a) { position: relative; }
 .bubble-nav > :is(.sidebar-create,a)::before { position: absolute; left: -2px; }
 .bubble-nav > a[aria-current] { color: var(--accent); }
-.bubble > :is(button,a) { border-radius: 6px; padding: 0 10px; white-space: nowrap; }
+.bubble > :is(button,a) { border-radius: 999px; padding: 0 10px; white-space: nowrap; }
 .bubble > a:has(+button) { padding-right: 2px; }
 .bubble > a + button { padding: 0 10px 0 5px; }
 .bubble .ti-chevron-down { font-size: 12px; color: var(--text-secondary); }
-.bubble.current > :is(a,button) { box-shadow: inset 0 -2px var(--accent); border-radius: 0; }
+.bubble.current > :is(a,button) { color: var(--text-primary); }
 .bubble.current > a { font-weight: 600; }
 .bubble-nav > :is(a,button:enabled):hover, .bubble:hover, .bubble:focus-within,
 .bubble-menu :is(a,button):hover { background-color: color-mix(in srgb, var(--text-primary) 12%, var(--bg-surface)); }
@@ -89,9 +88,9 @@
 .app-main { container: workspace / inline-size; }
 .app-main .app-topbar {
   height: 76px; padding-inline: 26px; gap: 14px;
-  display: grid; grid-template-columns: minmax(0,1fr) minmax(240px,32%) minmax(0,1fr);
+  display: flex;
 }
-.topbar-identity { min-width: 0; font-family: 'EB Garamond', Garamond, serif; }
+.topbar-identity { margin-right: auto; min-width: 0; font-family: 'EB Garamond', Garamond, serif; }
 .topbar-name {
   font-size: clamp(21px, 1.75cqw, 28px); line-height: 1.15; font-weight: 500;
   letter-spacing: -.025em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -106,7 +105,7 @@
   border-left: 1px solid var(--border-bright); padding-left: 10px; letter-spacing: .02em;
 }
 .app-topbar .topbar-search {
-  height: 36px; padding: 0 9px 0 15px; margin: 0; gap: 10px;
+  width: 168px; height: 34px; padding: 0 8px 0 12px; margin: 0; gap: 10px;
   border-radius: 999px; border: 1px solid var(--border-bright);
   background: var(--bg-surface); font-size: 13px;
 }
@@ -138,7 +137,7 @@
   .app-main .app-topbar { display: flex; padding-inline: 14px; gap: 10px; }
   .topbar-identity { margin-right: auto; }
   .app-topbar > :not(.topbar-identity) { flex-shrink: 0; }
-  .app-topbar .topbar-search { width: min(30cqw, 300px); }
+  .app-topbar .topbar-search { width: min(25cqw, 168px); }
 }
 @container workspace (max-width: 835px) {
   .topbar-date .date-full, .app-topbar .topbar-search .cmdk-kbd { display: none; }

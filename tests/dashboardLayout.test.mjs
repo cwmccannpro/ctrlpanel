@@ -3,11 +3,52 @@ import { test } from 'node:test';
 import {
   DEFAULT_COL_W, DIVIDER_W, END_PAD, LAYOUT_VERSION, MAX_COLS, MAX_COL_W, MIN_COL_W,
   addColumn, clampWidth, moveColumn, normalizeWidths, overflowInfo, panPosition,
-  removeColumn, scrollStep, serializeLayout, setColumnWidth, widthsFromPercent,
+  removeColumn, resizeColumnPair, scrollStep, serializeLayout, setColumnWidth, widthsFromPercent, dashboardWriter,
 } from '../src/lib/dashboardLayout.js';
 
 const item = (id) => ({ uid: `${id}-u`, id, cfg: {}, h: null });
 const cols = () => [[item('a'), item('b')], [item('c')], [item('d')]];
+
+test('widget corner drag trades space with its neighbor and respects width limits', () => {
+  const measured = [410, 420, 430];
+  assert.deepEqual(resizeColumnPair(measured, 0, 35), [445, 385, 430]);
+  assert.deepEqual(resizeColumnPair(measured, 2, -30), [410, 450, 400]);
+  assert.deepEqual(resizeColumnPair(measured, 1, 900), [410, MAX_COL_W, MIN_COL_W]);
+  assert.deepEqual(resizeColumnPair([380], 0, -999), [MIN_COL_W]);
+  assert.deepEqual(measured, [410, 420, 430]);
+});
+
+test('dashboard retains latest unsaved layout on navigation and serializes writes', async () => {
+  const calls = [];
+  let release;
+  const writer = dashboardWriter('owner', async (uid, patch) => {
+    calls.push([uid, patch.dashboard_widgets]);
+    if (calls.length === 1) await new Promise(resolve => { release = resolve; });
+  });
+  const a = { columns: cols() }, b = { columns: cols().reverse() };
+  writer.save(a, assert.fail);
+  const saved = writer.save(b, assert.fail);
+  assert.equal(writer.latest, b);
+  await Promise.resolve();
+  assert.deepEqual(calls, [['owner', a]]);
+  release();
+  await saved;
+  assert.deepEqual(calls, [['owner', a], ['owner', b]]);
+});
+
+test('a failed layout can be retried but its retry cannot replace newer changes', async () => {
+  let attempts = 0, retry;
+  const writer = dashboardWriter('owner', async () => {
+    if (++attempts === 1) throw Error('offline');
+  });
+  await writer.save({ widths: [310] }, fn => { retry = fn; });
+  await retry();
+  assert.equal(attempts, 2);
+  await writer.save({ widths: [330] }, assert.fail);
+  await retry();
+  assert.equal(attempts, 3);
+  assert.deepEqual(writer.latest.widths, [330]);
+});
 
 test('widths are clamped to a usable range and bad values fall back to the default', () => {
   assert.equal(clampWidth(100), MIN_COL_W);

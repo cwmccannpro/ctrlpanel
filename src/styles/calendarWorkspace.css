@@ -48,6 +48,7 @@
   background: linear-gradient(155deg, var(--tint), transparent 70%);
 }
 .with-tasks .task-tray { border-left: 1px solid var(--subtle-line); }
+.tray-toolbar { display: grid; gap: 10px; }
 .tray-heading, .tray-actions { gap: 6px; flex-wrap: wrap; }
 .tray-heading h2 { font-size: 19px; letter-spacing: -.03em; font-weight: 600; margin-right: auto; }
 .tray-actions .btn:first-child { margin-right: auto; }
@@ -125,8 +126,11 @@
 .resize-height::before { width: 38px; height: 4px; }
 .task-resize:is(:hover,:active,:focus-visible)::before { background: var(--accent); }
 @container workspace (min-width: 830px) {
-  .tasks-full .tray-actions { position: absolute; top: clamp(16px,2vw,32px); right: calc(220px + 2vw); }
+  .tasks-full .tray-toolbar { grid-template-columns: 1fr auto; gap: 22px; align-items: center; }
+  .tasks-full .tray-actions { padding-left: 20px; border-left: 1px solid var(--subtle-line); }
   .tasks-full .tray-filters { max-width: 500px; }
+  .tasks-full .task-lists { gap: 18px; }
+  .tasks-full .task-tray:not(.editing) .task-widget { padding: 12px; border-radius: 16px; background: var(--tint); }
 }
 @container workspace (max-width: 829px) {
   .app-shell .calendar-page { height: auto; }
