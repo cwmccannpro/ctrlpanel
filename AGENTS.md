@@ -9,7 +9,17 @@
 - **Channels** = Shorts channels made with Content Factory (desktop-only folders + `publisher.mjs` CLI, no API). The Channel
   tab (`ChannelTab.jsx`) holds slug/engine/platforms/cadence, links Socials accounts, and copies a setup prompt for Claude
   in the Content Factory folder; setup tasks land on a **Channels** board column. A desktop bridge for status is future work.
-- A business has a Business tab (`components/business/`). Data: `businesses` + `business_*` tables (owner RLS,
+- **Project page sections** (`lib/projectSections.js`): one flat list, no nested nav. Dashboard, then for a business
+  Pipeline / Contacts / Reviews / Automations, then Channel / CRM when they apply, Excalidraw, Context, and Business setup
+  last. URLs are `/projects/:id/<section>`; old `/business?view=x` links redirect. The list runs **vertically beside the
+  content when the main nav is the top bubble bar** and **horizontally under the header when the main nav is the sidebar**
+  (phones: horizontal). Businesses hide the open-tasks glance bar. `BusinessScope` loads business data once per page.
+- **Project dashboard v2** (`lib/projectDashboard.js`, `components/ProjectDashboard.jsx`): Customize like the main
+  dashboard: 1–4 columns with widths, add/remove/drag/resize widgets, any main-dashboard panel (`main:<id>`, via
+  `ProjectMainWidget.jsx`), plus project, business and channel widgets filtered by kind. Saved per project in
+  `ui_preferences['projectDashboard-<id>']`; "Use for every <kind>" saves `projectDashboard-default-<kind>`, which
+  projects without their own layout use. v1 layouts (`columns` of ids, `sideWidth`, `heights`) migrate on read.
+- A business's tools live in `components/business/`. Data: `businesses` + `business_*` tables (owner RLS,
   same-owner triggers; `business_google_tokens` service-role only), migration `20261221-business-workspaces.sql`.
 - Pure rules shared by browser and backend: `lib/business.js`. Browser data layer: `lib/businessStore.js`.
   Engine + public routes + Google Business Profile: `backend/business.js` (`/api/business/*` Bearer,

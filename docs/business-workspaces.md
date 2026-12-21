@@ -15,9 +15,10 @@ Spec: https://claude.ai/artifact/Tn5FaanCHSEft5R3cZ8bbu (minimal version of Swif
 | Projects | A business is a `businesses` row on one project (`project_id` unique). Turning business tools off deletes the business rows but keeps the project and its tasks. |
 | Task lists / Calendar | Tasks from automations, setup and the contact panel go to the project's linked board column. When a project has none, a column named after the business is added to a **Clients** board and linked. They show in the project To Do widget, the Calendar task tray (time-blockable), Today and Due Soon. Deals keep `task_id` and link to it. |
 | Dashboard | `agency` panel (Work group). |
-| Project dashboard | `business` widget (numbers + what needs you). |
+| Project page | Pipeline, Contacts, Reviews, Automations and Business setup are sections in the project's one section list, beside Dashboard, Excalidraw and Context. |
+| Project dashboard | Business widgets: numbers, needs you, pipeline, new leads, reviews, automations. Businesses start from their own default layout (or the one saved with "Use for every business"). |
 | Master Controller | Can read businesses, contacts, deals, timeline and reviews; can edit contacts and deals. Moves made there do not fire automations. |
-| Command palette | "Agency" page entry. |
+| Command palette | "Businesses" entry (`/projects?kind=business`). |
 
 ## Data
 

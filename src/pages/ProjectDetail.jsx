@@ -1,6 +1,6 @@
 import useSectionSettings from '../lib/useSectionSettings.js';
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Spinner from '../components/shared/Spinner.jsx';
 import ProjectSettings from '../components/ProjectSettings.jsx';
 import { useAuth } from '../components/AuthProvider.jsx';
@@ -10,6 +10,9 @@ import ProjectGlance from '../components/projects/ProjectGlance.jsx';
 import ProjectHealthDot from '../components/projects/ProjectHealthDot.jsx';
 import ProjectStepper from '../components/projects/ProjectStepper.jsx';
 import { projectPath } from '../lib/projectRoutes.js';
+import { BUSINESS_TABS, PROJECT_TABS, businessRedirect, projectSections, sectionsVertical } from '../lib/projectSections.js';
+import { MOBILE_QUERY, useMediaQuery } from '../lib/useMediaQuery.js';
+import { BusinessScope } from '../components/business/BusinessScope.jsx';
 import { PROJECT_STATUSES, projectColor, projectsPreferences, signalOf, statusOf, togglePinned } from '../lib/projectsOverview.js';
 import { useProjectSignals } from '../lib/useProjectSignals.js';
 import '../styles/projects.css';
@@ -23,21 +26,6 @@ const ProjectCrm = lazy(() => import('../components/ProjectCrm.jsx'));
 const BusinessTab = lazy(() => import('../components/business/BusinessTab.jsx'));
 const ChannelTab = lazy(() => import('../components/business/ChannelTab.jsx'));
 
-// Business shows on businesses (and on old rows without a kind, where it offers to switch on);
-// Channel only on channels. Either still opens by URL, e.g. "Run as a business" from the menu.
-const tabFits = (section, project, activeTab) => section === activeTab
-  || (section === 'business' ? project.kind !== 'channel' && project.kind !== 'project'
-    : section === 'channel' ? project.kind === 'channel' : true);
-
-const TABS = [
-  { id: '', label: 'Project Dashboard', icon: 'ti-layout-dashboard' },
-  { id: 'business', label: 'Business', icon: 'ti-building-store' },
-  { id: 'channel', label: 'Channel', icon: 'ti-brand-youtube' },
-  { id: 'crm', label: 'CRM', icon: 'ti-address-book' },
-  { id: 'excalidraw', label: 'Excalidraw', icon: 'ti-pencil' },
-  { id: 'context', label: 'Context', icon: 'ti-notebook' },
-];
-
 export default function ProjectDetail() {
   const { id, tab = '' } = useParams();
   const { projects } = useWorkspace();
@@ -48,11 +36,11 @@ export default function ProjectDetail() {
       <div className="placeholder fade-in">
         <i className="ti ti-folder-off" />
         <h2>{projects.loading ? 'Loading project…' : projects.error ? 'Could not load this project' : 'Project not found'}</h2>
-        {!projects.loading && <Link className="btn" to="/projects">Back to Projects</Link>}
+        {!projects.loading && <Link className="btn" to="/projects">Back to Business</Link>}
       </div>
     );
   }
-  if (!TABS.some((item) => item.id === tab)) return <Navigate replace to={projectPath(id)} />;
+  if (!PROJECT_TABS.has(tab)) return <Navigate replace to={projectPath(id)} />;
   return <ProjectWorkspace key={id} project={project} tab={tab} />;
 }
 
@@ -72,6 +60,13 @@ function ProjectWorkspace({ project, tab }) {
   const pinned = prefs.pinned.includes(id);
   const crmEnabled = Boolean(project.crm_board_id);
   const activeTab = tab === 'crm' && !crmEnabled ? '' : tab;
+  const [params] = useSearchParams();
+  const mobile = useMediaQuery(MOBILE_QUERY);
+  const vertical = sectionsVertical(settings?.ui_preferences?.navigation, mobile);
+  const sections = projectSections(project);
+  const isBusiness = project.kind === 'business';
+  // A business page loads its rows once for every section and dashboard widget.
+  const businessScoped = isBusiness || tab === 'business' || BUSINESS_TABS.has(tab);
   const updateProject = projects.patch;
   const patch = useCallback(async (changes) => {
     const result = await updateProject(id, changes);
@@ -115,11 +110,40 @@ function ProjectWorkspace({ project, tab }) {
       .catch(() => toast({ tone: 'error', message: 'Could not save the pin.' }));
   }
 
+  // Old /business links (and ?view=…) open the matching section once the project is a business.
+  if (tab === 'business' && isBusiness) return <Navigate replace to={projectPath(id, businessRedirect(params.get('view')))} />;
+
+  const sectionNav = (
+    <nav className={`tabs project-tabs${vertical ? ' project-tabs--vertical' : ''}`} aria-label="Project sections">
+      {sections.map(({ id: section, label, icon }) => (
+        <Link key={section} className={`tab${section === activeTab ? ' active' : ''}`} aria-current={section === activeTab ? 'page' : undefined} to={projectPath(id, section)}>
+          <i className={`ti ${icon}`} aria-hidden="true" />{label}
+        </Link>
+      ))}
+    </nav>
+  );
+  const content = (
+    <div className="project-tab-content">
+      <Suspense fallback={<div className="placeholder project-loading"><Spinner large /></div>}>
+        {activeTab === '' && <ProjectDashboard project={project} patch={patch} />}
+        {(activeTab === 'business' || BUSINESS_TABS.has(activeTab)) && <BusinessTab project={project} view={activeTab === 'business' ? 'pipeline' : activeTab} />}
+        {activeTab === 'channel' && <ChannelTab project={project} patch={patch} />}
+        {activeTab === 'crm' && <ProjectCrm project={project} onBoardChange={(boardId) => saveSettings({ crm_board_id: boardId })} />}
+        {activeTab === 'excalidraw' && <ExcalidrawBoard initialScene={project.excalidraw || null} onPersist={persistScene} />}
+        {activeTab === 'context' && <div className="project-context">
+          <KnowledgeBase projectId={id} />
+          <ProjectResources project={project} patch={patch} />
+        </div>}
+      </Suspense>
+    </div>
+  );
+  const body = vertical ? <div className="project-body project-body--side">{sectionNav}{content}</div> : content;
+
   return (
     <div className="project-workspace fade-in" style={{ '--pcolor': projectColor(project.color) }}>
       <header className="project-heading">
         <nav className="project-crumbs" aria-label="Breadcrumb">
-          <Link to="/projects"><i className="ti ti-folders" aria-hidden="true" /> Projects</Link>
+          <Link to="/projects"><i className="ti ti-briefcase" aria-hidden="true" /> Business</Link>
           <i className="ti ti-chevron-right" aria-hidden="true" />
           <span aria-current="page">{project.name}</span>
           <span className="project-crumbs-nav">
@@ -152,29 +176,11 @@ function ProjectWorkspace({ project, tab }) {
             {project.goal && <span className="project-goal"><i className="ti ti-target-arrow" aria-hidden="true" /> {project.goal}</span>}
           </p>
         )}
-        <ProjectGlance project={project} signal={signal} onLink={openSettings} />
-        <nav className="tabs project-tabs" aria-label="Project sections">
-          {TABS.filter(({ id: section }) => (section !== 'crm' || crmEnabled) && tabFits(section, project, activeTab)).map(({ id: section, label, icon }) => (
-            <Link key={section} className={`tab${section === activeTab ? ' active' : ''}`} aria-current={section === activeTab ? 'page' : undefined} to={projectPath(id, section)}>
-              <i className={`ti ${icon}`} aria-hidden="true" />{label}
-            </Link>
-          ))}
-        </nav>
+        {!isBusiness && <ProjectGlance project={project} signal={signal} onLink={openSettings} />}
+        {!vertical && sectionNav}
       </header>
 
-      <div className="project-tab-content">
-        <Suspense fallback={<div className="placeholder project-loading"><Spinner large /></div>}>
-          {activeTab === '' && <ProjectDashboard project={project} patch={patch} />}
-          {activeTab === 'business' && <BusinessTab project={project} />}
-          {activeTab === 'channel' && <ChannelTab project={project} patch={patch} />}
-          {activeTab === 'crm' && <ProjectCrm project={project} onBoardChange={(boardId) => saveSettings({ crm_board_id: boardId })} />}
-          {activeTab === 'excalidraw' && <ExcalidrawBoard initialScene={project.excalidraw || null} onPersist={persistScene} />}
-          {activeTab === 'context' && <div className="project-context">
-            <KnowledgeBase projectId={id} />
-            <ProjectResources project={project} patch={patch} />
-          </div>}
-        </Suspense>
-      </div>
+      {businessScoped ? <BusinessScope project={project}>{body}</BusinessScope> : body}
       {settingsOpen && <ProjectSettings project={project} onSave={saveSettings} onDelete={deleteProject} onClose={closeSettings} />}
     </div>
   );

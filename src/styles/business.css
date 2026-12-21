@@ -1,7 +1,5 @@
 /* Business workspaces: Business tab, Business page rollup, Channel tab, panels. Tokens only. */
 .biz { display: flex; flex-direction: column; gap: 14px; }
-.biz-views { align-self: flex-start; flex-wrap: wrap; }
-.biz-views i { margin-right: 4px; }
 .biz-muted { color: var(--text-muted); font-size: 12px; }
 .biz-note { color: var(--text-secondary); font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .biz-note code { font-size: 11px; background: var(--bg-elevated); border-radius: var(--radius-sm); padding: 1px 5px; }
@@ -174,3 +172,21 @@
 
 /* new-project dialog */
 .project-business-toggle { display: flex; gap: 10px; align-items: center; font-size: 13px; cursor: pointer; }
+
+/* Business widgets on the project dashboard */
+.pw-stages { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; }
+.pw-stages li { display: grid; grid-template-columns: 84px minmax(0, 1fr) 28px 70px; align-items: center; gap: 8px; font-size: 12px; }
+.pw-stage-name { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-stage-bar { height: 6px; border-radius: 3px; background: var(--bg-elevated); overflow: hidden; }
+.pw-stage-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.pw-stage-count { text-align: right; color: var(--text-primary); }
+.pw-stage-value { text-align: right; color: var(--text-muted); }
+.pw-headline { margin: 0 0 6px; font-size: 13px; color: var(--text-secondary); }
+.pw-headline strong { font-size: 18px; color: var(--text-primary); margin-right: 4px; }
+.pw-review { display: flex; gap: 8px; align-items: baseline; font-size: 12px; }
+.pw-review-body { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-link { padding: 0; background: none; border: 0; color: var(--text-primary); font: inherit; cursor: pointer; text-align: left; }
+.pw-link:hover { color: var(--accent); }
+.project-task-row.is-off { opacity: .55; }
+.channel-tab--compact { gap: 10px; }
+.channel-tab--compact .biz-numbers.channel-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

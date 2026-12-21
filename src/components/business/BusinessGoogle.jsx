@@ -20,7 +20,7 @@ export default function BusinessGoogle({ business, onSynced }) {
     const result = params.get('google');
     if (!result) return;
     toast(result === 'connected' ? { message: 'Google connected. Pick the location.' } : { tone: 'error', message: 'Google sign-in did not finish. Try again.' });
-    setParams((p) => { const next = new URLSearchParams(p); next.delete('google'); next.set('view', 'reviews'); return next; }, { replace: true });
+    setParams((p) => { const next = new URLSearchParams(p); next.delete('google'); return next; }, { replace: true });
   }, [params, setParams, toast]);
 
   async function act(fn) {

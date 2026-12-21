@@ -17,7 +17,7 @@ export default function BusinessNeeds({ items, businesses, onOpenContact, onRevi
         );
         if (owner) {
           const view = item.kind === 'review' ? 'reviews' : item.kind === 'message' ? 'contacts' : 'pipeline';
-          return <li key={item.id}><Link className={`biz-needs-row biz-needs-row--${item.kind}`} to={`/projects/${owner.project_id}/business?view=${view}`}>{content}</Link></li>;
+          return <li key={item.id}><Link className={`biz-needs-row biz-needs-row--${item.kind}`} to={`/projects/${owner.project_id}/${view}`}>{content}</Link></li>;
         }
         const onClick = item.kind === 'review' ? onReviews : item.contactId ? () => onOpenContact?.(item.contactId) : undefined;
         return <li key={item.id}><button type="button" className={`biz-needs-row biz-needs-row--${item.kind}`} onClick={onClick} disabled={!onClick}>{content}</button></li>;

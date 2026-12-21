@@ -12,11 +12,11 @@ import '../../styles/business.css';
  * sets it up there, and the connected Socials accounts whose numbers belong to it.
  * Content Factory runs on the desktop (no API), so setup is the prompt plus the task list.
  */
-export default function ChannelTab({ project, patch }) {
+export default function ChannelTab({ project, patch, compact = false }) {
   const { socials } = useWorkspace();
   const toast = useToast();
   const channel = useMemo(() => ({ ...channelDefaults({ name: project.name, ...project.channel }), accounts: project.channel?.accounts || {} }), [project]);
-  const [showPrompt, setShowPrompt] = useState(!project.channel?.setupCopied);
+  const [showPrompt, setShowPrompt] = useState(!compact && !project.channel?.setupCopied);
   const sections = socialSections(socials);
   const prompt = contentFactoryPrompt(project.name, channel);
 
@@ -33,7 +33,7 @@ export default function ChannelTab({ project, patch }) {
   }
 
   return (
-    <div className="channel-tab fade-in">
+    <div className={`channel-tab${compact ? ' channel-tab--compact' : ' fade-in'}`}>
       <div className="biz-numbers channel-facts">
         <div className="biz-number" title="Content Factory folder"><i className="ti ti-folder" aria-hidden="true" /><strong>{channel.slug}</strong></div>
         <div className="biz-number" title="Engine"><i className="ti ti-movie" aria-hidden="true" /><strong>{CHANNEL_ENGINES[channel.engine].label}</strong></div>
@@ -68,9 +68,9 @@ export default function ChannelTab({ project, patch }) {
       <section className="channel-setup" aria-label="Set up in Content Factory">
         <div className="channel-setup-head">
           <button type="button" className="btn btn--accent" onClick={copy}><i className="ti ti-copy" aria-hidden="true" /> Copy setup prompt</button>
-          <button type="button" className="btn btn--ghost" aria-expanded={showPrompt} onClick={() => setShowPrompt(!showPrompt)}>
+          {!compact && <button type="button" className="btn btn--ghost" aria-expanded={showPrompt} onClick={() => setShowPrompt(!showPrompt)}>
             <i className={`ti ${showPrompt ? 'ti-chevron-up' : 'ti-chevron-down'}`} aria-hidden="true" /> {showPrompt ? 'Hide' : 'Show'}
-          </button>
+          </button>}
           {project.todo_board_id && project.todo_column_name && (
             <Link className="btn btn--ghost" to={todoColumnPath(project.todo_board_id, project.todo_column_name)}><i className="ti ti-columns-3" aria-hidden="true" /> Tasks</Link>
           )}

@@ -644,7 +644,7 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
 
   async function googleCallback(request, url) {
     const back = (business, status) => new Response(null, {
-      status: 302, headers: { Location: business ? `/projects/${business}/business?google=${status}` : `/projects?google=${status}`, 'Set-Cookie': `ctrlpanel_gbp=; Path=${GOOGLE_CALLBACK}; HttpOnly; SameSite=Lax; Max-Age=0`, 'Cache-Control': 'no-store' },
+      status: 302, headers: { Location: business ? `/projects/${business}/reviews?google=${status}` : `/projects?google=${status}`, 'Set-Cookie': `ctrlpanel_gbp=; Path=${GOOGLE_CALLBACK}; HttpOnly; SameSite=Lax; Max-Age=0`, 'Cache-Control': 'no-store' },
     });
     let state;
     try { state = verifyBusinessState(url.searchParams.get('state'), now()); } catch { return back(null, 'error'); }
