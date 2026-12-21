@@ -169,7 +169,10 @@ export default function BubbleNavigation() {
       aria-current={location.pathname === graph.to ? 'page' : undefined}>
       <i className={'ti ' + graph.icon} aria-hidden="true" />
     </Link>}
-    {tools.map(entry => renderEntry(entry))}
+    {tools.map(entry => <Link key={entry.to} to={entry.to} aria-label={entry.label} title={entry.label}
+      aria-current={location.pathname === entry.to || location.pathname.startsWith(entry.to + '/') ? 'page' : undefined}>
+      <i className={'ti ' + entry.icon} aria-hidden="true" />
+    </Link>)}
     <Link to="/settings" aria-label="Settings" title="Settings"><i className="ti ti-settings" /></Link>
   </nav>;
 }
