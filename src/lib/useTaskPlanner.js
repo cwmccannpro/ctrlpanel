@@ -12,10 +12,16 @@ import { DEFAULT_MINS, clampDuration, findFreeSlot, missedBlocks, pruneDeletedBl
  * Shared by the Calendar page and the Day Plan dashboard panel.
  */
 export function useTaskPlanner() {
+  const tasks = useCrud('tasks');
+  const boards = useRows('boards', []);
+  return useTaskPlannerFor(tasks, boards);
+}
+
+export function useTaskPlannerFor(taskStore, boardStore) {
   const { settings, updateUiPreferences } = useAuth();
   const toast = useToast();
-  const { rows: tasks, patch, loading, error, reload } = useCrud('tasks');
-  const { rows: boards, loading: loadingBoards, error: boardsError, reload: reloadBoards } = useRows('boards', []);
+  const { rows: tasks, patch, loading, error, reload } = taskStore;
+  const { rows: boards, loading: loadingBoards, error: boardsError, reload: reloadBoards } = boardStore;
 
   const saved = settings?.ui_preferences?.calendar?.blocks;
   const [local, setLocal] = useState(null); // optimistic copy until the save lands

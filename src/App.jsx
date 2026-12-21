@@ -4,7 +4,11 @@ import Sidebar from './components/Sidebar.jsx';
 import BubbleNavigation from './components/BubbleNavigation.jsx';
 import './styles/navigationGlass.css';
 import './styles/workspace.css';
-import { acknowledgeAction } from './lib/interaction.js';
+import './styles/glass.css';
+import { glassBackground } from './lib/glass.js';
+import NativeDragPreview from './components/NativeDragPreview.jsx';
+import GlassLens from './components/GlassLens.jsx';
+import { acknowledgeAction, trackGlassLight } from './lib/interaction.js';
 import { MasterControllerProvider, MasterControllerDock } from './components/MasterController.jsx';
 import { WorkspaceProvider } from './components/WorkspaceProvider.jsx';
 import { ToastProvider } from './components/Toaster.jsx';
@@ -62,7 +66,7 @@ function Topbar({ showMenu, navOpen, onMenu }) {
       <DateClock />
       <button className="topbar-search" onClick={palette.open} aria-label="Search or jump to anything" title={`Search & quick add (${palette.modKey}+K)`}>
         <i className="ti ti-search" />
-        <span className="topbar-search-label">Search or add a task</span>
+        <span className="topbar-search-label">Search</span>
         <kbd className="cmdk-kbd">{palette.modKey}+K</kbd>
       </button>
       <AccountMenu />
@@ -104,7 +108,9 @@ export default function App() {
       <ToastProvider>
         <MasterControllerProvider>
           <CommandPaletteProvider>
-            <div onClickCapture={acknowledgeAction} className={`app-shell${glass ? ' has-glass' : ''}`}>
+            <div onClickCapture={acknowledgeAction} onPointerMove={glass ? trackGlassLight : undefined}
+              className={`app-shell${glass ? ' has-glass' : ''}`}
+              data-wallpaper={glass ? glassBackground(settings?.ui_preferences?.appearance) : undefined}>
               {!bubbles && <Sidebar collapsed={collapsed && !isMobile} drawer={isMobile} open={navOpen} onClose={() => setNavOpen(false)} />}
               {!bubbles && isMobile && navOpen && <div className="nav-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
               <main className="app-main">
@@ -121,6 +127,8 @@ export default function App() {
                 </div>
               </main>
               <MasterControllerDock />
+              {glass && <GlassLens controls />}
+              {glass && <NativeDragPreview key={pathname} />}
             </div>
           </CommandPaletteProvider>
         </MasterControllerProvider>

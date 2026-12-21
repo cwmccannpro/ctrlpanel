@@ -259,3 +259,19 @@
   .pglance > .pglance-link + div { grid-column: 1 / -1; border-right: 0; }
   .pglance > .pglance-ago { flex-direction: row !important; justify-content: space-between; border-bottom: 0; }
 }
+
+@container workspace (max-width: 760px) {
+  .app-shell .projects-header {
+    display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 10px 8px; align-items: center;
+  }
+  .projects-header .projects-tools { display: contents; }
+  .projects-header h1 { grid-column: 1 / 3; }
+  .projects-tools > .btn { grid-area: 1 / 3; }
+  .projects-tools .projects-search { grid-column: 1 / -1; }
+  .projects-tools .projects-sort { grid-column: 2 / -1; }
+  .projects-tools :is(.projects-sort .select,.projects-search .input) { width: 100%; min-width: 0; }
+  .projects-tools .projects-view-label { display: none; }
+  .projects-tools .segmented button { min-width: 36px; min-height: 34px; padding-inline: 8px; justify-content: center; }
+  .projects-page .pstrip { gap: 3px; }
+  .projects-page .pstrip-pill { gap: 5px; padding-inline: 8px; }
+}

@@ -12,7 +12,7 @@ import { crmPath, projectPath } from '../lib/projectRoutes.js';
 import Modal from './shared/Modal.jsx';
 import '../styles/crm.css';
 
-export default function ProjectCrm({ project, boardId = project?.crm_board_id, onBoardChange }) {
+export default function ProjectCrm({ showTitle, project, boardId = project?.crm_board_id, onBoardChange }) {
   const { crmBoards, projects } = useWorkspace();
   const [options, setOptions] = useState(false);
   useSectionSettings('crm', setOptions);
@@ -70,6 +70,7 @@ export default function ProjectCrm({ project, boardId = project?.crm_board_id, o
   return (
     <div className="crm-page">
       <div className="toolbar crm-page-toolbar">
+        {showTitle && <h1 className="page-title">CRM</h1>}
         <select className="select" aria-label={project ? 'Project CRM page' : 'CRM page'} value={boardId || ''} disabled={busy || crmBoards.loading} onChange={(e) => {
           const next = e.target.value || null;
           run(() => onBoardChange(next));

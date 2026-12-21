@@ -89,7 +89,7 @@ export default function Supplements({ embedded = false }) {
           {supps.length === 0 && <p className="body-text">No supplements yet. Add your first above.</p>}
           {supps.map((s) => (
             <div className="list-row" key={s.id}>
-              <div className={`switch ${s.enabled ? 'on' : ''}`} onClick={() => toggle(s)} />
+              <button type="button" role="switch" aria-checked={!!s.enabled} aria-label={s.name} className={`switch ${s.enabled ? 'on' : ''}`} onClick={() => toggle(s)} />
               <div style={{ flex: 1 }}>
                 <div style={{ color: 'var(--text-primary)', fontSize: 13 }}>{s.name}</div>
                 <div className="list-row-meta">{s.dose}</div>
@@ -113,11 +113,11 @@ export default function Supplements({ embedded = false }) {
               <div key={slot} style={{ marginBottom: 10 }}>
                 <div className="section-label" style={{ marginBottom: 4 }}>{slot}</div>
                 {items.map((s) => (
-                  <div className="checklist-item" key={s.id} onClick={() => toggleTaken(s.id)}>
-                    <div className={`check-box ${taken.has(s.id) ? 'checked' : ''}`}>{taken.has(s.id) && <i className="ti ti-check" style={{ fontSize: 12 }} />}</div>
+                  <button type="button" aria-pressed={taken.has(s.id)} className="checklist-item" key={s.id} onClick={() => toggleTaken(s.id)}>
+                    <span className={`check-box ${taken.has(s.id) ? 'checked' : ''}`}>{taken.has(s.id) && <i className="ti ti-check" style={{ fontSize: 12 }} />}</span>
                     <span className="list-row-title" style={{ textDecoration: taken.has(s.id) ? 'line-through' : 'none' }}>{s.name}</span>
                     <span className="list-row-meta">{s.dose}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             );

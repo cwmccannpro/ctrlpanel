@@ -100,6 +100,33 @@ export function setColumnWidth(widths, index, width) {
   return w;
 }
 
+// The column is shared vertically. Start with the actual flex widths so a
+// slight drag does not make the other columns jump to their saved minima.
+export function resizeColumnPair(measured, index, dx) {
+  const next = setColumnWidth(measured.map(clampWidth), index, measured[index] + dx);
+  const neighbor = index + 1 < measured.length ? index + 1 : index - 1;
+  if (neighbor < 0) return next;
+  return setColumnWidth(next, neighbor, measured[neighbor] + measured[index] - next[index]);
+}
+
+// Survives Dashboard unmounts. A late error or an old toast must never
+// overwrite a newer layout when the user returns to the dashboard.
+export function dashboardWriter(userId, write) {
+  let latest;
+  let queue = Promise.resolve();
+  function save(layout, onError) {
+    latest = layout;
+    queue = queue.then(() => write(userId, { dashboard_widgets: layout }))
+      .catch(() => {
+        if (layout === latest) onError(() => {
+          if (layout === latest) return save(layout, onError);
+        });
+      });
+    return queue;
+  }
+  return { get latest() { return latest; }, save };
+}
+
 const serializeColumns = (columns) => columns.map((col) => col.map(({ uid, id, cfg, h }) => ({ uid, id, cfg, h })));
 
 /**

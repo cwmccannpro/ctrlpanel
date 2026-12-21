@@ -9,6 +9,7 @@ import { dayKey, relativeDay } from '../lib/helpers.js';
 import { todoColumnPath } from '../lib/links.js';
 import TaskQuickAdd from './TaskQuickAdd.jsx';
 import TaskListResize from './TaskListResize.jsx';
+import GlassLens from './GlassLens.jsx';
 
 export default function CalendarTaskList({ list, editing, expanded, onResize, onRemove, planner, drag, setDrag,
   onSnap, onOpenTask, canDrag, filtered, onAdd, onComplete }) {
@@ -19,9 +20,10 @@ export default function CalendarTaskList({ list, editing, expanded, onResize, on
     useSortable({ id, disabled: !editing });
   const today = dayKey(new Date());
   return <section ref={setNodeRef} aria-label={name}
-    className={`task-widget${isDragging ? ' moving' : ''}${height ? ' sized-height' : ''}${width ? ' sized-width' : ''}`}
+    className={`task-widget${isDragging ? ' moving drag-lens' : ''}${height ? ' sized-height' : ''}${width ? ' sized-width' : ''}`}
     style={{ '--list-color': project?.color || 'var(--accent)', '--list-width': width && width + 'px',
       height, transform: CSS.Translate.toString(transform), transition }}>
+    {isDragging && <GlassLens />}
     <header>
       {editing && <button ref={setActivatorNodeRef} {...attributes} {...listeners}
         className="list-grip" aria-label={'Move ' + name} title="Drag to reorder or press Space and use arrow keys"><i className="ti ti-grip-vertical" /></button>}
@@ -49,7 +51,7 @@ export default function CalendarTaskList({ list, editing, expanded, onResize, on
         const due = task.due_date && relativeDay(task.due_date);
         return <li key={task.id} className={'plan-row' + (drag?.taskId === task.id ? ' dragging' : '')}
           style={{ '--priority': tintFor(task.priority) }}
-          draggable={!editing && canDrag}
+          draggable={!editing && canDrag} data-drag-label={task.title}
           onDragStart={e => {
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', task.title || 'Task');

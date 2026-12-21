@@ -9,10 +9,11 @@ import { CodexUsage, ClaudeUsage } from './AgentUsage.jsx';
 //
 // Add a panel here and it automatically appears in the "Add panel" picker.
 // ============================================================
-import { useState, useEffect, useId, useMemo } from 'react';
+import { createContext, useContext, useState, useEffect, useId, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import KnowledgePanel from './KnowledgePanel.jsx';
 import DayPlanPanel from './DayPlanPanel.jsx';
+import { useTaskPlannerFor } from '../lib/useTaskPlanner.js';
 import TaskQuickAdd from './TaskQuickAdd.jsx';
 import FinancePanel from './FinancePanel.jsx';
 import NutritionPanel from './NutritionPanel.jsx';
@@ -35,6 +36,7 @@ import { useToast } from './Toaster.jsx';
 import { useMasterController } from './MasterController.jsx';
 import { projectForTask, todoColumnPath } from '../lib/links.js';
 import { planMyDayPrompt } from '../lib/prompts.js';
+import { projectSignals } from '../lib/projectsOverview.js';
 import { useWorkspace } from './WorkspaceProvider.jsx';
 import { useRows, useCrud } from '../lib/useData.js';
 import { useTaskDragSource } from '../lib/useTaskDragSource.js';
@@ -77,11 +79,26 @@ function PlannedMark({ at }) {
 /* ============================================================
    Tasks
    ============================================================ */
+// One optimistic task list per dashboard, including during cross-column moves.
+const TaskContext = createContext(null);
+
+export function DashboardTasks({ children }) {
+  const tasks = useCrud('tasks');
+  return <TaskContext.Provider value={tasks}>{children}</TaskContext.Provider>;
+}
+
+function SchedulePanel(props) {
+  const tasks = useContext(TaskContext);
+  const { todoBoards } = useWorkspace();
+  const planner = useTaskPlannerFor(tasks, todoBoards);
+  return <DayPlanPanel {...props} planner={planner} />;
+}
+
 // The one task board every dashboard panel reads from (see lib/boards.js).
 function usePrimaryBoard() {
   const { user } = useAuth();
   const { todoBoards, projects } = useWorkspace();
-  const { rows: taskRows } = useRows('tasks', []);
+  const { rows: taskRows } = useContext(TaskContext);
   const tasks = useMemo(() => taskRows.filter((t) => t.user_id === user?.id), [taskRows, user?.id]);
   const board = useMemo(
     () => primaryBoard(todoBoards.rows.filter((b) => b.user_id === user?.id), { tasks, projects: projects.rows }),
@@ -130,6 +147,7 @@ function BoardPanel({ cfg = {}, onCfg = () => {} }) {
         </select>
         <span className="dash2-count">{items.length}</span>
       </div>
+      {board && <TaskQuickAdd board={board} column={column} />}
       <div className="dash2-tasks">
         {!board ? (
           <Empty>Create a task board in Calendar to show it here.</Empty>
@@ -183,7 +201,7 @@ function UpcomingTasksPanel({ hasToday, cfg = {}, onCfg = () => {} }) {
   const navigate = useNavigate();
   const plan = useTaskDragSource();
   const { user } = useAuth();
-  const { rows: taskRows } = useRows('tasks', []);
+  const { rows: taskRows } = useContext(TaskContext);
   const tasks = taskRows.filter((t) => t.user_id === user?.id);
   const { todoBoards } = useWorkspace();
   const boards = new Map(todoBoards.rows.map(board => [board.id, board]));
@@ -475,8 +493,13 @@ function LifePanel() {
    ============================================================ */
 function ProjectsPanel() {
   const navigate = useNavigate();
-  const { rows: projects } = useRows('projects', []);
-  const active = projects.filter((p) => (p.status || 'Active') !== 'Complete').slice(0, 8);
+  const { projects, todoBoards } = useWorkspace();
+  const tasks = useContext(TaskContext);
+  const active = projects.rows.filter(p => p.status !== 'Complete');
+  const ready = !tasks.loading && !tasks.error && !todoBoards.loading && !todoBoards.error;
+  const signals = ready ? projectSignals({
+    projects: active.slice(0, 8), tasks: tasks.rows, boards: todoBoards.rows, today: todayKey(),
+  }) : {};
   return (
     <>
       <div className="dash2-panel-head">
@@ -487,13 +510,18 @@ function ProjectsPanel() {
         {active.length === 0 ? (
           <Empty>No active projects.</Empty>
         ) : (
-          active.map((p) => (
-            <button className="dash2-task dash2-project" key={p.id} onClick={() => navigate(`/projects/${p.id}`)} title={p.name}>
+          active.slice(0, 8).map(p => {
+            const signal = signals[p.id];
+            const linked = signal?.linked && p.status !== 'Paused';
+            return <button className="dash2-task dash2-project" key={p.id} onClick={() => navigate(`/projects/${p.id}`)} title={p.name}>
               <i className="ti ti-folder" style={{ color: p.color || 'var(--text-secondary)' }} aria-hidden="true" />
               <span className="dash2-task-title">{p.name}</span>
-              <span className="dash2-task-meta">{p.status || 'Active'}</span>
-            </button>
-          ))
+              {linked && signal.overdue > 0 && <span className="dash2-late" title={signal.overdue + ' overdue'}>
+                <i className="ti ti-clock-exclamation" aria-hidden="true" />{signal.overdue}<span className="sr-only"> overdue</span>
+              </span>}
+              <span className="dash2-task-meta">{linked ? signal.open + ' open' : p.status || 'Active'}</span>
+            </button>;
+          })
         )}
       </div>
     </>
@@ -652,9 +680,8 @@ function TodayTasksPanel() {
   const plan = useTaskDragSource();
   const toast = useToast();
   const { send } = useMasterController();
-  const { projects } = useWorkspace();
-  const { rows: boardRows } = useRows('boards', []);
-  const tasks = useCrud('tasks');
+  const { projects, todoBoards: { rows: boardRows } } = useWorkspace();
+  const tasks = useContext(TaskContext);
   const [text, setText] = useState('');
   const today = dayKey(new Date());
   const boards = boardRows.filter((b) => !String(b.id).startsWith('tmp-'));
@@ -709,7 +736,7 @@ function TodayTasksPanel() {
         <i className="ti ti-plus" aria-hidden="true" />
         <input
           className="input"
-          placeholder="Add a task for today…"
+          placeholder="Add task…"
           aria-label="Add a task for today"
           aria-busy={saving}
           value={text}
@@ -826,17 +853,17 @@ export const PANELS = [
   { id: 'drive', title: 'CTRLpanel Drive', description: 'Open the landscape tablet dashboard with your synced center display.', icon: 'ti-car', group: 'Home', Component: DrivePanel },
   { id: 'room_control', title: 'Room Control', description: 'Room lights, desktop connection, and all-on / all-off controls.', icon: 'ti-bulb', group: 'Home', Component: RoomControlPanel },
   // Today
-  { id: 'today_tasks', title: 'Today', description: 'Tasks due today, overdue work, and your next priorities.', icon: 'ti-sun', group: 'Today', Component: TodayTasksPanel },
+  { id: 'today_tasks', title: 'Today', description: 'Tasks due today, overdue work, and your next priorities.', icon: 'ti-sun', group: 'Today', usesTasks: true, Component: TodayTasksPanel },
   { id: 'next_task', title: 'Suggested next task', description: 'Kimi’s next action from your tasks, Calendar, CRM, and Projects.', icon: 'ti-bulb', group: 'Today', Component: NextTaskPanel },
   { id: 'today_habits', title: 'Habits Today', description: 'Tick off today’s habits and see what remains.', icon: 'ti-circle-check', group: 'Today', Component: TodayHabitsPanel },
   { id: 'knowledge', title: 'Notes', description: 'Pinned and recently updated notes.', icon: 'ti-notebook', group: 'Work', Component: KnowledgePanel },
   // Tasks & work
-  { id: 'board', title: 'Task Board Column', description: 'One column of your task board, with quick add.', icon: 'ti-layout-kanban', group: 'Work', Component: BoardPanel },
-  { id: 'high_priority', title: 'High Priority Tasks', description: 'Every open urgent and high-priority task on your board.', icon: 'ti-flag', group: 'Work', Component: HighPriorityPanel },
-  { id: 'upcoming_tasks', title: 'Due Soon', description: 'Upcoming deadlines across all your task boards.', icon: 'ti-alarm', group: 'Work', Component: UpcomingTasksPanel },
-  { id: 'quick_add', title: 'Quick Add', description: 'Capture a task without leaving the dashboard.', icon: 'ti-plus', group: 'Work', Component: QuickAddPanel },
-  { id: 'schedule', title: 'Day Plan', description: 'Calendar events and draggable task time blocks.', icon: 'ti-timeline-event', group: 'Work', Component: DayPlanPanel },
-  { id: 'projects', title: 'Projects', description: 'Active projects, progress, and linked work.', icon: 'ti-folder', group: 'Work', Component: ProjectsPanel },
+  { id: 'board', title: 'Task Board Column', description: 'One column of your task board, with quick add.', icon: 'ti-layout-kanban', group: 'Work', usesTasks: true, Component: BoardPanel },
+  { id: 'high_priority', title: 'High Priority Tasks', description: 'Every open urgent and high-priority task on your board.', icon: 'ti-flag', group: 'Work', usesTasks: true, Component: HighPriorityPanel },
+  { id: 'upcoming_tasks', title: 'Due Soon', description: 'Upcoming deadlines across all your task boards.', icon: 'ti-alarm', group: 'Work', usesTasks: true, Component: UpcomingTasksPanel },
+  { id: 'quick_add', title: 'Quick Add', description: 'Capture a task without leaving the dashboard.', icon: 'ti-plus', group: 'Work', usesTasks: true, Component: QuickAddPanel },
+  { id: 'schedule', title: 'Day Plan', description: 'Calendar events and draggable task time blocks.', icon: 'ti-timeline-event', group: 'Work', usesTasks: true, Component: SchedulePanel },
+  { id: 'projects', title: 'Projects', description: 'Active projects, progress, and linked work.', icon: 'ti-folder', group: 'Work', usesTasks: true, Component: ProjectsPanel },
   { id: 'crm', title: 'CRM Pipeline', description: 'A snapshot of contacts in your CRM pages.', icon: 'ti-users', group: 'Work', Component: CrmPanel },
   { id: 'todays_calls', title: 'Today’s Calls', description: 'Log outcomes for the five highest-priority calls across linked lead sheets.', icon: 'ti-phone', group: 'Work', Component: DashboardCalls },
   // Finance
@@ -869,8 +896,8 @@ export const PANELS_BY_ID = Object.fromEntries(PANELS.map((p) => [p.id, p]));
 export const LAYOUTS = {
   today: [
     ['today_tasks', 'upcoming_tasks'],
-    ['schedule', 'today_habits'],
-    ['projects'],
+    ['schedule'],
+    ['projects', 'today_habits'],
   ],
   work: [
     ['quick_add', 'upcoming_tasks', 'board'],

@@ -29,6 +29,25 @@
 .settings-content input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 .settings-content .field:last-child { margin-bottom: 0; }
 .settings-content .segmented { flex-wrap: wrap; }
+.background-picker { margin-block: 18px; padding-block: 18px; border-block: 1px solid var(--subtle-line); }
+.background-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin-top: 12px; }
+.background-grid button {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0;
+  color: var(--text-secondary); font-size: 13px; font-weight: 500; border-radius: var(--radius-md);
+}
+.background-preview {
+  width: 100%; height: clamp(64px, 8cqw, 98px); border-radius: 14px;
+  background: var(--wallpaper); background-size: cover;
+  box-shadow: inset 0 0 0 1px var(--subtle-line);
+}
+.background-grid button:is(:hover,[aria-pressed=true]) { color: var(--text-primary); }
+.background-grid button[aria-pressed=true] .background-preview {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.background-grid .ti { color: var(--accent); font-size: 16px; }
+@container workspace (max-width: 520px) {
+  .background-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
 @container workspace (max-width: 780px) {
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .settings-rail { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }

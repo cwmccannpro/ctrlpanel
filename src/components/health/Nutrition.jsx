@@ -74,25 +74,26 @@ export default function Nutrition({ embedded = false }) {
     <div className="page-header" style={{ marginBottom: 0 }}>
       {!embedded && <h1 className="sr-only">Nutrition</h1>}
       <div className="nutrition-toolbar">
-        <label className="sr-only" htmlFor="nutrition-day">Meal day</label><input id="nutrition-day" className="input" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-        <button className="btn btn--accent" onClick={() => setEditor({ photo: true })}><i className="ti ti-camera" aria-hidden="true" /> Log meal by photo</button>
-        <button className="btn" onClick={() => setEditor({ photo: false })}><i className="ti ti-message" aria-hidden="true" /> Describe a meal</button>
-        <button className="btn" onClick={() => setPast({ days: HISTORY_PAGE_DAYS })}><i className="ti ti-history" aria-hidden="true" /> Past entries</button>
+        <label className="sr-only" htmlFor="nutrition-day">Meal day in {timeZone}</label><input title={timeZone} id="nutrition-day" className="input" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <button className="btn btn--accent" aria-label="Log meal by photo" onClick={() => setEditor({ photo: true })}><i className="ti ti-camera" aria-hidden="true" /> Photo</button>
+        <button className="btn" aria-label="Describe a meal" onClick={() => setEditor({ photo: false })}><i className="ti ti-message" aria-hidden="true" /> Describe</button>
+        <button className="btn" aria-label="Past entries" onClick={() => setPast({ days: HISTORY_PAGE_DAYS })}><i className="ti ti-history" aria-hidden="true" /> History</button>
         <button className="btn btn--ghost btn--icon" onClick={reload} aria-label="Refresh nutrition log"><i className="ti ti-refresh" aria-hidden="true" /></button>
       </div>
     </div>
-    <p className="list-row-meta">{timeZone} · Click a nutrient to set your daily target.</p>
     {meals.error && <p className="body-text text-red" role="alert">Could not load meals: {meals.error} <button className="btn btn--sm" onClick={meals.reload}>Retry</button></p>}
-    <NutritionOverview meals={todaysMeals} goalRow={goals.rows.at(-1)} loading={meals.loading} error={meals.error} goalsLoading={goals.loading} goalsError={goals.error} retryGoals={goals.reload} />
-    <Card className="card-section" static>
+    <NutritionOverview meals={todaysMeals} goalRow={goals.rows.at(-1)} loading={meals.loading} error={meals.error} goalsLoading={goals.loading} goalsError={goals.error} retryGoals={goals.reload}>
+    <Card className="card-section nutrition-trend" static>
       <div className="card-section-title">Trends</div>
-      {!trend.length ? <p className="body-text">Log meals and weight to build your trend chart.</p> : <ResponsiveContainer width="100%" height={260}><LineChart data={trend} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+      {!trend.length ? <p className="body-text">Log meals and weight to build your trend chart.</p> : <ResponsiveContainer width="100%" height={186}><LineChart data={trend} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
         <CartesianGrid stroke="var(--border)" vertical={false} /><XAxis dataKey="date" stroke="var(--text-secondary)" fontSize={11} tickFormatter={(d) => d.slice(5)} />
         <YAxis yAxisId="left" stroke="var(--text-secondary)" fontSize={11} /><YAxis yAxisId="right" orientation="right" stroke="var(--text-secondary)" fontSize={11} domain={['dataMin - 2', 'dataMax + 2']} />
         <Tooltip contentStyle={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-bright)', borderRadius: 8, fontSize: 12 }} /><Legend wrapperStyle={{ fontSize: 11 }} />
-        <Line yAxisId="left" type="monotone" dataKey="calories" stroke="var(--accent)" dot={false} strokeWidth={2} /><Line yAxisId="left" type="monotone" dataKey="protein" stroke="var(--text-secondary)" dot={false} strokeWidth={1.5} /><Line yAxisId="right" type="monotone" dataKey="weight" stroke="var(--text-primary)" strokeDasharray="4 3" dot={false} strokeWidth={2} connectNulls />
+        <Line yAxisId="left" type="monotone" dataKey="calories" stroke="var(--accent)" dot={trend.length === 1} strokeWidth={2} /><Line yAxisId="left" type="monotone" dataKey="protein" stroke="var(--text-secondary)" dot={trend.length === 1} strokeWidth={1.5} /><Line yAxisId="right" type="monotone" dataKey="weight" stroke="var(--text-primary)" strokeDasharray="4 3" dot={trend.length === 1} strokeWidth={2} connectNulls />
       </LineChart></ResponsiveContainer>}
     </Card>
+    </NutritionOverview>
+
     {past && <Modal wide title="Past entries" onClose={() => !editor && !deleting && setPast(null)}>
       {meals.loading ? <p className="body-text">Loading meals…</p> : meals.error ? <p className="body-text text-red" role="alert">Could not load meals: {meals.error}</p>
         : !pastDays.length ? <div className="nutrition-empty"><i className="ti ti-tools-kitchen-2" aria-hidden="true" /><p className="body-text">No meals logged yet. Take a photo or describe what you ate.</p></div>

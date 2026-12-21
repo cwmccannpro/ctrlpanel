@@ -1,15 +1,9 @@
 import useSectionSettings from '../lib/useSectionSettings.js';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  useDraggable,
-  useDroppable,
-} from '@dnd-kit/core';
-import Badge from '../components/shared/Badge.jsx';
+import { useDroppable } from '@dnd-kit/core';
+import KanbanCard from '../components/KanbanCard.jsx';
+import KanbanDragContext from '../components/KanbanDragContext.jsx';
 import Modal from '../components/shared/Modal.jsx';
 import { useCrud } from '../lib/useData.js';
 import { useWorkspace } from '../components/WorkspaceProvider.jsx';
@@ -19,25 +13,8 @@ import { updateTodoColumns } from '../lib/supabase.js';
 import { KANBAN_COLUMNS as DEFAULT_COLUMNS } from '../lib/mockData.js';
 import { useToast } from '../components/Toaster.jsx';
 import { useAuth } from '../components/AuthProvider.jsx';
-import { relativeDay } from '../lib/helpers.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Urgent'];
-
-function KanbanCard({ task, onClick }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: task.id });
-  const style = transform ? { transform: `translate(${transform.x}px, ${transform.y}px)`, zIndex: 50 } : undefined;
-  return (
-    <div ref={setNodeRef} style={style} className={`kanban-card ${isDragging ? 'dragging' : ''}`} onClick={onClick} {...listeners} {...attributes}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
-      <span className="kanban-card-title">{task.title}</span>
-      <div className="kanban-card-meta">
-        <Badge variant={task.priority}>{task.priority}</Badge>
-        {task.project_id && <span className="badge">{task.project_id}</span>}
-        {task.due_date && <span className="list-row-meta">{relativeDay(task.due_date)}</span>}
-      </div>
-    </div>
-  );
-}
 
 function Column({ name, index, total, tasks, projects, focused, locked, onCardClick, onAdd, onMove, onRename, onDelete }) {
   const { setNodeRef, isOver } = useDroppable({ id: name });
@@ -59,7 +36,7 @@ function Column({ name, index, total, tasks, projects, focused, locked, onCardCl
         {projects.map((project) => <Link className="badge badge--link" key={project.id} to={`/projects/${project.id}`}><i className="ti ti-folder" aria-hidden="true" /> {project.name}</Link>)}
       </div>}
       {tasks.map((t) => (
-        <KanbanCard key={t.id} task={t} onClick={() => onCardClick(t)} />
+        <KanbanCard showProject key={t.id} task={t} onClick={() => onCardClick(t)} />
       ))}
       <button className="kanban-add" onClick={() => onAdd(name)} disabled={locked}>
         <i className="ti ti-plus" /> Add card
@@ -85,7 +62,6 @@ export default function ToDo() {
   const [editing, setEditing] = useState(null);
   const [savingTask, setSavingTask] = useState(false);
   const [changingColumns, setChangingColumns] = useState(false);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const ownedBoards = useMemo(
     () => boards.rows.filter((b) => b.user_id === user?.id),
@@ -277,7 +253,7 @@ export default function ToDo() {
         <p className="body-text" role="status">
           {boards.loading ? 'Loading boards…' : 'Create a board to start adding tasks.'}
         </p>
-      ) : <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+      ) : <KanbanDragContext onDragEnd={onDragEnd}>
         <div ref={kanban} className="kanban" style={{ gridTemplateColumns: `repeat(${Math.max(columns.length, 1)}, minmax(220px, 1fr))` }}>
           {columns.map((col, i) => (
             <Column
@@ -297,7 +273,7 @@ export default function ToDo() {
             />
           ))}
         </div>
-      </DndContext>}
+      </KanbanDragContext>}
 
       {editing && (
         <Modal

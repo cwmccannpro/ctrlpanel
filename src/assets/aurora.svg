@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".4">
+      <stop stop-color="#256bb6"/><stop offset=".38" stop-color="#35338c"/>
+      <stop offset=".74" stop-color="#5a3abc"/><stop offset="1" stop-color="#b466bb"/>
+    </linearGradient>
+    <linearGradient id="veil" x1=".08" y1=".85" x2=".92" y2=".1">
+      <stop stop-color="#0ebec9"/><stop offset=".36" stop-color="#4078fd"/>
+      <stop offset=".6" stop-color="#9f8fff"/><stop offset=".86" stop-color="#f3abeb"/><stop offset="1" stop-color="#ef8caa"/>
+    </linearGradient>
+    <linearGradient id="wave" x1=".23" y1=".22" x2=".82" y2=".84">
+      <stop stop-color="#49eed7"/><stop offset=".2" stop-color="#3dadfc"/>
+      <stop offset=".39" stop-color="#5652ee"/><stop offset=".62" stop-color="#33257f"/><stop offset="1" stop-color="#7459f5"/>
+    </linearGradient>
+    <linearGradient id="curl" x1=".2" y1=".1" x2=".4" y2=".94">
+      <stop stop-color="#a4f7ff"/><stop offset=".22" stop-color="#47b0ff"/>
+      <stop offset=".6" stop-color="#184592"/><stop offset="1" stop-color="#281e71"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#39decf"/><stop offset="1" stop-color="#39decf" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-40%" width="160%" height="180%"><feGaussianBlur stdDeviation="46"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1600V1000H0Z"/>
+  <ellipse cx="40" cy="250" rx="560" ry="580" fill="url(#glow)"/>
+  <path fill="url(#veil)" filter="url(#soft)" d="M-100 210C660 1150 805 -110 1700 30V1100H-100Z"/>
+  <path fill="url(#veil)" d="M-30 289C539 1034 1020 -80 1650 43V1050H-30Z"/>
+  <path fill="url(#wave)" d="M-30 306C530 1040 1130 134 1650 110V1050H-30Z"/>
+  <path fill="url(#curl)" d="M-30 439C516 112 1083 1125 1650 306V1050H-30Z" opacity=".76"/>
+  <path fill="url(#wave)" d="M-30 458C505 131 1030 1224 1650 360V1050H-30Z"/>
+  <path fill="url(#curl)" d="M-30 1000C565 992 1275 148 1650 341V1050H-30Z" opacity=".5"/>
+</svg>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DndContext, KeyboardSensor, PointerSensor, pointerWithin, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import GlassLens from './GlassLens.jsx';
 import { useAuth } from './AuthProvider.jsx';
 import { useWorkspace } from './WorkspaceProvider.jsx';
 import { SIDEBAR_PINNED, SIDEBAR_ROOT, mergeSidebarOrder, orderedSidebarEntries, sidebarEntryId, sidebarItemVisible, sidebarNavigation } from '../lib/sidebarNavigation.js';
@@ -41,10 +42,11 @@ function SidebarOrderRow({ entry, shown, visibilityDisabled, locked, sortable, a
   });
   return (
     <div
-      className={`sidebar-order-item${isDragging ? ' is-dragging' : ''}`}
+      className={`sidebar-order-item${isDragging ? ' is-dragging drag-lens' : ''}`}
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
+      {isDragging && <GlassLens />}
       {divider ? <div className={`sidebar-order-divider${isOver ? ' is-over' : ''}`}>{entry.label}</div> : <>
         <div className="sidebar-visibility-row">
           {sortable && <button className="btn btn--ghost btn--icon sidebar-order-handle" type="button" ref={setActivatorNodeRef}

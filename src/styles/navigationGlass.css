@@ -26,8 +26,7 @@
   background: transparent; color: var(--text-primary); font: inherit; font-size: 13px;
   border: 0; cursor: pointer; text-decoration: none; min-height: 34px;
 }
-.bubble-nav > :is(button,a) { flex: none; width: 36px; border-radius: 8px; margin: 0; }
-.bubble-nav > .bubble-next { order: 1; }
+.bubble-nav > :is(button,a) { flex: none; width: 36px; border-radius: 999px; margin: 0; }
 .bubble-nav > .sidebar-create, .bubble-nav > a { order: 2; }
 .bubble-nav > button:disabled { opacity: .28; cursor: default; }
 .bubble-nav .ti { font-size: 16px; }
@@ -41,11 +40,11 @@
 .bubble-nav > :is(.sidebar-create,a) { position: relative; }
 .bubble-nav > :is(.sidebar-create,a)::before { position: absolute; left: -2px; }
 .bubble-nav > a[aria-current] { color: var(--accent); }
-.bubble > :is(button,a) { border-radius: 6px; padding: 0 10px; white-space: nowrap; }
+.bubble > :is(button,a) { border-radius: 999px; padding: 0 10px; white-space: nowrap; }
 .bubble > a:has(+button) { padding-right: 2px; }
 .bubble > a + button { padding: 0 10px 0 5px; }
 .bubble .ti-chevron-down { font-size: 12px; color: var(--text-secondary); }
-.bubble.current > :is(a,button) { box-shadow: inset 0 -2px var(--accent); border-radius: 0; }
+.bubble.current > :is(a,button) { color: var(--text-primary); }
 .bubble.current > a { font-weight: 600; }
 .bubble-nav > :is(a,button:enabled):hover, .bubble:hover, .bubble:focus-within,
 .bubble-menu :is(a,button):hover { background-color: color-mix(in srgb, var(--text-primary) 12%, var(--bg-surface)); }
@@ -63,29 +62,6 @@
 .bubble-pages { border-top: 1px solid var(--border-bright); padding-top: 4px; margin-top: 4px; }
 .bubble-pages strong { display: block; font-size: 12px; padding: 8px 12px; overflow-wrap: anywhere; }
 
-/* Filter a separate layer so fixed flyouts stay relative to the viewport. */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  @media screen and (not (prefers-reduced-transparency: reduce)) and (forced-colors: none) {
-    .has-glass :is(.bubble-nav,.sidebar) {
-      isolation: isolate;
-      background: transparent;
-      box-shadow: inset 1px 1px 1px #ffffff24, inset -1px -1px 1px #0002, 0 4px 14px #0001;
-    }
-    .has-glass :is(.bubble-nav,.sidebar)::before {
-      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
-      background: linear-gradient(155deg,#ffffff13,transparent 52%),var(--glass);
-      -webkit-backdrop-filter: blur(14px) saturate(1.5);
-      backdrop-filter: blur(14px) saturate(1.5);
-    }
-
-    .has-glass .bubble-menu {
-      background: linear-gradient(145deg,#ffffff12,transparent 55%),color-mix(in srgb,var(--bg-surface) 84%,transparent);
-      -webkit-backdrop-filter: blur(22px) saturate(1.4);
-      backdrop-filter: blur(22px) saturate(1.4);
-      box-shadow: inset 1px 1px 1px #ffffff30, 0 12px 36px #0003;
-    }
-  }
-}
 @media (max-width: 760px) {
   .bubble-nav { margin: 2px 6px; gap: 0; }
   .bubble-nav :is(a,button) { min-height: 44px; }
@@ -112,9 +88,9 @@
 .app-main { container: workspace / inline-size; }
 .app-main .app-topbar {
   height: 76px; padding-inline: 26px; gap: 14px;
-  display: grid; grid-template-columns: minmax(0,1fr) minmax(240px,32%) minmax(0,1fr);
+  display: flex;
 }
-.topbar-identity { min-width: 0; font-family: 'EB Garamond', Garamond, serif; }
+.topbar-identity { margin-right: auto; min-width: 0; font-family: 'EB Garamond', Garamond, serif; }
 .topbar-name {
   font-size: clamp(21px, 1.75cqw, 28px); line-height: 1.15; font-weight: 500;
   letter-spacing: -.025em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -129,13 +105,9 @@
   border-left: 1px solid var(--border-bright); padding-left: 10px; letter-spacing: .02em;
 }
 .app-topbar .topbar-search {
-  height: 36px; padding: 0 9px 0 15px; margin: 0; gap: 10px;
+  width: 168px; height: 34px; padding: 0 8px 0 12px; margin: 0; gap: 10px;
   border-radius: 999px; border: 1px solid var(--border-bright);
   background: var(--bg-surface); font-size: 13px;
-}
-.has-glass .topbar-search {
-  background: linear-gradient(165deg,#ffffff0c,transparent), var(--glass);
-  box-shadow: inset 0 1px 1px #ffffff16, 0 3px 9px #0001;
 }
 .topbar-search .ti { font-size: 16px; }
 .app-topbar .topbar-search .cmdk-kbd { margin-left: auto; border-radius: 999px; padding: 3px 8px; }
@@ -165,7 +137,7 @@
   .app-main .app-topbar { display: flex; padding-inline: 14px; gap: 10px; }
   .topbar-identity { margin-right: auto; }
   .app-topbar > :not(.topbar-identity) { flex-shrink: 0; }
-  .app-topbar .topbar-search { width: min(30cqw, 300px); }
+  .app-topbar .topbar-search { width: min(25cqw, 168px); }
 }
 @container workspace (max-width: 835px) {
   .topbar-date .date-full, .app-topbar .topbar-search .cmdk-kbd { display: none; }
@@ -201,71 +173,6 @@
   .nav-section-row button, .sidebar .section-settings-link { min-height: 44px; }
 }
 
-/* Translucent sheets use the shell's ambient color. Keep fixed dialogs and
-   drag overlays out of filter-containing blocks on scrolling workspaces. */
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  @media screen and (not (prefers-reduced-transparency: reduce)) and (forced-colors: none) {
-    .app-shell.has-glass {
-      --sheet-rim: color-mix(in srgb, var(--text-primary) 13%, transparent);
-      --sheet-fill: linear-gradient(152deg, #ffffff12, transparent 26%, transparent 73%, #ffffff06),
-        color-mix(in srgb, var(--bg-surface) 62%, transparent);
-      --sheet-shadow: inset 0 1px 0 #ffffff20, inset 1px 0 0 #ffffff0b, inset 0 -1px 1px #ffffff06,
-        0 2px 5px #0000000a, 0 12px 32px #00000012;
-      --lens: linear-gradient(165deg, #ffffff14, transparent 55%, #ffffff05);
-      --lens-edge: inset 0 1px 1px #ffffff26, inset 0 -1px 1px #0001, 0 3px 8px #0001;
-      background:
-        radial-gradient(ellipse 56% 62% at 12% -8%, color-mix(in srgb,var(--accent) 23%, transparent), transparent),
-        radial-gradient(ellipse 52% 70% at 105% 103%, color-mix(in srgb,var(--accent) 17%, transparent), transparent),
-        radial-gradient(ellipse 46% 64% at 76% -18%, color-mix(in srgb,var(--blue) 19%, transparent), transparent),
-        radial-gradient(ellipse 46% 54% at 8% 105%, color-mix(in srgb,var(--text-muted) 12%, transparent), transparent),
-        var(--bg-base);
-    }
-    .has-glass :is(.dash2.is-seamless, .dash2.is-editing .dash2-surface, .settings-rail,
-      .card, .projects-kpis, .health-page .nutrient-box, .inbox-workspace, .kanban-col, .ctx-workspace, .room-detail-fields,
-      .room-light-row, .read-library-empty, .project-widget, .employee-instructions, .employee-connection, .plist, .pgrid .pcard, .fin-section, .fin-welcome) {
-      background: var(--sheet-fill);
-      border-color: var(--sheet-rim);
-      box-shadow: var(--sheet-shadow);
-    }
-    .has-glass :is(.settings-rail, .modal, .account-options, .nav-flyout, .topbar-search),
-    .has-glass ~ .cmdk-overlay .cmdk, :root:has(.app-shell.has-glass) :is(.toast,.create-dialog .modal,.sidebar-create-menu) {
-      -webkit-backdrop-filter: blur(24px) saturate(145%);
-      backdrop-filter: blur(24px) saturate(145%);
-    }
-    .has-glass :is(.modal, .account-options, .nav-flyout),
-    .has-glass ~ .cmdk-overlay .cmdk, :root:has(.app-shell.has-glass) :is(.toast,.create-dialog .modal,.sidebar-create-menu) {
-      background: linear-gradient(140deg, #ffffff0e, transparent 45%), color-mix(in srgb, var(--bg-elevated) 90%, transparent);
-      border-color: var(--sheet-rim, var(--border-bright));
-      box-shadow: inset 0 1px #ffffff22, 0 18px 54px #0003;
-    }
-    .has-glass :is(.segmented, .period-step, .topbar-search, .btn:not(.btn--ghost,.btn--accent,.btn--danger,.btn--primary)):not(:hover) {
-      background: var(--lens), color-mix(in srgb, var(--bg-elevated) 58%, transparent);
-      box-shadow: inset 0 1px #ffffff13, 0 2px 4px #0001;
-    }
-    .app-shell.has-glass :is(.segmented > .active, .bubble.current, .nav-item.active,
-      .settings-rail a[aria-current], .pstrip-pill.is-on, .calendar-tray-toggle.on) {
-      background: var(--lens), color-mix(in srgb, var(--text-primary) 8%, transparent);
-      box-shadow: var(--lens-edge);
-    }
-    .app-shell.has-glass :is(.nav-item.active,.settings-rail a[aria-current],.calendar-tray-toggle.on) {
-      background-color: var(--accent-dim);
-    }
-    .app-shell.has-glass .btn--accent:not(:disabled) {
-      background-image: linear-gradient(175deg,#ffffff29,transparent 58%,#0000000d);
-      box-shadow: var(--lens-edge), 0 3px 12px var(--accent-dim);
-    }
-    .has-glass :is(.input,.textarea,.select):not(:focus,:disabled) {
-      background-color: color-mix(in srgb, var(--bg-base) 50%, transparent);
-      border-color: var(--sheet-rim);
-    }
-    .has-glass select option { color: var(--text-primary); background: var(--bg-elevated); }
-    .has-glass .nutrient-box:hover { border-color: var(--accent); }
-    .has-glass .kanban-card { background: color-mix(in srgb,var(--bg-elevated) 56%,transparent); }
-    .has-glass .calendar-workspace .wk-head { background: var(--tint); }
-    .has-glass .calendar-workspace .wk-gutter { background-color: color-mix(in srgb,var(--bg-surface) 88%,transparent); }
-    .has-glass .calendar-workspace .wk-event { box-shadow: inset 3px 0 var(--event-color), var(--lens-edge); }
-  }
-}
 .bubble-nav > .bubble { order: 2; }
 .bubble-nav > .bubble > button { padding-inline: 4px; }
 .bubble-nav > .bubble > a { padding-left: 8px; }

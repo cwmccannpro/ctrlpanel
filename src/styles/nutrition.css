@@ -114,6 +114,50 @@
   .nutrient-box { padding-inline: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .nutrient-track > span { transition: none; } }
+
+.nutrition-page .nutrition-summary-row { display: grid; gap: 14px; min-width: 0; }
+.nutrition-page .nutrition-trend { margin: 0; padding: 16px; min-width: 0; }
+.nutrition-trend:not(:has(.recharts-responsive-container)) {
+  display: flex; align-items: center; gap: 12px; padding-block: 12px; flex-wrap: wrap;
+}
+.nutrition-trend:not(:has(.recharts-responsive-container)) > * { margin: 0; }
+.nutrition-page .nutrition-macro-grid { gap: 10px; }
+.nutrition-macro-grid .nutrient-box:nth-child(1) { --metric: var(--accent); }
+.nutrition-macro-grid .nutrient-box:nth-child(2) { --metric: var(--blue); }
+.nutrition-macro-grid .nutrient-box:nth-child(3) { --metric: var(--green); }
+.nutrition-macro-grid .nutrient-box:nth-child(4) { --metric: var(--amber); }
+.nutrition-macro-grid .nutrient-track span { background: var(--metric, var(--accent)); }
+.nutrition-page .nutrition-macro-grid .nutrient-box { gap: 3px; padding: 15px; justify-content: center; }
+.nutrition-page .nutrient-box-head { font-size: 12px; font-weight: 550; color: var(--text-primary); }
+.nutrient-ring { display: none; }
+@container (min-width: 850px) {
+  .nutrition-summary-row:has(.recharts-responsive-container) { grid-template-columns: 1.12fr 1fr; }
+  .nutrition-summary-row:has(.recharts-responsive-container) .nutrition-macro-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container (min-width: 780px) {
+  .nutrition-page .nutrition-macro-grid .nutrient-box:has(.nutrient-ring) { padding-right: 74px; }
+  .nutrient-ring {
+    display: grid; place-items: center; position: absolute; inset: 50% 14px auto auto;
+    translate: 0 -50%; width: 52px; height: 52px; font-size: 11px; font-weight: 600;
+  }
+  .nutrient-ring::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(var(--metric, var(--accent)) var(--fill), var(--hover-fill) 0);
+    mask: radial-gradient(closest-side, transparent 77%, black 80%);
+  }
+  .nutrient-ring ~ .nutrient-box-status, .nutrient-ring ~ .nutrient-box-head i { display: none; }
+}
+.nutrition-page .nutrition-micros { margin-top: 16px; padding-top: 14px; border-color: var(--subtle-line); }
+.nutrition-page .nutrition-micro-grid .nutrient-box {
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline;
+  gap: 4px 6px; padding: 11px 12px; border-radius: 14px;
+}
+.nutrition-page .nutrition-micro-grid .nutrient-box-head { width: 100%; }
+.nutrition-page .nutrition-micro-grid .nutrient-box-value { font-size: 16px; }
+.nutrition-page .nutrition-micro-grid .nutrient-box-status { margin-left: auto; }
+.nutrition-page .nutrient-box--unknown :is(.nutrient-box-value small,.nutrient-box-status) { display: none; }
+.nutrition-page .nutrition-reference { margin-block: 10px 0; }
+.nutrition-overview--compact .nutrition-macro-grid .nutrient-box { border-radius: 10px; padding-inline: 8px; }
 @media (max-width: 760px) {
   .nutrition-actions > .btn, .nutrition-toolbar > .btn, .nutrition-settings .btn, .nutrition-meal-row > .btn { min-height: 44px; }
   .nutrition-toolbar > .btn { flex: 1 1 auto; justify-content: center; }

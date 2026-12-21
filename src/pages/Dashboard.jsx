@@ -18,6 +18,8 @@ import useSectionSettings from '../lib/useSectionSettings.js';
 // Panels themselves live in components/dashboardPanels.jsx.
 // ============================================================
 import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import GlassLens from '../components/GlassLens.jsx';
+import { settleDrag } from '../lib/interaction.js';
 import {
   DndContext, DragOverlay, closestCorners, KeyboardSensor, PointerSensor, useSensor, useSensors, useDroppable,
 } from '@dnd-kit/core';
@@ -29,14 +31,15 @@ import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import DashboardLayouts from '../components/DashboardLayouts.jsx';
 import { useAuth } from '../components/AuthProvider.jsx';
 import { useToast } from '../components/Toaster.jsx';
-import { saveUserSettings } from '../lib/supabase.js';
-import { PANELS, PANELS_BY_ID, DEFAULT_LAYOUT, LAYOUTS } from '../components/dashboardPanels.jsx';
+import { useWorkspace } from '../components/WorkspaceProvider.jsx';
+import WidgetResize from '../components/WidgetResize.jsx';
+import { DashboardTasks, PANELS, PANELS_BY_ID, DEFAULT_LAYOUT, LAYOUTS } from '../components/dashboardPanels.jsx';
 import { financeDebtEnabled } from '../lib/financeSheet.js';
 import { UsageProvider } from '../components/AgentUsage.jsx';
 import { clamp } from '../lib/helpers.js';
 import {
   DEFAULT_COL_W, MAX_COLS, addColumn, addConfig, moveColumn, moveConfig, normalizeConfigs, normalizeWidths,
-  overflowInfo, removeColumn, removeConfig, renameConfig, scrollStep, serializeLayout, setColumnWidth,
+  overflowInfo, resizeColumnPair, removeColumn, removeConfig, renameConfig, scrollStep, serializeLayout, setColumnWidth,
   updateConfigLayout, widthsFromPercent,
 } from '../lib/dashboardLayout.js';
 import { scrollParent, useMiddleClickPan } from '../lib/useMiddleClickPan.js';
@@ -134,8 +137,8 @@ function normalize(saved, containerWidth, configs = []) {
 }
 
 /* ---------- a single draggable / resizable panel ---------- */
-function PanelShell({ item, editing, onFold, onRemove, onHeight, children }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.uid, disabled: !editing });
+function PanelShell({ item, editing, onFold, onRemove, onResize, onHeight, children }) {
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.uid });
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -157,41 +160,21 @@ function PanelShell({ item, editing, onFold, onRemove, onHeight, children }) {
     return () => motion.cancel();
   }, [folded]);
 
-  const startResize = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const startY = e.clientY;
-    const el = e.currentTarget.parentElement;
-    const startH = item.h || el.querySelector('.dash2-panel-body').getBoundingClientRect().height;
-    const onMove = (ev) => onHeight(clamp(startH + (ev.clientY - startY), MIN_PANEL_H, MAX_PANEL_H), false);
-    const onUp = (ev) => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      onHeight(ev.type === 'pointercancel' ? item.h : clamp(startH + (ev.clientY - startY), MIN_PANEL_H, MAX_PANEL_H), true);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-  };
-
   return (
-    <div ref={setNodeRef} style={style} data-widget={item.id} data-instance={item.uid} data-folded={folded} className={`dash2-panel ${editing ? 'is-editing' : ''}`}>
-      {editing && (
-        <div className="dash2-panel-tools">
-          <button className="dash2-tool" aria-label={`Move ${def.title}`} title={`Move ${def.title}`} {...attributes} {...listeners}>
-            <i className="ti ti-grip-vertical" aria-hidden="true" />
+    <div ref={setNodeRef} style={style} data-widget={item.id} data-instance={item.uid} data-folded={folded} data-sized={!!item.h} className={`dash2-panel ${editing ? 'is-editing' : ''}`}>
+      <div className="dash2-panel-tools">
+        <button ref={setActivatorNodeRef} className="dash2-tool" aria-label={`Move ${def.title}`} title={`Move ${def.title}`} {...attributes} {...listeners}>
+          <i className="ti ti-grip-vertical" aria-hidden="true" />
+        </button>
+        {editing && item.h && (
+          <button className="dash2-tool" title="Reset height" onClick={() => onHeight(null, true)}>
+            <i className="ti ti-arrow-autofit-height" aria-hidden="true" />
           </button>
-          {item.h && (
-            <button className="dash2-tool" title="Reset height" onClick={() => onHeight(null, true)}>
-              <i className="ti ti-arrow-autofit-height" aria-hidden="true" />
-            </button>
-          )}
-          <button className="dash2-tool" title="Remove widget" aria-label={`Remove ${def.title}`} onClick={onRemove}>
-            <i className="ti ti-x" aria-hidden="true" />
-          </button>
-        </div>
-      )}
+        )}
+        {editing && <button className="dash2-tool" title="Remove widget" aria-label={`Remove ${def.title}`} onClick={onRemove}>
+          <i className="ti ti-x" aria-hidden="true" />
+        </button>}
+      </div>
       {!editing && <button type="button" className="widget-fold" aria-expanded={!folded}
         aria-label={(folded ? 'Expand ' : 'Collapse ') + def.title} title={folded ? 'Expand widget' : 'Collapse widget'}
         onClick={e => {
@@ -203,16 +186,16 @@ function PanelShell({ item, editing, onFold, onRemove, onHeight, children }) {
         <i className="ti ti-chevron-down" aria-hidden="true" />
         {folded && <span>{def.title}</span>}
       </button>}
-      <div className="dash2-panel-body" hidden={folded} style={item.h ? { maxHeight: item.h, overflowY: 'auto' } : undefined}>
+      <div className="dash2-panel-body" hidden={folded} style={item.h ? { height: item.h, overflowY: 'auto' } : undefined}>
         {children}
       </div>
-      {editing && <div className="dash2-panel-resize" onPointerDown={startResize} title="Drag to set height" />}
+      {!folded && <WidgetResize title={def.title} onStart={onResize} onReset={() => onHeight(null, true)} />}
     </div>
   );
 }
 
 /* ---------- a column surface ---------- */
-function Column({ index, hasToday, count, width, items, editing, onRemove, onHeight, onCfg, onAdd, onMoveCol, onRemoveCol }) {
+function Column({ index, hasToday, count, width, items, editing, onRemove, onResize, onHeight, onCfg, onAdd, onMoveCol, onRemoveCol }) {
   const { setNodeRef, isOver } = useDroppable({ id: `col-${index}` });
   // The width is a minimum: spare room is shared out in proportion to it (see styles).
   return (
@@ -253,6 +236,7 @@ function Column({ index, hasToday, count, width, items, editing, onRemove, onHei
               editing={editing}
               onFold={folded => onCfg(item.uid, { folded })}
               onRemove={() => onRemove(item.uid)}
+              onResize={height => onResize(item, index, height)}
               onHeight={(h, persist) => onHeight(item.uid, h, persist)}
             >
               <ErrorBoundary fallback={(retry) => (
@@ -295,7 +279,7 @@ export default function Dashboard() {
   const canvasRef = useRef(null);
   const rowRef = useRef(null);
   const initRef = useRef(false);
-  const saveQueue = useRef(Promise.resolve());
+  const { dashboard } = useWorkspace();
   // Mirrors of the layout state. A cross-column move is applied during
   // onDragOver, so the render closure can lag behind by the time onDragEnd
   // persists; these always hold what was last set. State updaters stay pure —
@@ -314,7 +298,7 @@ export default function Dashboard() {
   // Load saved layout once settings arrive.
   useEffect(() => {
     if (initRef.current || !settings) return;
-    const saved = settings.dashboard_widgets;
+    const saved = dashboard.latest ?? settings.dashboard_widgets;
     const savedConfigs = normalizeConfigs(saved?.configs, cleanColumn);
     const { columns: cols, widths: w } = normalize(saved, canvasRef.current?.clientWidth || 0, savedConfigs);
     const act = savedConfigs.some((c) => c.id === saved?.active) ? saved.active : null;
@@ -327,7 +311,7 @@ export default function Dashboard() {
     setConfigs(savedConfigs);
     setActive(act);
     initRef.current = true;
-  }, [settings]);
+  }, [settings, dashboard]);
 
   const setConfigList = (next, nextActive = activeRef.current) => {
     configsRef.current = next;
@@ -346,13 +330,10 @@ export default function Dashboard() {
       setConfigList(updateConfigLayout(configsRef.current, activeRef.current, cols, w));
     }
     const payload = serializeLayout(cols, w, { configs: configsRef.current, active: activeRef.current });
-    saveQueue.current = saveQueue.current
-      .catch(() => {})
-      .then(() => saveUserSettings(user.id, { dashboard_widgets: payload }))
-      .catch(() => toast({
-        tone: 'error', message: 'Dashboard layout couldn’t be saved.',
-        action: { label: 'Retry', onClick: () => persist() },
-      }));
+    dashboard.save(payload, retry => toast({
+      tone: 'error', message: 'Dashboard layout couldn’t be saved.',
+      action: { label: 'Retry', onClick: retry },
+    }));
   };
 
   const apply = (updater, save = true) => {
@@ -391,6 +372,20 @@ export default function Dashboard() {
     apply((prev) => prev.map((c) => c.map((i) => (i.uid === uid ? { ...i, cfg: { ...i.cfg, ...patch } } : i))));
   const setPanelHeight = (uid, h, save) =>
     apply((prev) => prev.map((c) => c.map((i) => (i.uid === uid ? { ...i, h } : i))), save);
+
+  const resizeWidget = (item, index, startHeight) => {
+    const saved = widthsRef.current;
+    const measured = Array.from(rowRef.current.querySelectorAll(':scope > .dash2-surface'),
+      col => col.getBoundingClientRect().width);
+    const stacked = getComputedStyle(rowRef.current).flexDirection === 'column';
+    return (dx, dy, finish) => {
+      const widths = stacked || Math.abs(dx) < 4 ? saved : resizeColumnPair(measured, index, dx);
+      const h = Math.abs(dy) < 4 ? item.h : clamp(Math.round(startHeight + dy), MIN_PANEL_H, MAX_PANEL_H);
+      widthsRef.current = widths;
+      setWidths(widths);
+      setPanelHeight(item.uid, h, finish);
+    };
+  };
 
   /* ---- canvas scrolling ---- */
   const scrollToEnd = () => requestAnimationFrame(() => canvasRef.current?.scrollTo({ left: canvasRef.current.scrollWidth, behavior: scrollBehavior() }));
@@ -616,6 +611,7 @@ export default function Dashboard() {
   const shown = (columns || [[], [], []]).map((items) => items.filter((item) => includeDebt || item.id !== 'finance_debt'));
   const shownWidths = widths || normalizeWidths(undefined, shown.length);
   const hasToday = shown.some(items => items.some(item => item.id === 'today_tasks' && (editing || item.cfg.folded !== true)));
+  const TaskProvider = shown.some(items => items.some(item => PANELS_BY_ID[item.id]?.usesTasks)) ? DashboardTasks : Fragment;
   const activeItem = activeId ? shown.flat().find((i) => i.uid === activeId) : null;
   const pickerPanels = includeDebt ? PANELS : PANELS
     .filter(p => p.id !== 'finance_debt')
@@ -679,6 +675,7 @@ export default function Dashboard() {
       )}
 
       <UsageProvider key={user?.id} enabled={shown.some(items => items.some(item => PANELS_BY_ID[item.id]?.usesAgentUsage))}>
+      <TaskProvider>
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
@@ -688,7 +685,7 @@ export default function Dashboard() {
         onDragCancel={cancelDrag}
       >
         <div className="dash2-canvas" ref={canvasRef}>
-          <div className={`dash2 ${editing ? 'is-editing' : 'is-seamless'}`} ref={rowRef}>
+          <div className={`dash2 ${editing ? 'is-editing' : 'is-seamless'}`} data-moving={!!activeId} ref={rowRef}>
             {shown.map((items, i) => (
               <Fragment key={i}>
                 {i > 0 && (editing
@@ -702,6 +699,7 @@ export default function Dashboard() {
                   items={items}
                   editing={editing}
                   onRemove={removePanel}
+                  onResize={resizeWidget}
                   onHeight={setPanelHeight}
                   onCfg={setPanelCfg}
                   onAdd={setPicker}
@@ -719,15 +717,17 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <DragOverlay dropAnimation={null}>
+        <DragOverlay dropAnimation={settleDrag} style={{ pointerEvents: 'none' }}>
           {activeItem && (
-            <div className="dash2-drag-ghost">
+            <div className="dash2-drag-ghost drag-lens" aria-hidden="true">
+              <GlassLens />
               <i className={`ti ${PANELS_BY_ID[activeItem.id]?.icon || 'ti-box'}`} />
               {PANELS_BY_ID[activeItem.id]?.title || 'Widget'}
             </div>
           )}
         </DragOverlay>
       </DndContext>
+      </TaskProvider>
       </UsageProvider>
 
       {layoutsOpen && (

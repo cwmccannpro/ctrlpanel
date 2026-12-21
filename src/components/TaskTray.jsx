@@ -51,24 +51,26 @@ export default function TaskTray({ planner, expanded, onExpand, canDrag, ...sche
     style={{ '--tray-width': width + 'px' }}>
     {draft && !expanded && <TaskListResize axis="width" reverse value={width} label="Resize task area"
       onChange={width => setDraft({ ...draft, width: width ?? sizes.width.initial })} />}
-    <header className="tray-heading">
-      <h2>Tasks</h2>
-      <button className="btn btn--ghost btn--sm" onClick={onExpand} title={expanded ? 'Return to calendar' : 'Expand task lists'}>
-        <i className={'ti ' + (expanded ? 'ti-arrows-minimize' : 'ti-arrows-maximize')} />
-        {expanded ? 'Calendar' : 'Full view'}
-      </button>
-      {!draft && <Link className="btn btn--ghost btn--sm" to="/calendar/board"><i className="ti ti-layout-kanban" /> Board</Link>}
-    </header>
-    <div className="tray-actions">
-      <button className="btn btn--sm" onClick={pick} disabled={pending || !!failed || saving}><i className="ti ti-plus" /> Add list</button>
-      {draft ? <>
-        <button className="btn btn--sm btn--ghost" disabled={saving} onClick={() => setDraft(null)}>Cancel</button>
-        <button className="btn btn--sm btn--accent" disabled={saving || !widgets.length || pending || !!failed} onClick={save}>
-          <i className="ti ti-check" /> {saving ? 'Saving…' : 'Done'}
+    <div className="tray-toolbar">
+      <header className="tray-heading">
+        <h2>Tasks</h2>
+        <button className="btn btn--ghost btn--sm" onClick={onExpand} title={expanded ? 'Return to calendar' : 'Expand task lists'}>
+          <i className={'ti ' + (expanded ? 'ti-arrows-minimize' : 'ti-arrows-maximize')} />
+          {expanded ? 'Calendar' : 'Full view'}
         </button>
-      </> : <button className="btn btn--sm btn--ghost" onClick={edit} disabled={pending || !!failed}>
-        <i className="ti ti-adjustments-horizontal" /> Customize
-      </button>}
+        {!draft && <Link className="btn btn--ghost btn--sm" to="/calendar/board"><i className="ti ti-layout-kanban" /> Board</Link>}
+      </header>
+      <div className="tray-actions">
+        <button className="btn btn--sm" onClick={pick} disabled={pending || !!failed || saving}><i className="ti ti-plus" /> Add list</button>
+        {draft ? <>
+          <button className="btn btn--sm btn--ghost" disabled={saving} onClick={() => setDraft(null)}>Cancel</button>
+          <button className="btn btn--sm btn--accent" disabled={saving || !widgets.length || pending || !!failed} onClick={save}>
+            <i className="ti ti-check" /> {saving ? 'Saving…' : 'Done'}
+          </button>
+        </> : <button className="btn btn--sm btn--ghost" onClick={edit} disabled={pending || !!failed}>
+          <i className="ti ti-adjustments-horizontal" /> Customize
+        </button>}
+      </div>
     </div>
     {draft ? <p className="tray-tip">Drag the grips to reorder. Pull an edge to resize.</p> :
       <div className="tray-filters">
