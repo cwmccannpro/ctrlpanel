@@ -87,8 +87,8 @@ test('a project uses its own layout, else the template for its kind, else the de
 test('a business page lists its sections in one flat list, opposite to the main navigation', () => {
   const ids = (project) => projectSections(project).map((s) => s.id);
   assert.deepEqual(ids({ kind: 'business' }), ['', 'pipeline', 'contacts', 'reviews', 'automations', 'excalidraw', 'context', 'setup']);
-  assert.deepEqual(ids({ kind: 'channel', crm_board_id: 'c' }), ['', 'channel', 'crm', 'excalidraw', 'context']);
-  assert.deepEqual(ids({ kind: 'project' }), ['', 'excalidraw', 'context']);
+  assert.deepEqual(ids({ kind: 'channel', crm_board_id: 'c' }), ['', 'contacts', 'channel', 'excalidraw', 'context']);
+  assert.deepEqual(ids({ kind: 'project' }), ['', 'contacts', 'excalidraw', 'context']);
   assert.equal(businessRedirect('settings'), 'setup');
   assert.equal(businessRedirect('reviews'), 'reviews');
   assert.equal(businessRedirect(null), 'pipeline');

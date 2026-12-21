@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../components/AuthProvider.jsx';
 import { useWorkspace } from '../components/WorkspaceProvider.jsx';
 import { useToast } from '../components/Toaster.jsx';
@@ -244,6 +244,7 @@ function ProjectsOverview() {
           : prefs.view === 'grid' ? <ProjectsGrid {...viewProps} />
             : <ProjectsList {...viewProps} onStatus={changeStatus} />}
       </>}
+      <LooseCrmSheets projects={projects.rows} />
 
       {creating && <ProjectCreate key={creating.kind} initialStatus={creating.status} kind={creating.kind} onCreate={create} onClose={() => setCreating(null)} />}
       {editing && (
@@ -252,5 +253,19 @@ function ProjectsOverview() {
           onDelete={async () => { const { error } = await projects.remove(editing.id); if (error) throw new Error(error.message); }} />
       )}
     </div>
+  );
+}
+
+/** CRM sheets live in a project's Contacts section; ones not linked yet are listed here to link. */
+function LooseCrmSheets({ projects }) {
+  const { crmBoards } = useWorkspace();
+  const linked = new Set(projects.map((project) => project.crm_board_id).filter(Boolean));
+  const loose = crmBoards.rows.filter((board) => !linked.has(board.id));
+  if (!loose.length) return null;
+  return (
+    <p className="projects-loose-crm">
+      <span>CRM sheets not in a project yet:</span>
+      {loose.map((board) => <Link key={board.id} to={crmPath(board.id)}><i className="ti ti-table" aria-hidden="true" /> {board.name || 'Untitled'}</Link>)}
+    </p>
   );
 }

@@ -1,13 +1,15 @@
 // ============================================================
 // CTRLpanel — a project page's sections
 // One flat list per project: Dashboard, then what the project is (a business's pipeline,
-// contacts, reviews and automations, or a channel), then CRM, Excalidraw and Context,
-// with business setup last. Import-free so `node --test` can load it.
+// contacts, reviews and automations, or a channel), Excalidraw and Context, with business
+// setup last. Every project has Contacts: a business's contacts plus its linked CRM sheet,
+// or for other projects the CRM sheet alone (CRM no longer has its own place in the main nav). Import-free so `node --test` can load it.
 // ============================================================
 
+const CONTACTS = { id: 'contacts', label: 'Contacts', icon: 'ti-users' };
 export const BUSINESS_VIEWS = [
   { id: 'pipeline', label: 'Pipeline', icon: 'ti-layout-kanban' },
-  { id: 'contacts', label: 'Contacts', icon: 'ti-users' },
+  CONTACTS,
   { id: 'reviews', label: 'Reviews', icon: 'ti-star' },
   { id: 'automations', label: 'Automations', icon: 'ti-bolt' },
 ];
@@ -16,20 +18,18 @@ export const BUSINESS_TABS = new Set([...BUSINESS_VIEWS.map((v) => v.id), BUSINE
 
 const DASHBOARD = { id: '', label: 'Dashboard', icon: 'ti-layout-dashboard' };
 const CHANNEL = { id: 'channel', label: 'Channel', icon: 'ti-brand-youtube' };
-const CRM = { id: 'crm', label: 'CRM', icon: 'ti-address-book' };
 const CANVAS = { id: 'excalidraw', label: 'Excalidraw', icon: 'ti-pencil' };
 const CONTEXT = { id: 'context', label: 'Context', icon: 'ti-notebook' };
 
-/** Every route segment a project page answers to ('business' redirects or offers to switch on). */
-export const PROJECT_TABS = new Set(['', 'business', CHANNEL.id, CRM.id, CANVAS.id, CONTEXT.id, ...BUSINESS_TABS]);
+/** Every route segment a project page answers to ('business' and 'crm' are old links that redirect). */
+export const PROJECT_TABS = new Set(['', 'business', 'crm', CHANNEL.id, CANVAS.id, CONTEXT.id, ...BUSINESS_TABS]);
 
 export function projectSections(project) {
   const kind = project?.kind;
   return [
     DASHBOARD,
-    ...(kind === 'business' ? BUSINESS_VIEWS : []),
+    ...(kind === 'business' ? BUSINESS_VIEWS : [CONTACTS]),
     ...(kind === 'channel' ? [CHANNEL] : []),
-    ...(project?.crm_board_id ? [CRM] : []),
     CANVAS,
     CONTEXT,
     ...(kind === 'business' ? [BUSINESS_SETUP] : []),

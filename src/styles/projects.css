@@ -230,3 +230,9 @@ a.project-service-row:hover { background: var(--bg-elevated); color: var(--accen
 @media (max-width: 420px) {
   .project-settings-board { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+
+/* One slim line: breadcrumb with the project name, then status and pin. No big title. */
+.project-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.project-topline .project-crumbs { margin: 0; flex: 1 1 240px; font-size: 14px; }
+.project-crumbs-name { margin: 0; font: inherit; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.project-topline .project-color-dot { width: 10px; height: 10px; border-radius: 3px; }

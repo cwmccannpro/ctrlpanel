@@ -32,7 +32,7 @@ function Pages({ items }) {
 }
 
 export default function BubbleNavigation() {
-  const { projects, crmBoards, socials } = useWorkspace();
+  const { projects, socials } = useWorkspace();
   const prefs = useAuth().settings?.ui_preferences;
   const location = useLocation();
 
@@ -40,7 +40,7 @@ export default function BubbleNavigation() {
   const timer = useRef();
   const [menu, setMenu] = useState(null);
   const [edges, setEdges] = useState({ left: false, right: false });
-  const tree = sidebarNavigation({ projects: projects.rows, crmBoards: crmBoards.rows, socials, socialFolders: prefs?.socialFolders });
+  const tree = sidebarNavigation({ projects: projects.rows, socials, socialFolders: prefs?.socialFolders });
   const ordered = orderedSidebarEntries(visibleSidebarNavigation(tree, prefs?.sidebarVisibility), prefs?.sidebarOrder);
   const mobile = useMediaQuery(MOBILE_QUERY);
   const graph = ordered.find(entry => entry.to === '/context');

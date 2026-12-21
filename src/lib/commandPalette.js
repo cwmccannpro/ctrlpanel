@@ -198,7 +198,7 @@ export const PAGES = [
   { label: 'New project', to: '/projects?new=project', icon: 'ti-folder-plus', keywords: 'create add project' },
   { label: 'New business', to: '/projects?new=business', icon: 'ti-building-store', keywords: 'create add client business agency crm' },
   { label: 'New channel', to: '/projects?new=channel', icon: 'ti-brand-youtube', keywords: 'create add shorts youtube channel content factory' },
-  { label: 'CRM', to: '/crm', icon: 'ti-users', keywords: 'contacts people pages' },
+  { label: 'CRM sheets', to: '/crm', icon: 'ti-table', keywords: 'crm contacts people pages google sheets' },
   { label: 'Health', to: '/health', icon: 'ti-heart', keywords: 'nutrition supplements fitness wellness' },
   { label: 'Nutrition', to: '/health#nutrition', icon: 'ti-heart', keywords: 'health food calories macros micronutrients vitamins minerals' },
   { label: 'Supplements', to: '/health#supplements', icon: 'ti-heart', keywords: 'health stack' },

@@ -13,7 +13,12 @@
   Pipeline / Contacts / Reviews / Automations, then Channel / CRM when they apply, Excalidraw, Context, and Business setup
   last. URLs are `/projects/:id/<section>`; old `/business?view=x` links redirect. The list runs **vertically beside the
   content when the main nav is the top bubble bar** and **horizontally under the header when the main nav is the sidebar**
-  (phones: horizontal). Businesses hide the open-tasks glance bar. `BusinessScope` loads business data once per page.
+  (phones: horizontal). Businesses hide the open-tasks glance bar. The header is one slim line (breadcrumb with the
+  name, stepper, status, pin); there is no big title or description line.
+- **CRM sheets live in projects** (2026-12-21): no CRM folder in the main nav. Every project has a Contacts section: for a
+  business, its contacts with the linked CRM sheet underneath; for other kinds, the linked sheet (`ProjectCrm`).
+  `/projects/:id/crm` and `/crm/:id` of a linked sheet redirect to that Contacts section; `/crm` (palette "CRM sheets")
+  remains for sheets not linked yet, which the Business page also lists. `BusinessScope` loads business data once per page.
 - **Project dashboard v2** (`lib/projectDashboard.js`, `components/ProjectDashboard.jsx`): Customize like the main
   dashboard: 1–4 columns with widths, add/remove/drag/resize widgets, any main-dashboard panel (`main:<id>`, via
   `ProjectMainWidget.jsx`), plus project, business and channel widgets filtered by kind. Saved per project in

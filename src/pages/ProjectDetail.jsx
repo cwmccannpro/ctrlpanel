@@ -58,15 +58,15 @@ function ProjectWorkspace({ project, tab }) {
   const signal = signalOf(signals, id);
   const prefs = projectsPreferences(settings?.ui_preferences?.projects);
   const pinned = prefs.pinned.includes(id);
-  const crmEnabled = Boolean(project.crm_board_id);
-  const activeTab = tab === 'crm' && !crmEnabled ? '' : tab;
+  const activeTab = tab;
   const [params] = useSearchParams();
   const mobile = useMediaQuery(MOBILE_QUERY);
   const vertical = sectionsVertical(settings?.ui_preferences?.navigation, mobile);
   const sections = projectSections(project);
   const isBusiness = project.kind === 'business';
   // A business page loads its rows once for every section and dashboard widget.
-  const businessScoped = isBusiness || tab === 'business' || BUSINESS_TABS.has(tab);
+  const businessTab = tab === 'business' || (BUSINESS_TABS.has(tab) && (isBusiness || tab !== 'contacts'));
+  const businessScoped = isBusiness || businessTab;
   const updateProject = projects.patch;
   const patch = useCallback(async (changes) => {
     const result = await updateProject(id, changes);
@@ -89,7 +89,6 @@ function ProjectWorkspace({ project, tab }) {
 
   async function saveSettings(changes) {
     await patch(changes);
-    if (changes.crm_board_id === null && tab === 'crm') navigate(projectPath(id), { replace: true });
   }
 
   async function deleteProject() {
@@ -112,6 +111,9 @@ function ProjectWorkspace({ project, tab }) {
 
   // Old /business links (and ?view=…) open the matching section once the project is a business.
   if (tab === 'business' && isBusiness) return <Navigate replace to={projectPath(id, businessRedirect(params.get('view')))} />;
+  // The CRM sheet now lives in Contacts.
+  if (tab === 'crm') return <Navigate replace to={projectPath(id, 'contacts')} />;
+  const crm = <ProjectCrm project={project} onBoardChange={(boardId) => saveSettings({ crm_board_id: boardId })} />;
 
   const sectionNav = (
     <nav className={`tabs project-tabs${vertical ? ' project-tabs--vertical' : ''}`} aria-label="Project sections">
@@ -126,9 +128,9 @@ function ProjectWorkspace({ project, tab }) {
     <div className="project-tab-content">
       <Suspense fallback={<div className="placeholder project-loading"><Spinner large /></div>}>
         {activeTab === '' && <ProjectDashboard project={project} patch={patch} />}
-        {(activeTab === 'business' || BUSINESS_TABS.has(activeTab)) && <BusinessTab project={project} view={activeTab === 'business' ? 'pipeline' : activeTab} />}
+        {businessTab && <BusinessTab project={project} view={activeTab === 'business' ? 'pipeline' : activeTab} />}
+        {activeTab === 'contacts' && (isBusiness ? <ProjectSheet project={project}>{crm}</ProjectSheet> : crm)}
         {activeTab === 'channel' && <ChannelTab project={project} patch={patch} />}
-        {activeTab === 'crm' && <ProjectCrm project={project} onBoardChange={(boardId) => saveSettings({ crm_board_id: boardId })} />}
         {activeTab === 'excalidraw' && <ExcalidrawBoard initialScene={project.excalidraw || null} onPersist={persistScene} />}
         {activeTab === 'context' && <div className="project-context">
           <KnowledgeBase projectId={id} />
@@ -142,21 +144,16 @@ function ProjectWorkspace({ project, tab }) {
   return (
     <div className="project-workspace fade-in" style={{ '--pcolor': projectColor(project.color) }}>
       <header className="project-heading">
-        <nav className="project-crumbs" aria-label="Breadcrumb">
-          <Link to="/projects"><i className="ti ti-briefcase" aria-hidden="true" /> Business</Link>
-          <i className="ti ti-chevron-right" aria-hidden="true" />
-          <span aria-current="page">{project.name}</span>
-          <span className="project-crumbs-nav">
-            <ProjectStepper id={id} />
-          </span>
-        </nav>
-        <div className="project-title-row">
-          <div className="project-identity">
+        <div className="project-topline">
+          <nav className="project-crumbs" aria-label="Breadcrumb">
+            <Link to="/projects"><i className="ti ti-briefcase" aria-hidden="true" /> Business</Link>
+            <i className="ti ti-chevron-right" aria-hidden="true" />
             <span className="project-color-dot" aria-hidden="true" />
-            <h1 className="page-title">{project.name}</h1>
+            <h1 className="project-crumbs-name" aria-current="page" title={project.description || undefined}>{project.name}</h1>
             <ProjectHealthDot signal={signal} />
-          </div>
+          </nav>
           <div className="project-title-actions">
+            <ProjectStepper id={id} />
             <div className="segmented project-status-switch" role="radiogroup" aria-label="Project status">
               {PROJECT_STATUSES.map((value) => (
                 <button key={value} type="button" role="radio" aria-checked={statusOf(project) === value}
@@ -165,17 +162,11 @@ function ProjectWorkspace({ project, tab }) {
               ))}
             </div>
             <button className={`btn btn--ghost btn--icon${pinned ? ' is-pinned' : ''}`} type="button" aria-pressed={pinned}
-              title={pinned ? 'Unpin from the top of Projects' : 'Pin to the top of Projects'} aria-label={pinned ? 'Unpin project' : 'Pin project'} onClick={togglePin}>
+              title={pinned ? 'Unpin from the top of Business' : 'Pin to the top of Business'} aria-label={pinned ? 'Unpin project' : 'Pin project'} onClick={togglePin}>
               <i className={`ti ${pinned ? 'ti-pin-filled' : 'ti-pin'}`} aria-hidden="true" />
             </button>
           </div>
         </div>
-        {(project.description || project.goal) && (
-          <p className="project-summary">
-            {project.description}
-            {project.goal && <span className="project-goal"><i className="ti ti-target-arrow" aria-hidden="true" /> {project.goal}</span>}
-          </p>
-        )}
         {!isBusiness && <ProjectGlance project={project} signal={signal} onLink={openSettings} />}
         {!vertical && sectionNav}
       </header>
@@ -183,5 +174,16 @@ function ProjectWorkspace({ project, tab }) {
       {businessScoped ? <BusinessScope project={project}>{body}</BusinessScope> : body}
       {settingsOpen && <ProjectSettings project={project} onSave={saveSettings} onDelete={deleteProject} onClose={closeSettings} />}
     </div>
+  );
+}
+
+/** A business's own contacts come first; its CRM sheet (if it has one) sits underneath, opened on demand. */
+function ProjectSheet({ project, children }) {
+  const [open, setOpen] = useState(Boolean(project.crm_board_id));
+  if (open) return <section className="project-sheet" aria-label="CRM sheet">{children}</section>;
+  return (
+    <button type="button" className="btn btn--ghost project-sheet-add" onClick={() => setOpen(true)}>
+      <i className="ti ti-table-plus" aria-hidden="true" /> Add a Google Sheet CRM
+    </button>
   );
 }
