@@ -105,3 +105,197 @@
 :root[data-theme='light'] .cmdk-overlay {
   background: rgba(40, 30, 20, 0.28);
 }
+
+/* ============================================================
+   Glass — light theme with frosted chrome (docs/glass-theme.md)
+   Glass only reads as glass when something with colour and shape sits
+   behind it, so this theme does three things together:
+   1. a vivid colour field placed BEHIND the chrome (sidebar, topbar, dock),
+   2. chrome that floats: the topbar overlays the scrolling content and the
+      sidebar is an inset panel, so real content passes under the frost,
+   3. see-through fills with lit edges, so each pane reads as an object.
+   Content you read stays on solid white (cards, sheets, modals).
+   ============================================================ */
+
+:root[data-theme='glass'] {
+  color-scheme: light;
+  --bg-base: #e9edf7;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8fafc;
+  --border: #e2e8f0;
+  --border-bright: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  /* Money/status colours dark enough to read on white (green/red amounts). */
+  --green: #047857;
+  --amber: #b45309;
+  --red: #dc2626;
+  --blue: #2563eb;
+  --tint: rgba(15, 23, 42, 0.035);
+  /* Content panels that use --glass stay near-solid so their text is readable. */
+  --glass: rgba(255, 255, 255, 0.9);
+  /* Chrome glass recipe (only used by the rules below). */
+  --glass-fill: rgba(255, 255, 255, 0.4);
+  --glass-fill-strong: rgba(255, 255, 255, 0.72);
+  --glass-blur: blur(24px) saturate(180%);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+    0 10px 36px rgba(30, 41, 90, 0.12);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 28px rgba(30, 41, 90, 0.08);
+  --glass-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---- The colour field the glass frosts ----
+   Saturated blobs with fairly firm edges, each parked behind a piece of chrome:
+   blue + pink behind the sidebar, violet + sky behind the topbar, teal behind the
+   Master Controller dock. A faint grain gives the frost something to catch. */
+:root[data-theme='glass'] .app-shell {
+  background:
+    var(--glass-noise),
+    radial-gradient(30vw 30vw at 3% 20%, rgba(59, 130, 246, 0.62) 0 35%, rgba(59, 130, 246, 0) 70%),
+    radial-gradient(24vw 24vw at 6% 92%, rgba(236, 72, 153, 0.3) 0 30%, rgba(236, 72, 153, 0) 70%),
+    radial-gradient(30vw 18vw at 40% -2%, rgba(139, 92, 246, 0.5) 0 30%, rgba(139, 92, 246, 0) 70%),
+    radial-gradient(24vw 20vw at 97% 4%, rgba(14, 165, 233, 0.45) 0 30%, rgba(14, 165, 233, 0) 70%),
+    radial-gradient(38vw 22vw at 58% 106%, rgba(20, 184, 166, 0.5) 0 30%, rgba(20, 184, 166, 0) 70%),
+    radial-gradient(26vw 26vw at 88% 70%, rgba(251, 191, 36, 0.22) 0 25%, rgba(251, 191, 36, 0) 70%),
+    var(--bg-base);
+  background-size: 160px 160px, auto, auto, auto, auto, auto, auto, auto;
+  /* The app-wide navigation glass reads these: keep every content sheet solid white. */
+  --sheet-fill: var(--bg-surface);
+  --sheet-rim: rgba(15, 23, 42, 0.07);
+  --sheet-shadow: var(--card-shadow);
+}
+
+/* ---- Chrome: frosted glass ---- */
+/* The sidebar frosts a ::before layer (not itself) so its fixed flyouts stay
+   relative to the viewport. */
+:root[data-theme='glass'] .sidebar {
+  background: transparent;
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  isolation: isolate;
+}
+:root[data-theme='glass'] .sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.35), transparent 45%), var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:root[data-theme='glass'] :is(.app-topbar, .mc-bar, .toast) {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:root[data-theme='glass'] .app-topbar {
+  border-bottom: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 0 rgba(15, 23, 42, 0.05), 0 8px 24px rgba(30, 41, 90, 0.06);
+}
+
+/* Desktop: the sidebar is an inset floating panel, and the topbar overlays the
+   scrolling content so cards slide under the frost. Skipped while the offline
+   banner or the bubble navigation sit between them (they need the normal flow). */
+@media (min-width: 761px) {
+  :root[data-theme='glass'] .sidebar:not(.sidebar--drawer) {
+    margin: 12px 0 12px 12px;
+    height: calc(100vh - 24px);
+    border-radius: 22px;
+  }
+  :root[data-theme='glass'] .app-main { position: relative; }
+  :root[data-theme='glass'] .app-main:not(:has(> .offline-banner, > .bubble-nav)) > .app-topbar {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 30;
+  }
+  /* 76px topbar + the usual 18px gap, so full-height pages keep their sizes. */
+  :root[data-theme='glass'] .app-main:not(:has(> .offline-banner, > .bubble-nav)) > .app-content {
+    padding-top: 94px;
+    scroll-padding-top: 94px;
+  }
+}
+
+/* Search trigger = the "Search or add" pill. */
+:root[data-theme='glass'] .app-shell .app-topbar .topbar-search {
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.25));
+  box-shadow: var(--glass-shadow);
+}
+:root[data-theme='glass'] .app-shell .app-topbar .topbar-search:hover {
+  background: var(--glass-fill-strong);
+  color: var(--text-primary);
+}
+/* Master Controller dock = the floating ask pill. */
+:root[data-theme='glass'] .mc-bar {
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  box-shadow: var(--glass-shadow), 0 0 0 1px var(--accent-dim);
+}
+:root[data-theme='glass'] .master-controller-input { animation: none; }
+:root[data-theme='glass'] .mc-dock-hint { background: var(--text-muted); }
+/* Palette + toasts hold text you read, so they use the stronger fill. */
+:root[data-theme='glass'] .cmdk {
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-theme='glass'] .toast {
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.14);
+}
+
+/* ---- Content: solid white cards (readability first) ---- */
+:root[data-theme='glass'] .card {
+  background: var(--bg-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+:root[data-theme='glass'] .dash2.is-seamless {
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 18px;
+  box-shadow: var(--card-shadow);
+}
+:root[data-theme='glass'] .modal {
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+}
+:root[data-theme='glass'] :is(.modal-overlay, .cmdk-overlay) {
+  background: rgba(15, 23, 42, 0.22);
+}
+
+/* ---- Glass tiles: one big number each, so they can sit on glass ---- */
+:root[data-theme='glass'] .app-shell :is(.card.stat-card, .projects-kpis) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.5));
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Chart legends: series values a user reads stay dark; the swatch carries the colour. */
+:root[data-theme='glass'] .recharts-legend-item-text {
+  color: var(--text-secondary) !important;
+}
+
+/* Fallbacks: no backdrop-filter, or the user asked for less transparency → near-solid. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-theme='glass'] { --glass-fill: rgba(255, 255, 255, 0.94); --glass-fill-strong: #ffffff; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme='glass'] { --glass-fill: #ffffff; --glass-fill-strong: #ffffff; }
+}
+/* Phone drawer holds a full nav list: read it on the strong fill. */
+:root[data-theme='glass'] .sidebar--drawer::before { background: var(--glass-fill-strong); }

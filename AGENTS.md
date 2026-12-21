@@ -609,7 +609,8 @@ hardcode `#f52229` in components; use `var(--accent)`. Shared styles live in
   names tomorrow. Use `dayKey(date)` (`helpers.js`, re-exported by `habits.js`) for "today"/per-day
   keys and `parseLocalDate(str)` for date-only strings from the DB (due dates, transaction dates).
 - **Themes** (Settings → Theme): Obsidian Black (default, tokens in `globals.css`), Crimson, Midnight, Graphite,
-  Forest, AMOLED, Light and System. A theme only overrides surface/border/text tokens
+  Forest, AMOLED, Glass, Light and System. **Glass** (light) keeps content on solid white cards, frosts the chrome,
+  floats the topbar over the scrolling content on desktop — rules in `docs/glass-theme.md`, CSS at the end of `themes.css`. A theme only overrides surface/border/text tokens
   (`src/styles/themes.css`, applied as `<html data-theme>` by `src/lib/themes.js`); the accent stays
   the user's own pick. Saved in localStorage (`ctrlpanel-theme`, painted before first render by an
   inline script in `index.html` — keep its id list in sync) and `ui_preferences.appearance.theme`.

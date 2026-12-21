@@ -289,7 +289,7 @@ export default function Settings() {
                   >
                     {t.preview ? (
                       <span
-                        className="theme-preview"
+                        className={`theme-preview ${t.preview.glass ? 'theme-preview--glass' : ''}`}
                         style={{ '--p-base': t.preview.base, '--p-surface': t.preview.surface, '--p-text': t.preview.text, '--p-muted': t.preview.muted }}
                       >
                         <span className="tp-side" />
