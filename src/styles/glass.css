@@ -1,0 +1,228 @@
+/* The picker and the workspace share the same artwork. Only the workspace
+   adds the theme tint, so text stays readable in both color schemes. */
+[data-wallpaper="aurora"] { --wallpaper: url('../assets/aurora.svg') center / cover; }
+[data-wallpaper="dunes"] { --wallpaper: url('../assets/dunes.svg') center / cover; }
+[data-wallpaper="tide"] {
+  --wallpaper:
+    radial-gradient(ellipse 72% 124% at 78% 118%, transparent 47%, #cafffa 47.4%, #57e4dd99 51%, transparent 73%),
+    radial-gradient(ellipse 65% 108% at 12% 12%, transparent 46%, #bdfffb 46.5%, #23ecdaaa 48%, #1269a677 66%, transparent 67%),
+    radial-gradient(ellipse 67% 103% at 98% 0%, #1ad5c9, #0379ac 65%, #2049ad 80%, transparent 81%),
+    linear-gradient(125deg, #063764, #16b6b5 48%, #1943a1);
+}
+[data-wallpaper="ember"] {
+  --wallpaper:
+    radial-gradient(ellipse 94% 100% at 97% 122%, #491041 30%, #c6254c 56%, #ff8f62 64%, transparent 64.4%),
+    radial-gradient(ellipse 93% 133% at 1% -37%, #ef496c 24%, #901e56 50%, #ff6a57 77%, #ffb378 79%, transparent 79.4%),
+    linear-gradient(135deg, #411248, #ca183f 53%, #fe8473);
+}
+[data-wallpaper="ambient"] {
+  --wallpaper:
+    radial-gradient(ellipse 56% 62% at 12% -8%, color-mix(in srgb,var(--accent) 23%, transparent), transparent),
+    radial-gradient(ellipse 52% 70% at 105% 103%, color-mix(in srgb,var(--accent) 17%, transparent), transparent),
+    radial-gradient(ellipse 46% 64% at 76% -18%, color-mix(in srgb,var(--blue) 19%, transparent), transparent),
+    radial-gradient(ellipse 46% 54% at 8% 105%, color-mix(in srgb,var(--text-muted) 12%, transparent), transparent),
+    var(--bg-base);
+}
+[data-wallpaper="plain"] { --wallpaper: var(--bg-base); }
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media screen and (not (prefers-reduced-transparency: reduce)) and (forced-colors: none) {
+    :root {
+      --glass-secondary: color-mix(in srgb, var(--text-secondary) 52%, var(--text-primary));
+      --glass-muted: color-mix(in srgb, var(--text-muted) 55%, var(--text-primary));
+    }
+    .app-shell.has-glass {
+      --text-secondary: var(--glass-secondary);
+      --text-muted: var(--glass-muted);
+      --veil: color-mix(in srgb, var(--bg-base) 48%, transparent);
+      --sheet-rim: color-mix(in srgb, var(--text-primary) 18%, transparent);
+      --sheet-fill: linear-gradient(148deg, #ffffff14, transparent 30%, transparent 72%, #ffffff09),
+        color-mix(in srgb, var(--bg-surface) 52%, transparent);
+      --sheet-shadow: inset 0 1px 0 #ffffff36, inset 1px 0 0 #ffffff10, inset 0 -1px 1px #ffffff0f,
+        0 2px 5px #0000000a, 0 12px 32px #00000014;
+      --lens: linear-gradient(162deg, #ffffff24, transparent 50%, #ffffff08);
+      --lens-edge: inset 0 1px 1px #ffffff52, inset 1px 0 1px #ffffff1a, inset 0 -1px 1px #ffffff20, 0 3px 9px #0002;
+      --hover-fill: color-mix(in srgb, var(--text-primary) 9%, transparent);
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      background: linear-gradient(var(--veil),var(--veil)), var(--wallpaper);
+    }
+    .app-shell.has-glass[data-wallpaper="dunes"] { --veil: color-mix(in srgb,var(--bg-base) 59%,transparent); }
+    :root[data-theme='light'] .app-shell.has-glass {
+      --veil: color-mix(in srgb, var(--bg-base) 70%, transparent);
+      --sheet-shadow: inset 0 1px 1px #ffffffc9, inset 1px 0 1px #ffffff80, 0 8px 24px #0000000d;
+    }
+    .app-shell.has-glass[data-wallpaper="ambient"] { background: var(--wallpaper); }
+    /* Filter a separate layer so fixed flyouts stay relative to the viewport. */
+    .has-glass :is(.bubble-nav,.sidebar,.dash2.is-seamless,.dash2.is-editing .dash2-surface,.calendar-workspace) {
+      isolation: isolate;
+      background: transparent;
+      box-shadow: var(--sheet-shadow);
+      border-color: var(--sheet-rim);
+    }
+    .has-glass :is(.dash2.is-seamless,.dash2.is-editing .dash2-surface) { position: relative; }
+    .has-glass :is(.bubble-nav,.sidebar,.dash2.is-seamless,.dash2.is-editing .dash2-surface,.calendar-workspace)::before {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+      background: var(--sheet-fill);
+      -webkit-backdrop-filter: blur(14px) saturate(1.25);
+      backdrop-filter: blur(14px) saturate(1.25);
+    }
+
+    /* Large scrolling sheets must not contain filters that trap fixed dialogs. */
+    .has-glass :is(.settings-rail,
+      .card, .projects-kpis, .health-page .nutrient-box, .inbox-workspace, .kanban-col, .ctx-workspace, .room-detail-fields,
+      .room-light-row, .room-schedule-settings, .room-notice, .read-library-empty, .read-library-status,
+      .project-widget, .employee-instructions, .employee-connection, .plist, .pgrid .pcard, .fin-section, .fin-welcome, .fin-hero,
+      .pboard-col:not(.is-over), .pglance, .fitness-day:not(.is-selected,:hover), .crm-scroll, .crm-page-list, .crm-empty) {
+      background: var(--sheet-fill);
+      border-color: var(--sheet-rim);
+      box-shadow: var(--sheet-shadow);
+    }
+    .has-glass :is(.settings-rail, .account-options, .nav-flyout, .topbar-search, .bubble-menu, .mc-dock-bar),
+    :root:has(.app-shell.has-glass) :is(.cmdk,.toast,.modal,.sidebar-create-menu) {
+      -webkit-backdrop-filter: blur(24px) saturate(145%);
+      backdrop-filter: blur(24px) saturate(145%);
+    }
+    .has-glass :is(.account-options, .nav-flyout, .bubble-menu, .mc-dock-bar),
+    :root:has(.app-shell.has-glass) :is(.cmdk,.toast,.modal,.sidebar-create-menu) {
+      background: linear-gradient(140deg, #ffffff18, transparent 45%), color-mix(in srgb, var(--bg-elevated) 77%, transparent);
+      border-color: var(--sheet-rim, var(--border-bright));
+      box-shadow: inset 0 1px #ffffff22, 0 18px 54px #0003;
+    }
+    .app-shell.has-glass :is(.btn, .segmented, .segmented > :is(button,a), .nav-item, .nav-subitem, .nav-folder-header, .settings-rail a, .pstrip-pill, .kanban-add) {
+      border-radius: 999px;
+    }
+    .app-shell.has-glass :is(.segmented, .period-step, .topbar-search, .btn:not(.btn--ghost,.btn--accent,.btn--danger,.btn--primary)) {
+      background: var(--lens), color-mix(in srgb, var(--bg-elevated) 42%, transparent);
+      border-color: var(--sheet-rim);
+      box-shadow: var(--lens-edge);
+    }
+    .app-shell.has-glass :is(.segmented > button.active, .bubble.current, .nav-item.active, .settings-rail a[aria-current]) {
+      position: relative; isolation: isolate; background: transparent; box-shadow: none;
+    }
+    .app-shell.has-glass :is(.segmented > button.active, .bubble.current, .nav-item.active, .settings-rail a[aria-current])::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+    }
+    .app-shell.has-glass :is(.segmented > button.active, .bubble.current, .nav-item.active, .settings-rail a[aria-current])::after,
+    .app-shell.has-glass :is(.pstrip-pill.is-on, .calendar-tray-toggle.on, .nav-subitem.active) {
+      background: var(--lens), color-mix(in srgb, var(--text-primary) 8%, transparent);
+      box-shadow: var(--lens-edge);
+    }
+    .app-shell.has-glass :is(.nav-item.active,.settings-rail a[aria-current])::after,
+    .app-shell.has-glass :is(.calendar-tray-toggle.on,.nav-subitem.active) {
+      background-color: var(--accent-dim);
+    }
+    .app-shell.has-glass .nav-subitem.active { color: var(--text-primary); border-color: transparent; }
+    .app-shell.has-glass .btn--accent:not(:disabled) {
+      background-image: linear-gradient(175deg,#ffffff29,transparent 58%,#0000000d);
+      box-shadow: var(--lens-edge), 0 3px 12px var(--accent-dim);
+    }
+    .has-glass :is(.input,.textarea,.select):not(:focus,:disabled) {
+      background-color: color-mix(in srgb, var(--bg-base) 50%, transparent);
+      border-color: var(--sheet-rim);
+    }
+    .has-glass select option { color: var(--text-primary); background: var(--bg-elevated); }
+    .has-glass .nutrient-box:hover { border-color: var(--accent); }
+    .app-shell.has-glass :is(.kanban-card, .pboard-col .pcard, .theme-card, .dp-timeline) {
+      background: var(--lens), color-mix(in srgb,var(--bg-elevated) 38%,transparent);
+      box-shadow: var(--lens-edge);
+      border-color: var(--sheet-rim);
+    }
+    .app-shell.has-glass .theme-card.active { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .has-glass :is(.ctx-document,.ctx-preview,.pcard-next,.wk-allday,.kb-library,.kb-tree-search,.kb-connections) {
+      background-color: color-mix(in srgb,var(--bg-surface) 45%,transparent);
+    }
+    .has-glass :is(.crm-scroll,.crm-page-list,.crm-empty) { border-radius: var(--radius-lg); }
+    .app-shell.has-glass :is(.kanban-col.drag-over, .pboard-col.is-over) {
+      background: linear-gradient(var(--accent-dim),var(--accent-dim)), var(--sheet-fill);
+      border-color: var(--accent);
+    }
+    .has-glass .calendar-workspace .wk-head { background: var(--tint); }
+    .has-glass .calendar-sheet .wk :is(.wk-gutter,.wk-hours) {
+      background: color-mix(in srgb, var(--bg-surface) 42%, transparent);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+    .has-glass .wk { --border: var(--subtle-line); }
+    .has-glass .calendar-workspace .wk-event { box-shadow: inset 3px 0 var(--event-color), var(--lens-edge); }
+    .has-glass :is(.kanban-col, .pboard-col, .wk-ghost, .btn:not(.btn--ghost), .segmented, .period-step) {
+      -webkit-backdrop-filter: blur(12px) saturate(130%);
+      backdrop-filter: blur(12px) saturate(130%);
+    }
+    .has-glass :is(.wk-ghost,.switch,.account-photo,.dash2-check.done), .has-glass .switch::after {
+      background-image: var(--lens);
+      box-shadow: var(--lens-edge);
+    }
+    .has-glass .wk-ghost {
+      background-color: color-mix(in srgb,var(--accent) 32%,var(--glass));
+      border-radius: var(--radius-sm);
+    }
+    .has-glass .dash2-drag-ghost, .native-preview {
+      display: inline-flex; align-items: center; gap: 10px; min-height: 46px;
+      font-weight: 600; padding: 10px 18px; max-width: min(320px,90vw);
+    }
+    .native-preview { position: fixed; left: 0; top: 0; z-index: 1000; transform: translateY(-200%); }
+    .native-preview span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .has-glass .drag-lens > .ti { color: var(--text-primary); font-size: 19px; }
+    .app-shell.has-glass .project-service-row.drag-lens { position: relative; z-index: 1; }
+    .app-shell.has-glass :is(.kanban-card, .project-widget, .task-widget.moving, .dash2-drag-ghost, .native-preview, .sidebar-order-item, .project-service-row).drag-lens,
+    :root:has(.app-shell.has-glass) .sidebar-visibility-modal .drag-lens {
+      --edge-light: 25%;
+      border-color: color-mix(in srgb, var(--text-primary) 32%, transparent);
+      border-radius: 20px;
+      background: radial-gradient(ellipse 50% 100% at var(--edge-light) 0%, #ffffff35,transparent 80%),
+        linear-gradient(155deg,#ffffff26, transparent 30% 65%, #ffffff16),
+        color-mix(in srgb,var(--bg-elevated) 46%,transparent);
+      box-shadow: inset 0 1px 1px #ffffffb3, inset 1px 0 2px #ffffff66,
+        inset 0 -1px 1px #ffffff77, inset 0 0 8px #ffffff30, 0 14px 28px #0003, 0 4px 9px #0002;
+      -webkit-backdrop-filter: saturate(165%) blur(6px);
+      backdrop-filter: saturate(165%) blur(3.5px) var(--refraction, blur(4px));
+      pointer-events: none;
+    }
+    .app-shell.has-glass :is(.dash2-drag-ghost,.native-preview).drag-lens { border-radius: 999px; border-style: solid; border-width: 1px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .has-glass :is(.segmented > button.active, .nav-item.active, .bubble.current, .settings-rail a[aria-current])::after,
+      .has-glass :is(.btn,.topbar-search,.account-photo,.kanban-card,.pstrip-pill)[data-glint]:hover {
+        -webkit-backdrop-filter: blur(7px) saturate(140%);
+        backdrop-filter: blur(5px) saturate(140%) var(--control-refraction, blur(2px));
+      }
+      .app-shell.has-glass .drag-lens { animation: glass-pickup 280ms var(--ease-out); }
+      .app-shell.has-glass .switch::after { transition: transform 250ms var(--spring); }
+      .app-shell.has-glass .switch:active::after { scale: 1.25; }
+      .app-shell.has-glass :is(.bubble-menu,.account-options,.modal,.nav-flyout,.sidebar-create-menu) {
+        animation: glass-open 260ms var(--ease-out);
+      }
+      .has-glass :is(.kanban-card,.pgrid .pcard,.theme-card,.background-preview,.nav-item,.settings-rail a) {
+        transition: scale 220ms var(--spring), box-shadow var(--transition), background-color var(--transition), border-color var(--transition);
+      }
+      @media (hover: hover) {
+        .app-shell.has-glass [data-glint]:hover:not(.dragging,.is-dragging) {
+          background-image: radial-gradient(ellipse 100px 62px at var(--glint), #ffffff33, transparent),
+            var(--lens);
+          box-shadow: var(--lens-edge);
+          color: var(--text-primary);
+        }
+        .app-shell.has-glass .btn--accent[data-glint]:hover { color: var(--ice); }
+        .app-shell.has-glass :is(.kanban-card,.pgrid .pcard,.theme-card,.nav-item,.settings-rail a):hover:not(:active,.dragging,.is-dragging),
+        .has-glass .background-grid button:hover .background-preview { scale: 1.018; }
+      }
+    }
+    @media (max-width: 900px) {
+      .has-glass :is(.ctx-preview,.ctx-workspace .kb-library) {
+        background: color-mix(in srgb, var(--bg-surface) 90%, transparent);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+      }
+    }
+  }
+}
+
+@keyframes glass-open {
+  from { opacity: 0; scale: .95; translate: 0 -4px; }
+  70% { scale: 1.008; }
+}
+@keyframes glass-pickup {
+  from { scale: .96; }
+  55% { scale: 1.035; }
+  to { scale: 1; }
+}

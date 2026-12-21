@@ -2,6 +2,7 @@ import useSectionSettings from '../lib/useSectionSettings.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
+import GlassLens from './GlassLens.jsx';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useAuth } from './AuthProvider.jsx';
@@ -88,8 +89,9 @@ function Widget({ id, editing, lane, height, onResize, onMove, onRemove, project
     }
     event.preventDefault();
   }
-  return <section className={`project-widget project-widget--${id}`} ref={setNodeRef} data-resized={height != null}
+  return <section className={`project-widget project-widget--${id}${isDragging ? ' drag-lens' : ''}`} ref={setNodeRef} data-resized={height != null}
     style={{ height, transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 2 : undefined }}>
+    {isDragging && <GlassLens />}
     <header className="project-widget-title">
       <h2><i className={`ti ${icon}`} aria-hidden="true" />{title}</h2>
       {editing && <div className="project-widget-tools">

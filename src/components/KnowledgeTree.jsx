@@ -22,6 +22,7 @@ export default function KnowledgeTree({ notes, selectedId, query, onQueryChange,
   }
   const dragSource = entry => ({
     draggable: !moveDisabled,
+    'data-drag-label': entry.folder?.name || entry.note?.title || 'Untitled',
     onDragStart(event) {
       drag.current = entry;
       event.dataTransfer.effectAllowed = 'move';

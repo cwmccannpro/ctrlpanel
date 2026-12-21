@@ -25,6 +25,7 @@ export function useTaskDragSource() {
       if (!task?.id || String(task.id).startsWith('tmp-')) return {};
       return {
         draggable: true,
+        'data-drag-label': task.title,
         onDragStart: (e) => {
           const mins = blocks[task.id]?.mins || DEFAULT_MINS;
           e.dataTransfer.effectAllowed = 'move';

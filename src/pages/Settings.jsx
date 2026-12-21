@@ -14,6 +14,7 @@ import AiUsage from '../components/AiUsage.jsx';
 import SidebarVisibility from '../components/SidebarVisibility.jsx';
 import { ACCENT_OPTIONS, getSavedAccent, resolveAccent, saveAccent, FONT_SIZES } from '../lib/helpers.js';
 import { THEMES, getSavedTheme, saveTheme } from '../lib/themes.js';
+import { GLASS_BACKGROUNDS, glassBackground } from '../lib/glass.js';
 
 function applyFontSize(size) {
   document.documentElement.style.setProperty('--font-scale', FONT_SIZES[size] || '16px');
@@ -30,7 +31,7 @@ const Socials = lazy(() => import('./socials/Socials.jsx'));
 
 const categories = [
   ['profile', 'Profile', 'user', 'Manage your name and account details.'],
-  ['appearance', 'Appearance', 'palette', 'Choose a theme, accent and surface finish.'],
+  ['appearance', 'Appearance', 'palette', 'Choose your finish, background, theme and accent.'],
   ['navigation', 'Navigation', 'layout-sidebar', 'Choose a layout and arrange your tabs.'],
   ['connectors', 'Connectors', 'plug', 'Manage integrations and personal API keys.'],
   ['usage', 'AI usage', 'sparkles', 'Review your daily usage and limits.'],
@@ -48,6 +49,7 @@ export default function Settings() {
   const [font, setFont] = useState('Medium');
   const [sidebar, setSidebar] = useState(localStorage.getItem('ctrlpanel-sidebar') || 'full');
   const navigation = settings?.ui_preferences?.navigation;
+  const background = glassBackground(settings?.ui_preferences?.appearance);
   const bubbles = navigation?.layout === 'bubbles';
   const [savingNav, setSavingNav] = useState(false);
   const changeNavigation = patch => saveTab('navigation', patch);
@@ -250,7 +252,21 @@ export default function Settings() {
                   })}
                 </div>
               </div>
-              <div className="spread" style={{ marginBottom: 12 }}>
+              <div className="background-picker" role="group" aria-labelledby="glass-background">
+                <h3 className="card-section-title" id="glass-background">Glass background</h3>
+                {navigation?.glass === false && <p className="body-text">This background appears on pages that use Glass.</p>}
+                <div className="background-grid">
+                  {GLASS_BACKGROUNDS.map(({ id, name }) => (
+                    <button type="button" key={id} aria-pressed={id === background} disabled={savingNav}
+                      onClick={() => id !== background && saveTab('appearance', { background: id })}>
+                      <span className="background-preview" data-wallpaper={id} aria-hidden="true" />
+                      {name}
+                      {id === background && <i className="ti ti-check" aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="spread">
                 <span className="body-text">Font size</span>
                 <div className="segmented">
                   {Object.keys(FONT_SIZES).map((s) => (

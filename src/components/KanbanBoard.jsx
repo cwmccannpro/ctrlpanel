@@ -6,10 +6,10 @@
 // same `tasks` + `boards` tables, so edits stay in sync between them).
 // ============================================================
 import { useState } from 'react';
-import { DndContext, PointerSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core';
-import Badge from './shared/Badge.jsx';
+import { useDroppable } from '@dnd-kit/core';
+import KanbanCard from './KanbanCard.jsx';
+import KanbanDragContext from './KanbanDragContext.jsx';
 import Modal from './shared/Modal.jsx';
-import { relativeDay } from '../lib/helpers.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Urgent'];
 export const DEFAULT_COLUMNS = ['Backlog', 'In Progress', 'Review', 'Done'];
@@ -19,20 +19,6 @@ const PRIORITY_RANK = { Urgent: 0, High: 1, Medium: 2, Low: 3 };
 const byPriority = (a, b) =>
   (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9) ||
   String(a.created_at || '').localeCompare(String(b.created_at || ''));
-
-function KanbanCard({ task, onClick }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: task.id });
-  const style = transform ? { transform: `translate(${transform.x}px, ${transform.y}px)`, zIndex: 50 } : undefined;
-  return (
-    <div ref={setNodeRef} style={style} className={`kanban-card ${isDragging ? 'dragging' : ''}`} onClick={onClick} {...listeners} {...attributes}>
-      <span className="kanban-card-title">{task.title}</span>
-      <div className="kanban-card-meta">
-        <Badge variant={task.priority}>{task.priority}</Badge>
-        {task.due_date && <span className="list-row-meta">{relativeDay(task.due_date)}</span>}
-      </div>
-    </div>
-  );
-}
 
 function Column({ name, index, total, tasks, onCardClick, onAdd, onMove, onRename, onDelete }) {
   const { setNodeRef, isOver } = useDroppable({ id: name });
@@ -71,7 +57,6 @@ function Column({ name, index, total, tasks, onCardClick, onAdd, onMove, onRenam
  */
 export default function KanbanBoard({ columns, tasks, boardId, onColumns, addTask, patchTask, removeTask, headerRight }) {
   const [editing, setEditing] = useState(null);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const cols = columns?.length ? columns : DEFAULT_COLUMNS;
 
   /* ---- Column ops (stored on the board's columns array) ---- */
@@ -137,7 +122,7 @@ export default function KanbanBoard({ columns, tasks, boardId, onColumns, addTas
         {headerRight && <div style={{ marginLeft: 'auto' }}>{headerRight}</div>}
       </div>
 
-      <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+      <KanbanDragContext onDragEnd={onDragEnd}>
         <div className="kanban" style={{ gridTemplateColumns: `repeat(${Math.max(cols.length, 1)}, minmax(220px, 1fr))` }}>
           {cols.map((col, i) => (
             <Column
@@ -154,7 +139,7 @@ export default function KanbanBoard({ columns, tasks, boardId, onColumns, addTas
             />
           ))}
         </div>
-      </DndContext>
+      </KanbanDragContext>
 
       {editing && (
         <Modal

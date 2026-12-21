@@ -233,7 +233,7 @@ export default function CalendarWeekGrid({
         key={`${e.cal_id}-${e.id}`}
         role="button"
         tabIndex={0}
-        draggable={planning && hot !== e.task_id && !resizing}
+        draggable={planning && hot !== e.task_id && !resizing} data-drag-label={e.title}
         className={`wk-event wk-task wk-event--${size} ${b.cols >= 3 ? 'wk-narrow' : ''} ${e.done ? 'is-done' : ''} ${dragging ? 'is-dragging' : ''} ${resizing?.id === e.task_id ? 'is-resizing' : ''}`}
         style={{
           top: px(b.top) + 1,

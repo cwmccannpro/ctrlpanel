@@ -18,6 +18,8 @@ import useSectionSettings from '../lib/useSectionSettings.js';
 // Panels themselves live in components/dashboardPanels.jsx.
 // ============================================================
 import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import GlassLens from '../components/GlassLens.jsx';
+import { settleDrag } from '../lib/interaction.js';
 import {
   DndContext, DragOverlay, closestCorners, KeyboardSensor, PointerSensor, useSensor, useSensors, useDroppable,
 } from '@dnd-kit/core';
@@ -719,9 +721,10 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <DragOverlay dropAnimation={null}>
+        <DragOverlay dropAnimation={settleDrag} style={{ pointerEvents: 'none' }}>
           {activeItem && (
-            <div className="dash2-drag-ghost">
+            <div className="dash2-drag-ghost drag-lens" aria-hidden="true">
+              <GlassLens />
               <i className={`ti ${PANELS_BY_ID[activeItem.id]?.icon || 'ti-box'}`} />
               {PANELS_BY_ID[activeItem.id]?.title || 'Widget'}
             </div>

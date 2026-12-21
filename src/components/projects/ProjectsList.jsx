@@ -23,7 +23,7 @@ export default function ProjectsList({ projects, signals, pinned, drag, onOpen, 
           <div key={project.id} role="row" tabIndex={0}
             className={`plist-row plist-item${drag.dragging === project.id ? ' is-dragging' : ''}`}
             style={{ '--pcolor': projectColor(project.color) }}
-            {...drag.source(project.id)}
+            {...drag.source(project.id)} data-drag-label={project.name}
             onClick={() => onOpen(project.id)}
             onKeyDown={(event) => { if (event.key === 'Enter' && event.target === event.currentTarget) onOpen(project.id); }}>
             <span role="cell" className="plist-name">

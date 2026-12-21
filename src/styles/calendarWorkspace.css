@@ -115,7 +115,7 @@
 .tasks-full .task-widget:only-child { max-height: none; }
 .task-tray.editing .task-widget { border: 1px dashed var(--border-bright); background: var(--tint); border-radius: 14px; min-height: 172px; padding: 8px 10px 20px; }
 .task-tray.editing .task-widget .dash2-quick-task { flex: none; }
-.task-widget.moving { background: var(--bg-elevated) !important; z-index: 2; box-shadow: var(--sheet-shadow); }
+.task-tray.editing .task-widget.moving { background: var(--bg-elevated); z-index: 2; box-shadow: var(--sheet-shadow); }
 .task-widget .list-grip { touch-action: none; cursor: grab; background: var(--hover-fill); }
 .task-resize { position: absolute; touch-action: none; display: grid; place-items: center; z-index: 1; }
 .resize-width { top: 0; right: -8px; width: 16px; height: 100%; cursor: ew-resize; }

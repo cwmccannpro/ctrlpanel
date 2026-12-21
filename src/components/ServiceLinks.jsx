@@ -3,6 +3,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import Modal from './shared/Modal.jsx';
+import GlassLens from './GlassLens.jsx';
 
 const PRESETS = [
   ['GitHub', 'ti-brand-github', 'https://github.com'],
@@ -34,7 +35,7 @@ function serviceUrl(value) {
 }
 
 function ServiceRow({ item, editing, locked, onEdit, onRemove }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } = useSortable({ id: item.id, disabled: !editing || locked });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: !editing || locked });
   const label = <>
     <i className={`ti ${item.icon || 'ti-link'} project-service-icon`} aria-hidden="true" />
     <span className="project-service-name">{item.label}</span>
@@ -45,7 +46,8 @@ function ServiceRow({ item, editing, locked, onEdit, onRemove }) {
     ? <a className="project-service-row" href={url} target="_blank" rel="noreferrer" title={url}>{label}<i className="ti ti-arrow-up-right" aria-hidden="true" /></a>
     : <div className="project-service-row">{label}</div>;
 
-  return <div className="project-service-row" ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
+  return <div className={`project-service-row${isDragging ? ' drag-lens' : ''}`} ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}>
+    {isDragging && <GlassLens />}
     <button className="btn btn--ghost btn--icon" ref={setActivatorNodeRef} {...attributes} {...listeners} type="button" aria-label={`Reorder ${item.label}`}><i className="ti ti-grip-vertical" /></button>
     {label}
     <button className="btn btn--ghost btn--icon" type="button" aria-label={`Edit ${item.label}`} title="Edit service" disabled={locked} onClick={() => onEdit(item)}><i className="ti ti-pencil" /></button>
