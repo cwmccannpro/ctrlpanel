@@ -56,7 +56,7 @@ export default function TodaysCalls({ leads, loading, error, onRefresh, onSaved,
 
   return (
     <section className="call-queue" aria-labelledby={headingId}>
-      <h2 id={headingId} ref={heading} tabIndex={-1}>Today’s Calls</h2>
+      <h2 id={headingId} ref={heading} tabIndex={-1} className={compact ? 'sr-only' : undefined}>Today’s Calls</h2>
       {loading && <p className="call-queue-status" role="status">Loading calls…</p>}
       {error && (
         <p className="call-queue-status" role="alert">

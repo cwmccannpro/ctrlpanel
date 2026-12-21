@@ -48,6 +48,13 @@
   New `activity` project widget (in the default side column). Settings/new-project dialogs edit description, goal, colour.
 - Local preview without sign-in: launch config `projects-fixture` (`.android-tools/`, gitignored, fake in-memory Supabase).
 
+## Dashboard: minimal widgets (2026-12-21)
+- Widgets show no headings: what each is for comes from its content (`styles/dashboardMinimal.css`).
+  `.dash2-panel-title` stays in the DOM for screen readers; a link title becomes a small ↗ in the
+  top-right corner beside the fold chevron, both shown on hover (always, faintly, on touch). With a
+  mouse, a widget's head controls (ranges, date nav, counts) float in that corner on hover instead of
+  taking a row. New panels: keep using `PanelTitle` / `.dash2-panel-head`, don't add visible labels.
+
 ## Dashboard: seamless view + saved layouts (2026-11-21)
 - Outside Customize the row is `.dash2.is-seamless`: the columns fuse into ONE surface (no per-column card,
   no gutters, no rules between panels); Customize (`.is-editing`) brings the per-column surfaces, dividers
