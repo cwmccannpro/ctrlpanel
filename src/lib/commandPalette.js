@@ -195,6 +195,7 @@ export const PAGES = [
   { label: 'Knowledge graph', to: '/context', icon: 'ti-topology-star-3', keywords: 'context knowledge base notes docs wiki constellation' },
   { label: 'Habits', to: '/health#habits', icon: 'ti-repeat', keywords: 'streak routine tracker' },
   { label: 'Projects', to: '/projects', icon: 'ti-folder', keywords: 'overview manage' },
+  { label: 'Agency', to: '/agency', icon: 'ti-building-store', keywords: 'businesses clients crm pipeline leads reviews automations gohighlevel' },
   { label: 'CRM', to: '/crm', icon: 'ti-users', keywords: 'contacts people pages' },
   { label: 'Health', to: '/health', icon: 'ti-heart', keywords: 'nutrition supplements fitness wellness' },
   { label: 'Nutrition', to: '/health#nutrition', icon: 'ti-heart', keywords: 'health food calories macros micronutrients vitamins minerals' },

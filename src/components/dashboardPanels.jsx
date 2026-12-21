@@ -1,4 +1,5 @@
 import { CodexUsage, ClaudeUsage } from './AgentUsage.jsx';
+import AgencyPanel from './business/AgencyPanel.jsx';
 // ============================================================
 // CTRLpanel — Dashboard panel registry
 //
@@ -855,6 +856,7 @@ export const PANELS = [
   { id: 'quick_add', title: 'Quick Add', description: 'Capture a task without leaving the dashboard.', icon: 'ti-plus', group: 'Work', usesTasks: true, Component: QuickAddPanel },
   { id: 'schedule', title: 'Day Plan', description: 'Calendar events and draggable task time blocks.', icon: 'ti-timeline-event', group: 'Work', usesTasks: true, Component: SchedulePanel },
   { id: 'projects', title: 'Projects', description: 'Active projects, progress, and linked work.', icon: 'ti-folder', group: 'Work', usesTasks: true, Component: ProjectsPanel },
+  { id: 'agency', title: 'Agency', description: 'What each business needs from you: new leads, reviews to answer, unhappy customers and stuck deals.', icon: 'ti-building-store', group: 'Work', Component: AgencyPanel },
   { id: 'crm', title: 'CRM Pipeline', description: 'A snapshot of contacts in your CRM pages.', icon: 'ti-users', group: 'Work', Component: CrmPanel },
   { id: 'todays_calls', title: 'Today’s Calls', description: 'Log outcomes for the five highest-priority calls across linked lead sheets.', icon: 'ti-phone', group: 'Work', Component: DashboardCalls },
   // Finance

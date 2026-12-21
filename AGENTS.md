@@ -1,5 +1,16 @@
 # CTRLpanel — Project Context for Agents
 
+## Business workspaces / agency mode (2026-12-21)
+- A project can run as a business (Business tab, `components/business/`); `/agency` (`pages/Agency.jsx`) rolls all up.
+  New project has a "Business tools" switch, on by default. Data: `businesses` + `business_*` tables (owner RLS,
+  same-owner triggers; `business_google_tokens` service-role only), migration `20261221-business-workspaces.sql`.
+- Pure rules shared by browser and backend: `lib/business.js`. Browser data layer: `lib/businessStore.js`.
+  Engine + public routes + Google Business Profile: `backend/business.js` (`/api/business/*` Bearer,
+  `/api/public/forms|reviews/*` no auth). Worker cron now ticks every 5 minutes; older jobs keep 15-minute cadence.
+- Task connection: business tasks land in the project's linked column (a **Clients** board column is created
+  and linked when missing). Customers never sign in; no team seats or sharing (owner-only rule still holds).
+- Setup and behaviour: `docs/business-workspaces.md`. Tests: `tests/business.test.mjs`.
+
 ## Calendar and project task lists (2026-12-18)
 - Calendar is the single navigation item. Day (phone default), Week (desktop default) and Month share the task tray. Full view uses `/calendar?view=tasks`. The Kanban editor lives at `/calendar/board/:boardId?`, with redirects preserving old `/todo` board, column and task links.
 - `TaskTray.jsx` uses a local Customize draft. Done saves `ui_preferences.calendar.taskLayout` through the existing merge RPC. Each widget stores its project ID and optional dimensions. Other tasks collects open work outside the selected lists. See `lib/calendarTasks.js` and `tests/calendarTasks.test.mjs`.

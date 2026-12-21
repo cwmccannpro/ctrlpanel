@@ -12,6 +12,7 @@ import ServiceLinks from './ServiceLinks.jsx';
 import ProjectCharter from './ProjectCharter.jsx';
 import ProjectTasks from './ProjectTasks.jsx';
 import ProjectActivity from './projects/ProjectActivity.jsx';
+import ProjectBusinessWidget from './business/ProjectBusinessWidget.jsx';
 import { columnsOf } from '../lib/boards.js';
 import { KANBAN_COLUMNS } from '../lib/mockData.js';
 import { queryTable } from '../lib/supabase.js';
@@ -61,6 +62,7 @@ function widgetContent(id, project, patch, taskBoard) {
     case 'charter': return <ProjectCharter value={project.charter} onSave={(charter) => patch({ charter })} />;
     case 'context': return <ContextNotes project={project} />;
     case 'activity': return <ProjectActivity project={project} />;
+    case 'business': return <ProjectBusinessWidget project={project} />;
     case 'canvas': return <>
       {project.excalidraw_preview
         ? <img className="rollup-thumb" src={project.excalidraw_preview} alt="Project canvas preview" />

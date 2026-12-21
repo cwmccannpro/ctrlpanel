@@ -1,6 +1,10 @@
 import { useId, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthProvider.jsx';
 import { useWorkspace } from '../WorkspaceProvider.jsx';
+import { useToast } from '../Toaster.jsx';
+import { createBusiness } from '../../lib/businessStore.js';
+import { projectPath } from '../../lib/projectRoutes.js';
 import Modal from '../shared/Modal.jsx';
 import ProjectColorPicker from './ProjectColorPicker.jsx';
 import { columnsOf } from '../../lib/boards.js';
@@ -15,6 +19,9 @@ export default function ProjectCreate({ initialStatus = 'Active', onCreate, onCl
   const formId = useId();
   const { user } = useAuth();
   const { todoBoards } = useWorkspace();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [asBusiness, setAsBusiness] = useState(true);
   const [draft, setDraft] = useState({
     name: '', status: PROJECT_STATUSES.includes(initialStatus) ? initialStatus : 'Active', description: '', goal: '',
     color: PROJECT_COLORS[0], todo_board_id: '', todo_column_name: '',
@@ -39,6 +46,13 @@ export default function ProjectCreate({ initialStatus = 'Active', onCreate, onCl
       };
       const created = await onCreate(row);
       if (!created) throw new Error('Could not create the project. Try again.');
+      if (asBusiness) {
+        // Business tools: contacts, pipeline, lead form, review requests and starter automations,
+        // with tasks landing in this project's list (a new Clients board column when none is linked).
+        createBusiness(created, { name: created.name, boards: todoBoards.rows })
+          .then(() => navigate(projectPath(created.id, 'business')))
+          .catch((reason) => toast({ tone: 'error', message: reason.message }));
+      }
     } catch (reason) {
       setError(reason.message || 'Could not create the project.');
       setSaving(false);
@@ -69,6 +83,10 @@ export default function ProjectCreate({ initialStatus = 'Active', onCreate, onCl
           <input className="input" value={draft.goal} onChange={(event) => change({ goal: event.target.value })} placeholder="What does done look like?" />
         </label>
         <ProjectColorPicker value={draft.color} onChange={(color) => change({ color })} />
+        <label className="project-business-toggle">
+          <button type="button" role="switch" aria-checked={asBusiness} className={`switch ${asBusiness ? 'on' : ''}`} onClick={() => setAsBusiness(!asBusiness)} />
+          <span>Business tools <span className="field-optional">contacts, pipeline, lead form, reviews and automations</span></span>
+        </label>
         <fieldset className="project-settings-section">
           <legend>Link Calendar tasks <span className="field-optional">optional</span></legend>
           <div className="project-settings-board">

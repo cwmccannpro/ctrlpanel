@@ -6,6 +6,7 @@ export const PROJECT_WIDGETS = {
   context: { title: 'Context notes', icon: 'ti-notebook' },
   canvas: { title: 'Excalidraw preview', icon: 'ti-pencil' },
   activity: { title: 'Activity', icon: 'ti-history' },
+  business: { title: 'Business', icon: 'ti-building-store' },
 };
 
 export const DEFAULT_PROJECT_LAYOUT = [['crm', 'upcoming'], ['services', 'activity']];

@@ -8,6 +8,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 // rest are fetched on demand (and warmed while idle — see lib/prefetch.js).
 const loaders = {
   Inbox: () => import('./pages/Inbox.jsx'),
+  Agency: () => import('./pages/Agency.jsx'),
   Employee: () => import('./pages/Employee.jsx'),
   Read: () => import('./pages/Read.jsx'),
   OpenReadPdf: () => import('./pages/OpenReadPdf.jsx'),
@@ -31,6 +32,10 @@ const loaders = {
 };
 // Public only. Keep marketing assets out of the signed-in prefetch queue.
 export const Landing = lazy(() => import('./pages/Landing.jsx'));
+// Public business pages: a lead form and a review request. Customers never sign in.
+export const PublicForm = lazy(() => import('./pages/PublicForm.jsx'));
+export const PublicReview = lazy(() => import('./pages/PublicReview.jsx'));
+const Agency = lazy(loaders.Agency);
 const Dashboard = lazy(loaders.Dashboard);
 const Inbox = lazy(loaders.Inbox);
 const Employee = lazy(loaders.Employee);
@@ -56,6 +61,7 @@ const TikTok = lazy(loaders.TikTok);
 // Order = prefetch order (most-visited first). Dashboard loads with the first render.
 export const pageLoaders = [
   loaders.Inbox,
+  loaders.Agency,
   loaders.Employee,
   loaders.Drive,
   loaders.Read,
@@ -89,6 +95,7 @@ function LegacyTaskRoute() {
 
 export const appChildren = [
   { path: 'inbox', element: <Inbox /> },
+  { path: 'agency', element: <Agency /> },
   { path: 'employees/:id', element: <Employee /> },
   { path: 'read', element: <Read /> },
   { path: 'read/:bookId', element: <OpenReadPdf /> },

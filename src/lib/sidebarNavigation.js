@@ -7,6 +7,7 @@ export const TOP_LINKS = [
   { to: '/', label: 'Dashboard', icon: 'ti-layout-dashboard', end: true },
   { to: '/inbox', label: 'Inbox', icon: 'ti-inbox' },
   { to: '/calendar', label: 'Calendar', icon: 'ti-calendar' },
+  { to: '/agency', label: 'Agency', icon: 'ti-building-store' },
   { to: '/health', label: 'Health', icon: 'ti-heart' },
   { to: '/finance', label: 'Finance', icon: 'ti-coin' },
   { to: '/context', label: 'Knowledge graph', icon: 'ti-topology-star-3', dock: true },

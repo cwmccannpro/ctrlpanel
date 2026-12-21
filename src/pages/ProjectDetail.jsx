@@ -20,9 +20,11 @@ const ProjectResources = lazy(() => import('../components/ProjectResources.jsx')
 const ExcalidrawBoard = lazy(() => import('../components/ExcalidrawBoard.jsx'));
 const KnowledgeBase = lazy(() => import('./KnowledgeBase.jsx'));
 const ProjectCrm = lazy(() => import('../components/ProjectCrm.jsx'));
+const BusinessTab = lazy(() => import('../components/business/BusinessTab.jsx'));
 
 const TABS = [
   { id: '', label: 'Project Dashboard', icon: 'ti-layout-dashboard' },
+  { id: 'business', label: 'Business', icon: 'ti-building-store' },
   { id: 'crm', label: 'CRM', icon: 'ti-address-book' },
   { id: 'excalidraw', label: 'Excalidraw', icon: 'ti-pencil' },
   { id: 'context', label: 'Context', icon: 'ti-notebook' },
@@ -155,6 +157,7 @@ function ProjectWorkspace({ project, tab }) {
       <div className="project-tab-content">
         <Suspense fallback={<div className="placeholder project-loading"><Spinner large /></div>}>
           {activeTab === '' && <ProjectDashboard project={project} patch={patch} />}
+          {activeTab === 'business' && <BusinessTab project={project} />}
           {activeTab === 'crm' && <ProjectCrm project={project} onBoardChange={(boardId) => saveSettings({ crm_board_id: boardId })} />}
           {activeTab === 'excalidraw' && <ExcalidrawBoard initialScene={project.excalidraw || null} onPersist={persistScene} />}
           {activeTab === 'context' && <div className="project-context">
