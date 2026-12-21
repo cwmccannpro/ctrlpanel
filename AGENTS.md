@@ -1,8 +1,15 @@
 # CTRLpanel — Project Context for Agents
 
 ## Business workspaces / agency mode (2026-12-21)
-- A project can run as a business (Business tab, `components/business/`); `/agency` (`pages/Agency.jsx`) rolls all up.
-  New project has a "Business tools" switch, on by default. Data: `businesses` + `business_*` tables (owner RLS,
+- **One Business section**: `/projects` (sidebar folder "Business", id still `folder:projects`) lists projects, businesses
+  and channels, filtered by `?kind=project|business|channel`. `projects.kind` + `projects.channel` jsonb (same migration);
+  `lib/projectKinds.js` (`kindOf` also treats a project with a businesses row as a business). The Businesses filter is the
+  old Agency view (numbers, needs, per-business table); `/agency` and `/business` redirect. "New" offers New project /
+  business / channel (also `?new=<kind>`, the palette and the sidebar + menu); `ProjectCreate` takes `kind`.
+- **Channels** = Shorts channels made with Content Factory (desktop-only folders + `publisher.mjs` CLI, no API). The Channel
+  tab (`ChannelTab.jsx`) holds slug/engine/platforms/cadence, links Socials accounts, and copies a setup prompt for Claude
+  in the Content Factory folder; setup tasks land on a **Channels** board column. A desktop bridge for status is future work.
+- A business has a Business tab (`components/business/`). Data: `businesses` + `business_*` tables (owner RLS,
   same-owner triggers; `business_google_tokens` service-role only), migration `20261221-business-workspaces.sql`.
 - Pure rules shared by browser and backend: `lib/business.js`. Browser data layer: `lib/businessStore.js`.
   Engine + public routes + Google Business Profile: `backend/business.js` (`/api/business/*` Bearer,

@@ -53,3 +53,25 @@ and review page (`/r/:token`) call `/api/public/*`, which finds the owner from t
 5. Worker cron is `*/5 * * * *` (wrangler.jsonc). The workspace review and inbox renewal keep their old cadence.
 
 Tests: `tests/business.test.mjs` (pure rules plus the engine against an in-memory database).
+
+## One Business section: projects, businesses and channels
+
+Projects and the old Agency page are one page, **Business** (`/projects`). The filter at the top shows All,
+Projects, Businesses or Channels. Businesses shows the agency view: the numbers across every business, what
+needs you, and one row per business with leads, pipeline, won and rating.
+
+**New** offers three things:
+
+- **New project**: a plain project (tasks, notes, canvas).
+- **New business**: a project with the Business tab, lead form, starter automations and setup tasks on the
+  Clients board. Choose whether it is a client's business or your own.
+- **New channel**: a Shorts channel made with Content Factory. Pick the folder name, engine (animated Shorts or
+  clipping), platforms, posts a day and autopilot. Setup tasks land on a **Channels** board column, and the
+  Channel tab copies a prompt that sets the channel up when pasted into Claude in the Content Factory folder.
+  Content Factory has no API (it is folders plus `Publishing Agent\tools\publisher.mjs` on the desktop), so
+  Ctrlpanel can't create the folder itself yet. A desktop bridge that reads `schedule.json` and
+  `publish-log.json` would be the next step.
+
+The kind is stored in `projects.kind` (`project`, `business`, `channel`) with channel details in
+`projects.channel`. Both come with `migrations/20261221-business-workspaces.sql`. Until that runs, projects still
+load and plain projects can still be created; businesses and channels need the migration.

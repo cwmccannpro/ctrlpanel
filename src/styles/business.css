@@ -1,4 +1,4 @@
-/* Business workspaces (agency mode): Business tab, Agency page, panels. Tokens only. */
+/* Business workspaces: Business tab, Business page rollup, Channel tab, panels. Tokens only. */
 .biz { display: flex; flex-direction: column; gap: 14px; }
 .biz-views { align-self: flex-start; flex-wrap: wrap; }
 .biz-views i { margin-right: 4px; }
@@ -138,13 +138,38 @@
 .biz-danger { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--text-secondary); border-top: 0.5px solid var(--border); padding-top: 12px; }
 @media (max-width: 760px) { .biz-settings-grid, .biz-setup { grid-template-columns: 1fr; } }
 
-/* agency page */
-.agency { display: flex; flex-direction: column; gap: 16px; }
-.agency-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.agency-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 18px; align-items: start; }
-.agency .project-color-dot { background: var(--pcolor); }
-.agency .badge { margin-left: 6px; }
-@media (max-width: 1000px) { .agency-grid { grid-template-columns: 1fr; } }
+/* Business page (projects, businesses and channels together) */
+.biz-rollup { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 14px; }
+.biz-rollup .biz-needs { width: 100%; }
+.biz-new-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.plist-kind { color: var(--text-muted); font-size: 14px; margin-right: 6px; vertical-align: -2px; }
+.pmenu-detail { display: block; color: var(--text-muted); font-size: 11px; margin-top: 1px; }
+.segmented-count { margin-left: 5px; color: var(--text-muted); font-size: 11px; }
+.biz-table .project-color-dot { background: var(--pcolor); }
+.biz-table .badge { margin-left: 6px; }
+.biz-agency-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 18px; align-items: start; }
+.biz-agency-grid > section:only-child { grid-column: 1 / -1; }
+@media (max-width: 1000px) { .biz-agency-grid { grid-template-columns: 1fr; } }
+
+/* Channel tab + New channel dialog */
+.channel-tab { display: flex; flex-direction: column; gap: 16px; }
+.biz-numbers.channel-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.channel-facts .biz-number strong { font-size: 15px; }
+.channel-facts label.biz-number { cursor: pointer; }
+.channel-accounts { display: flex; flex-wrap: wrap; gap: 8px; }
+.channel-account { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; }
+.channel-account .ti { font-size: 16px; color: var(--text-secondary); }
+.channel-account a { color: var(--text-primary); text-decoration: none; }
+.channel-account .select { width: auto; padding: 3px 8px; font-size: 12px; }
+.channel-setup { display: flex; flex-direction: column; gap: 10px; }
+.channel-setup-head { display: flex; flex-wrap: wrap; gap: 8px; }
+.channel-prompt { margin: 0; padding: 12px 14px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md);
+  color: var(--text-secondary); font-size: 12px; line-height: 1.6; white-space: pre-wrap; max-height: 360px; overflow: auto; }
+.channel-platforms { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px;
+  background: transparent; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; transition: var(--transition); }
+.chip.is-on { border-color: var(--accent); color: var(--text-primary); background: var(--accent-dim); }
+
 .biz-panel { display: flex; flex-direction: column; gap: 6px; }
 
 /* new-project dialog */

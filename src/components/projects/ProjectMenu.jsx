@@ -2,19 +2,20 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 /**
  * Small "⋯" action menu. `items` = [{ label, icon, onClick, danger, checked, disabled } | 'divider'].
+ * `trigger` = { children, className, title } swaps the "⋯" button for a custom one (e.g. "New").
  * Closes on outside click, Escape, or after an item runs; arrow keys move between items.
  */
-export default function ProjectMenu({ items, label = 'Project actions', align = 'end' }) {
+export default function ProjectMenu({ items, label = 'Project actions', align = 'end', trigger = null }) {
   const [open, setOpen] = useState(false);
   const root = useRef(null);
-  const trigger = useRef(null);
+  const triggerRef = useRef(null);
   const menuId = useId();
 
   useEffect(() => {
     if (!open) return undefined;
     const away = (event) => { if (!root.current?.contains(event.target)) setOpen(false); };
     const key = (event) => {
-      if (event.key === 'Escape') { event.preventDefault(); setOpen(false); trigger.current?.focus(); }
+      if (event.key === 'Escape') { event.preventDefault(); setOpen(false); triggerRef.current?.focus(); }
     };
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', key);
@@ -37,9 +38,9 @@ export default function ProjectMenu({ items, label = 'Project actions', align = 
 
   return (
     <div className="pmenu" ref={root} onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
-      <button ref={trigger} type="button" className="btn btn--ghost btn--icon pmenu-trigger" aria-label={label} title={label}
+      <button ref={triggerRef} type="button" className={trigger?.className || 'btn btn--ghost btn--icon pmenu-trigger'} aria-label={trigger ? undefined : label} title={trigger?.title || label}
         aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => setOpen((v) => !v)}>
-        <i className="ti ti-dots" aria-hidden="true" />
+        {trigger?.children || <i className="ti ti-dots" aria-hidden="true" />}
       </button>
       {open && (
         <div className={`pmenu-list pmenu-list--${align}`} role="menu" id={menuId} aria-label={label} onKeyDown={move}>
@@ -53,7 +54,7 @@ export default function ProjectMenu({ items, label = 'Project actions', align = 
                   className={`pmenu-item${item.danger ? ' pmenu-item--danger' : ''}`}
                   onClick={() => { setOpen(false); item.onClick?.(); }}>
                   <i className={`ti ${item.checked ? 'ti-check' : item.icon || 'ti-point'}`} aria-hidden="true" />
-                  <span>{item.label}</span>
+                  <span>{item.label}{item.detail && <small className="pmenu-detail">{item.detail}</small>}</span>
                   {item.hint && <kbd>{item.hint}</kbd>}
                 </button>
               ))}

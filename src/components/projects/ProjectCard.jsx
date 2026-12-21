@@ -5,6 +5,7 @@ import ProjectHealthDot from './ProjectHealthDot.jsx';
 import ProjectMenu from './ProjectMenu.jsx';
 import ProjectNextTask from './ProjectNextTask.jsx';
 import ProjectSignalChips from './ProjectSignalChips.jsx';
+import { KINDS } from '../../lib/projectKinds.js';
 
 const STATUS_VARIANT = { Active: 'green', Paused: 'warm', Complete: 'accent' };
 
@@ -23,6 +24,7 @@ export default function ProjectCard({ project, signals, pinned, drag, onOpen, me
         <ProjectHealthDot signal={signal} />
         <h3 className="pcard-title">
           {pinned.includes(project.id) && <i className="ti ti-pin-filled plist-pin" aria-label="Pinned" />}
+          {KINDS[project.kind] && project.kind !== 'project' && <i className={`ti ${KINDS[project.kind].icon} plist-kind`} aria-label={KINDS[project.kind].label} title={KINDS[project.kind].label} />}
           {project.name}
         </h3>
         <ProjectMenu items={menuItems(project)} label={`Actions for ${project.name}`} />

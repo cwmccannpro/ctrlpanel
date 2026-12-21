@@ -229,3 +229,16 @@ begin
     execute format('create trigger %I before insert or update of business_id, user_id on public.%I for each row execute function public.business_child_owner_check()', t || '_owner', t);
   end loop;
 end $$;
+
+-- What a project is on the Business page: a plain project, a business (CRM, reviews,
+-- automations) or a content channel made with Content Factory. `channel` holds the
+-- channel's slug, niche, engine, platforms and cadence.
+alter table public.projects add column if not exists kind text not null default 'project';
+alter table public.projects add column if not exists channel jsonb not null default '{}'::jsonb;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'projects_kind_check') then
+    alter table public.projects add constraint projects_kind_check check (kind in ('project', 'business', 'channel'));
+  end if;
+end $$;
+update public.projects p set kind = 'business'
+  where kind = 'project' and exists (select 1 from public.businesses b where b.project_id = p.id);

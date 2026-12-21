@@ -7,7 +7,6 @@ export const TOP_LINKS = [
   { to: '/', label: 'Dashboard', icon: 'ti-layout-dashboard', end: true },
   { to: '/inbox', label: 'Inbox', icon: 'ti-inbox' },
   { to: '/calendar', label: 'Calendar', icon: 'ti-calendar' },
-  { to: '/agency', label: 'Agency', icon: 'ti-building-store' },
   { to: '/health', label: 'Health', icon: 'ti-heart' },
   { to: '/finance', label: 'Finance', icon: 'ti-coin' },
   { to: '/context', label: 'Knowledge graph', icon: 'ti-topology-star-3', dock: true },
@@ -91,7 +90,8 @@ export function sidebarNavigation({ projects = [], crmBoards = [], socials, soci
         items: crmBoards.map((board) => ({ label: board.name || 'Untitled', to: crmPath(board.id) })),
       },
       {
-        id: 'folder:projects', label: 'Projects', icon: 'ti-folder', indexTo: '/projects', emptyLabel: 'No projects yet',
+        // Projects, client businesses and channels live together under Business.
+        id: 'folder:projects', label: 'Business', icon: 'ti-briefcase', indexTo: '/projects', emptyLabel: 'Nothing here yet',
         items: projects.map((p) => ({
           label: p.name || 'Untitled', to: projectPath(p.id), contextTo: projectPath(p.id, 'context'),
         })),

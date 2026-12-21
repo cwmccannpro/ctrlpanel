@@ -6,6 +6,7 @@ import { authApi } from './api.js';
 import { notifyDataChanged } from './useData.js';
 import { DEFAULT_FORM_FIELDS, DEFAULT_STAGES, WON, newFormSlug, setupTasks, starterAutomations } from './business.js';
 import { doneColumn } from './commandPalette.js';
+import { CHANNEL_BOARD, channelSetupTasks } from './projectKinds.js';
 
 export const CLIENT_BOARD = 'Clients';
 const DEFAULT_COLUMNS = ['Backlog', 'In Progress', 'Review', 'Done'];
@@ -13,18 +14,24 @@ const CHILD_TABLES = ['business_contacts', 'business_deals', 'business_activitie
 const LIMITS = { business_activities: 400, business_messages: 200, business_review_requests: 300 };
 const ORDER = { business_activities: 'at', business_messages: 'created_at', business_review_requests: 'created_at' };
 
+export const SETUP_NEEDED = 'Business tools need a one-time database update (migrations/20261221-business-workspaces.sql).';
+// PostgREST answers PGRST205 (or Postgres 42P01) while the business tables don't exist yet.
+export const missingTable = (error) => ['PGRST205', '42P01'].includes(error?.code) || /could not find the table|does not exist/i.test(error?.message || '');
 const must = ({ data, error }, message) => {
-  if (error) throw new Error(message || error.message);
+  if (error) throw new Error(missingTable(error) ? SETUP_NEEDED : message || error.message);
   return data;
 };
 const columnsOf = (board) => (Array.isArray(board?.columns) && board.columns.length ? board.columns : DEFAULT_COLUMNS);
 
-/** The list a business's tasks land in: the project's linked column, or a new column on the Clients board. */
-async function ensureTaskList(project, name, boards) {
+/**
+ * The list a business's (or channel's) tasks land in: the project's linked column, or a new
+ * column named after it on a shared board (Clients for businesses, Channels for channels).
+ */
+export async function ensureTaskList(project, name, boards, boardName = CLIENT_BOARD) {
   if (project.todo_board_id && project.todo_column_name) return { board_id: project.todo_board_id, column_name: project.todo_column_name };
-  let board = boards.find((b) => b.name === CLIENT_BOARD && !String(b.id).startsWith('tmp-'));
+  let board = boards.find((b) => b.name === boardName && !String(b.id).startsWith('tmp-'));
   if (!board) {
-    board = must(await supabase.from('boards').insert({ name: CLIENT_BOARD, columns: ['Done'] }).select().single(), 'Could not create the Clients task board.');
+    board = must(await supabase.from('boards').insert({ name: boardName, columns: ['Done'] }).select().single(), `Could not create the ${boardName} task board.`);
     notifyDataChanged('boards');
   }
   const fresh = must(await supabase.from('boards').select('id,columns').eq('id', board.id).single());
@@ -55,6 +62,7 @@ export async function createBusiness(project, { name, kind = 'client', boards = 
   }).select().single(), 'Could not turn on business tools. Apply the business workspaces database update first.');
   const list = await ensureTaskList(project, label, boards);
   const writes = [
+    supabase.from('projects').update({ kind: 'business' }).eq('id', project.id),
     supabase.from('business_forms').insert({ business_id: business.id, slug: newFormSlug(label), name: 'Contact us', fields: DEFAULT_FORM_FIELDS, thank_you: 'Thanks! We will be in touch shortly.' }),
     supabase.from('business_automations').insert(starterAutomations().map((a) => ({ ...a, business_id: business.id }))),
   ];
@@ -67,14 +75,28 @@ export async function createBusiness(project, { name, kind = 'client', boards = 
   const failed = results.find((r) => r.error);
   if (failed) throw new Error(`Business created, but part of the setup failed: ${failed.error.message}`);
   notifyDataChanged('tasks');
+  notifyDataChanged('projects');
   notifyDataChanged('businesses');
   return business;
+}
+
+/** A new channel's Content Factory setup tasks, on its list (a Channels board column when none is linked). */
+export async function createChannel(project, { boards = [] } = {}) {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const list = await ensureTaskList(project, project.name, boards, CHANNEL_BOARD);
+  must(await supabase.from('tasks').insert(channelSetupTasks(project.name, project.channel).map((t) => ({
+    ...t, ...list, project_id: project.id, labels: ['channel', 'setup'],
+  }))), 'Channel created, but its setup tasks could not be added.');
+  notifyDataChanged('tasks');
+  return list;
 }
 
 /** Removes the business layer (contacts, deals, reviews…) but keeps the project and its tasks. */
 export async function removeBusiness(business) {
   must(await supabase.from('businesses').delete().eq('id', business.id), 'Could not turn off business tools.');
+  await supabase.from('projects').update({ kind: 'project' }).eq('id', business.project_id).eq('kind', 'business');
   notifyDataChanged('businesses');
+  notifyDataChanged('projects');
 }
 
 /**

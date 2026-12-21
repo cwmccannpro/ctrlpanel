@@ -21,10 +21,18 @@ const ExcalidrawBoard = lazy(() => import('../components/ExcalidrawBoard.jsx'));
 const KnowledgeBase = lazy(() => import('./KnowledgeBase.jsx'));
 const ProjectCrm = lazy(() => import('../components/ProjectCrm.jsx'));
 const BusinessTab = lazy(() => import('../components/business/BusinessTab.jsx'));
+const ChannelTab = lazy(() => import('../components/business/ChannelTab.jsx'));
+
+// Business shows on businesses (and on old rows without a kind, where it offers to switch on);
+// Channel only on channels. Either still opens by URL, e.g. "Run as a business" from the menu.
+const tabFits = (section, project, activeTab) => section === activeTab
+  || (section === 'business' ? project.kind !== 'channel' && project.kind !== 'project'
+    : section === 'channel' ? project.kind === 'channel' : true);
 
 const TABS = [
   { id: '', label: 'Project Dashboard', icon: 'ti-layout-dashboard' },
   { id: 'business', label: 'Business', icon: 'ti-building-store' },
+  { id: 'channel', label: 'Channel', icon: 'ti-brand-youtube' },
   { id: 'crm', label: 'CRM', icon: 'ti-address-book' },
   { id: 'excalidraw', label: 'Excalidraw', icon: 'ti-pencil' },
   { id: 'context', label: 'Context', icon: 'ti-notebook' },
@@ -146,7 +154,7 @@ function ProjectWorkspace({ project, tab }) {
         )}
         <ProjectGlance project={project} signal={signal} onLink={openSettings} />
         <nav className="tabs project-tabs" aria-label="Project sections">
-          {TABS.filter(({ id: section }) => section !== 'crm' || crmEnabled).map(({ id: section, label, icon }) => (
+          {TABS.filter(({ id: section }) => (section !== 'crm' || crmEnabled) && tabFits(section, project, activeTab)).map(({ id: section, label, icon }) => (
             <Link key={section} className={`tab${section === activeTab ? ' active' : ''}`} aria-current={section === activeTab ? 'page' : undefined} to={projectPath(id, section)}>
               <i className={`ti ${icon}`} aria-hidden="true" />{label}
             </Link>
@@ -158,6 +166,7 @@ function ProjectWorkspace({ project, tab }) {
         <Suspense fallback={<div className="placeholder project-loading"><Spinner large /></div>}>
           {activeTab === '' && <ProjectDashboard project={project} patch={patch} />}
           {activeTab === 'business' && <BusinessTab project={project} />}
+          {activeTab === 'channel' && <ChannelTab project={project} patch={patch} />}
           {activeTab === 'crm' && <ProjectCrm project={project} onBoardChange={(boardId) => saveSettings({ crm_board_id: boardId })} />}
           {activeTab === 'excalidraw' && <ExcalidrawBoard initialScene={project.excalidraw || null} onPersist={persistScene} />}
           {activeTab === 'context' && <div className="project-context">

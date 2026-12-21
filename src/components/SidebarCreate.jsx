@@ -70,7 +70,7 @@ export default function SidebarCreate({ children }) {
       const index = items.indexOf(document.activeElement);
       items[e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (index + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
     }}>
-      {[['employee', 'New employee', 'ti-user-plus'], ['project', 'New project', 'ti-folder-plus'], ['task', 'New task', 'ti-checkbox'], ['note', 'New note', 'ti-note']].map(([key, label, icon], index) => <div key={key}>{index === 1 && <div className="sidebar-create-separator" role="separator" />}<button role="menuitem" onClick={() => { setMenu(null); setDialog(key); }}><i className={`ti ${icon}`} aria-hidden="true" />{label}</button></div>)}
+      {[['employee', 'New employee', 'ti-user-plus'], ['project', 'New project', 'ti-folder-plus'], ['business', 'New business', 'ti-building-store'], ['channel', 'New channel', 'ti-brand-youtube'], ['task', 'New task', 'ti-checkbox'], ['note', 'New note', 'ti-note']].map(([key, label, icon], index) => <div key={key}>{index === 1 && <div className="sidebar-create-separator" role="separator" />}<button role="menuitem" onClick={() => { setMenu(null); setDialog(key); }}><i className={`ti ${icon}`} aria-hidden="true" />{label}</button></div>)}
     </div>, document.body)}
     {dialog && createPortal(<div className="create-dialog"><Suspense fallback={<Modal title="Loading…" onClose={closeDialog}><p role="status">Loading…</p></Modal>}>
       {dialog === 'employee' && <EmployeeEditor onClose={closeDialog} onSave={async profile => {
@@ -78,7 +78,7 @@ export default function SidebarCreate({ children }) {
         await updateUiPreferences('employees', { [id]: profile });
         closeDialog(); navigate(`/employees/${id}`); toast(`${profile.name} created`);
       }} />}
-      {dialog === 'project' && <ProjectCreate onClose={closeDialog} onCreate={async row => { const saved = await projects.add(row); if (saved) { closeDialog(); navigate(`/projects/${saved.id}`); } return saved; }} />}
+      {['project', 'business', 'channel'].includes(dialog) && <ProjectCreate key={dialog} kind={dialog} onClose={closeDialog} onCreate={async row => { const saved = await projects.add(row); if (saved) { closeDialog(); navigate(`/projects/${saved.id}`); } return saved; }} />}
       {dialog === 'task' && <Modal title="New task" onClose={closeDialog}><QuickTask onClose={closeDialog} /></Modal>}
       {dialog === 'note' && <QuickNote onClose={closeDialog} onCreated={note => { closeDialog(); navigate(`/context?note=${note.id}`); }} />}
     </Suspense></div>, document.body)}
