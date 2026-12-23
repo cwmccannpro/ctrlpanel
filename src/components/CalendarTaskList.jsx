@@ -41,9 +41,13 @@ export default function CalendarTaskList({ list, editing, expanded, onResize, on
     <ul>
       {!rows.length && <li className="list-empty">{filtered ? 'No matching tasks' : 'No open tasks'}</li>}
       {rows.map(task => {
-        const block = planner.blocks[task.id];
-        const mins = block?.mins || lengths[task.id] || DEFAULT_MINS;
+        // A block whose day passed without the task being done reads as missed, and the
+        // row offers duration + snap again so it can be re-planned.
+        const missed = planner.missed?.[task.id];
+        const block = missed ? null : planner.blocks[task.id];
+        const mins = block?.mins || lengths[task.id] || planner.blocks[task.id]?.mins || DEFAULT_MINS;
         const time = block && new Date(block.start).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        const missedOn = missed && new Date(missed).toLocaleDateString([], { month: 'short', day: 'numeric' });
         const due = task.due_date && relativeDay(task.due_date);
         return <li key={task.id} className={'plan-row' + (drag?.taskId === task.id ? ' dragging' : '')}
           style={{ '--priority': tintFor(task.priority) }}
@@ -61,6 +65,7 @@ export default function CalendarTaskList({ list, editing, expanded, onResize, on
             <strong>{task.title}</strong>
             <small>
               {time && <span className="plan-time"><i className="ti ti-clock" /> {time}</span>}
+              {missedOn && <span className="late"><i className="ti ti-clock-x" /> Missed {missedOn}</span>}
               {due && <span className={task.due_date < today ? 'late' : ''}>{due}</span>}
               {!project && <span>{task.column_name}</span>}
               {!time && <span>{task.priority}</span>}

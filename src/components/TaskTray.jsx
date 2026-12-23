@@ -25,8 +25,8 @@ export default function TaskTray({ planner, expanded, onExpand, canDrag, ...sche
   const saved = settings?.ui_preferences?.calendar?.taskLayout;
   const layout = useMemo(() => taskLayout(saved, sources), [saved, sources]);
   const { widgets, width } = draft || layout;
-  const lists = useMemo(() => taskLists(widgets, sources, planner.openTasks, planner.blocks, scope, query),
-    [widgets, sources, planner.openTasks, planner.blocks, scope, query]);
+  const lists = useMemo(() => taskLists(widgets, sources, planner.openTasks, planner.planned, scope, query),
+    [widgets, sources, planner.openTasks, planner.planned, scope, query]);
   const pending = projects.loading || todoBoards.loading || (planner.loading && !planner.tasks.length);
   const failed = projects.error || todoBoards.error || planner.error;
   const edit = () => setDraft(draft || layout);

@@ -3,7 +3,7 @@ import { useAuth } from '../components/AuthProvider.jsx';
 import { useToast } from '../components/Toaster.jsx';
 import { useCrud, useRows } from './useData.js';
 import { doneColumn } from './commandPalette.js';
-import { DEFAULT_MINS, clampDuration, findFreeSlot, sanitizeBlocks, taskItems } from './taskBlocks.js';
+import { DEFAULT_MINS, clampDuration, findFreeSlot, missedBlocks, pruneDeletedBlocks, sanitizeBlocks, taskItems } from './taskBlocks.js';
 
 /**
  * To Do tasks as calendar time blocks. Blocks live in
@@ -56,7 +56,23 @@ export function useTaskPlannerFor(taskStore, boardStore) {
 
   const items = useMemo(() => taskItems(blocks, tasks, doneOf), [blocks, tasks, doneOf]);
   const openTasks = useMemo(() => tasks.filter((t) => !doneOf(t)), [tasks, doneOf]);
-  const unscheduled = useMemo(() => openTasks.filter((t) => !blocks[t.id]), [openTasks, blocks]);
+  // A block whose day has passed while the task is still open counts as missed:
+  // the task goes back to the tray so it can be planned again.
+  const missed = useMemo(() => missedBlocks(blocks, openTasks), [blocks, openTasks]);
+  const unscheduled = useMemo(() => openTasks.filter((t) => !blocks[t.id] || missed[t.id]), [openTasks, blocks, missed]);
+  // Blocks still worth showing as a plan (missed ones left out).
+  const planned = useMemo(() => {
+    const out = { ...blocks };
+    for (const id of Object.keys(missed)) delete out[id];
+    return out;
+  }, [blocks, missed]);
+
+  // Drop past blocks left behind by deleted tasks, once the task list has really loaded.
+  useEffect(() => {
+    if (loading || error || !tasks.length || local) return;
+    const next = pruneDeletedBlocks(blocks, tasks);
+    if (next) updateUiPreferences('calendar', { blocks: next }).catch(() => {});
+  }, [loading, error, tasks, blocks, local, updateUiPreferences]);
 
   const schedule = useCallback(
     (taskId, start, mins) => {
@@ -126,6 +142,6 @@ export function useTaskPlannerFor(taskStore, boardStore) {
     [place, toast]
   );
 
-  return { tasks, openTasks, unscheduled, blocks, items, loading: loading || loadingBoards,
+  return { tasks, openTasks, unscheduled, missed, planned, blocks, items, loading: loading || loadingBoards,
     error: error || boardsError, reload, reloadBoards, doneOf, schedule, place, unschedule, resize, toggleDone, snapToNextFree };
 }
