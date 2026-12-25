@@ -41,6 +41,8 @@
     "TIKTOK_REDIRECT_URI": "https://ctrlpanel.cwmccann.pro/api/tiktok/callback"
   },
   "main": "worker/index.js",
+  "durable_objects": { "bindings": [{ "name": "ROOM_CAMERA", "class_name": "RoomCamera" }] },
+  "migrations": [{ "tag": "room-camera-v1", "new_sqlite_classes": ["RoomCamera"] }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

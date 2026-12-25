@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { verifyUserToken } from './google.js';
+import { cameraRelay } from './roomCamera.js';
 import { validateRoomCommand } from '../src/lib/roomControl.js';
 import { ROOM_PRESETS, validateRoomSchedule } from '../src/lib/roomSchedule.js';
 
@@ -15,7 +16,7 @@ function admin() {
 }
 
 // One dispatcher for Express and Workers. Bridge credentials cannot enqueue commands.
-export async function handleRoomRequest(request, { client, verify = verifyUserToken } = {}) {
+export async function handleRoomRequest(request, { client, cameraBinding, verify = verifyUserToken } = {}) {
   try {
     const path = new URL(request.url).pathname.slice('/api/room/'.length);
     const token = /^Bearer (\S+)$/.exec(request.headers.get('authorization') || '')?.[1];
@@ -28,8 +29,15 @@ export async function handleRoomRequest(request, { client, verify = verifyUserTo
     const db = client || admin();
     let body = {};
     if (request.method === 'POST') {
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).length > 16384) throw fail('Room request is too large.', 413);
+      const limit = path === 'bridge/camera' ? 180000 : 16384;
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of request.body || []) {
+        size += chunk.length;
+        if (size > limit) throw fail('Room request is too large.', 413);
+        chunks.push(chunk);
+      }
+      const raw = Buffer.concat(chunks).toString('utf8');
       try { body = JSON.parse(raw); } catch { throw fail('Invalid JSON.'); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) throw fail('A JSON object is required.');
     }
@@ -79,7 +87,28 @@ export async function handleRoomRequest(request, { client, verify = verifyUserTo
       return json({ credential }); // shown once, never persisted in browser storage
     }
     if (path === 'revoke' && request.method === 'POST') return json(await rpc('revoke'));
-    if (path === 'bridge/poll' && request.method === 'POST') return json(await rpc('poll'));
+    if (path === 'bridge/poll' && request.method === 'POST') {
+      const result = await rpc('poll');
+      if (body.camera === true) {
+        // Return any already-claimed light command even if the camera relay fails.
+        try { result.camera = await (await cameraRelay(cameraBinding, hash(token), 'poll')).json(); } catch {}
+      }
+      return json(result);
+    }
+    const cameraActions = { 'camera/request': 'request', 'camera/result': 'result', 'camera/stop': 'stop', 'bridge/camera': 'upload' };
+    if (Object.hasOwn(cameraActions, path) && request.method === 'POST') {
+      if (typeof body.id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.id)) throw fail('Invalid camera request ID.');
+      const pairing = readResult(await db.from('room_controllers').select('key_hash')
+        .eq(bridge ? 'key_hash' : 'user_id', bridge ? hash(token) : user.id).maybeSingle())?.key_hash;
+      if (!pairing) throw fail('A paired room desktop is required.', 403);
+      const payload = { id: body.id };
+      if (bridge && body.jpeg !== null) {
+        if (typeof body.jpeg !== 'string' || !body.jpeg.startsWith('/9j/') || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.jpeg)
+            || !Buffer.from(body.jpeg, 'base64').subarray(-2).equals(Buffer.from([0xff, 0xd9]))) throw fail('Invalid webcam image.');
+        payload.jpeg = body.jpeg;
+      }
+      return await cameraRelay(cameraBinding, pairing, cameraActions[path], payload);
+    }
     if (path === 'bridge/ack' && request.method === 'POST') {
       if (typeof body.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.id) || !Array.isArray(body.results) || body.results.length > 16) throw fail('Invalid command receipt.');
       for (const r of body.results) {

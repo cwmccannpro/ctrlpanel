@@ -140,3 +140,7 @@ button.room-next:hover { color: var(--text-primary); }
 @media (max-width: 350px) {
   .room-preset-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.room-camera figure { margin: 1rem 0; }
+.room-camera img { display: block; width: min(100%, 640px); height: auto; border-radius: 8px; }
+.room-camera figcaption { margin-top: .4rem; color: var(--text-secondary); }

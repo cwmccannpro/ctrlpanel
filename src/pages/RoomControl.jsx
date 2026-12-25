@@ -2,6 +2,7 @@ import { useState } from 'react';
 import RoomLightControls from '../components/RoomLightControls.jsx';
 import RoomBridgeSetup from '../components/RoomBridgeSetup.jsx';
 import RoomSchedule from '../components/RoomSchedule.jsx';
+import RoomCamera from '../components/RoomCamera.jsx';
 import { MOBILE_QUERY, useMediaQuery } from '../lib/useMediaQuery.js';
 import { useRoomControl } from '../lib/useRoomControl.js';
 import { formatRoomTime, nextRoomRule, ROOM_PRESETS, roomActionName } from '../lib/roomSchedule.js';
@@ -62,6 +63,7 @@ export default function RoomControl() {
         <div className="room-view-buttons">
           <button type="button" aria-current={view === 'controls' ? 'page' : undefined} onClick={() => setView('controls')}>Controls</button>
           <button type="button" aria-current={view === 'schedule' ? 'page' : undefined} onClick={() => setView('schedule')}>Schedule</button>
+          <button type="button" aria-current={view === 'camera' ? 'page' : undefined} onClick={() => setView('camera')}>Camera</button>
         </div>
         {next && view === 'controls' ? <button type="button" className="room-next" onClick={() => setView('schedule')}>
           <i className="ti ti-calendar" aria-hidden="true" /><span>Next · {nextDay} {formatRoomTime(next.rule.time)} · {roomActionName(next.rule.action)}</span>
@@ -90,6 +92,7 @@ export default function RoomControl() {
       <div hidden={view !== 'schedule'}>
         <RoomSchedule schedule={room.schedule} devices={devices} next={next} save={room.saveSchedule} refresh={room.refresh} online={room.online} />
       </div>
+      {view === 'camera' && <RoomCamera online={room.online} />}
       <RoomBridgeSetup paired={room.controller.paired} refresh={room.refresh} />
     </> : null}
   </div>;

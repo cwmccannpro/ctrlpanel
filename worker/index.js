@@ -17,6 +17,7 @@ import { runScheduledWorkspaceReview } from '../backend/workspaceReview.js';
 import { handleAgentUsage } from '../backend/agentUsage.js';
 import { contextRequest } from '../backend/knowledge.js';
 import { handleRoomRequest } from '../backend/room.js';
+export { RoomCamera } from '../backend/roomCamera.js';
 import { getPrices, getHistory, getPortfolioHistory } from '../backend/finance.js';
 import { handleFinanceSheetsRequest } from '../backend/financeSheets.js';
 import { handleNutritionRequest, MAX_NUTRITION_BODY } from '../backend/nutritionApi.js';
@@ -67,7 +68,7 @@ export default {
     try {
       if (pathname.startsWith('/api/inbox/')) return handleInboxRequest(request);
       if (pathname.startsWith('/api/business/') || pathname.startsWith('/api/public/')) return handleBusinessRequest(request);
-      if (pathname.startsWith('/api/room/')) return handleRoomRequest(request);
+      if (pathname.startsWith('/api/room/')) return handleRoomRequest(request, { cameraBinding: env.ROOM_CAMERA });
       if (pathname.startsWith('/api/caldav/')) return handleCaldavRequest(request);
       if (pathname === '/api/knowledge/notes') {
         try {

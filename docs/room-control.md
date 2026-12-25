@@ -148,3 +148,15 @@ the unified color packet keeps transition bytes zero to avoid long fades.
 - [MELK-OA21 protocol](https://github.com/tgmstudios/duoco-stripx-ha/blob/main/custom_components/duoco_stripx/protocol.py)
 - [Lotus Lantern protocol](https://github.com/Rxflex/LotusLantern/blob/main/docs/PROTOCOL.md)
 - [ELK-BLEDDM (elkbledom models.json)](https://github.com/dave-code-ruiz/elkbledom/blob/main/custom_components/elkbledom/models.json)
+
+## Desktop webcam
+
+In Room Control, open Camera and select View camera. The paired Windows desktop must be awake with the room bridge running. Viewing requests one video-only JPEG at a time. Stop viewing, switching tabs, or leaving the page ends requests. A capture already in progress can finish. Pending requests and undelivered images expire after 15 seconds. The Worker holds the image in memory and discards it on delivery. Captures do not enter the database or activity history.
+
+Install FFmpeg with DirectShow support on the desktop. List camera names with
+`ffmpeg -hide_banner -list_devices true -f dshow -i dummy`. In the private
+`.room-local/camera.json` set `device` to the exact webcam name and `ffmpeg` to the
+absolute path to ffmpeg.exe, then restart the CTRLpanel Room Bridge task.
+Windows must allow camera access for desktop apps. Remove that file and restart
+the task to disable desktop capture. The production Worker requires the
+ROOM_CAMERA Durable Object binding in wrangler.jsonc. Existing room pairing is reused.
