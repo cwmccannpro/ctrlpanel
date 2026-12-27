@@ -4,6 +4,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import Card from '../shared/Card.jsx';
 import Modal from '../shared/Modal.jsx';
 import NutritionMealEditor from '../NutritionMealEditor.jsx';
+import { WeekIntake } from './HealthSummary.jsx';
 import NutritionOverview from '../NutritionOverview.jsx';
 import { useToast } from '../Toaster.jsx';
 import { useNutritionRows } from '../../lib/useNutritionRows.js';
@@ -15,20 +16,20 @@ import '../../styles/nutrition.css';
 
 const HISTORY_PAGE_DAYS = 14;
 
-export default function Nutrition({ embedded = false }) {
+export default function Nutrition({ embedded = false, overview, weights }) {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const meals = useNutritionRows('nutrition_logs');
-  const weights = useNutritionRows('weight_logs');
   const goals = useNutritionRows('user_goals', '*', 'updated_at');
   const timeZone = useMealTimeZone();
   const [date, setDate] = useState(() => nutritionDay(new Date(), timeZone));
+  const [weekEnd, setWeekEnd] = useState(null);
   const [editor, setEditor] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [past, setPast] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { setDate(nutritionDay(new Date(), timeZone)); }, [timeZone]);
+  useEffect(() => { setWeekEnd(null); setDate(nutritionDay(new Date(), timeZone)); }, [timeZone]);
   useEffect(() => {
     if (params.get('photo') === '1' || ['photo', 'text'].includes(params.get('log'))) {
       setEditor({ photo: params.get('photo') === '1' || params.get('log') === 'photo' });
@@ -74,15 +75,17 @@ export default function Nutrition({ embedded = false }) {
     <div className="page-header" style={{ marginBottom: 0 }}>
       {!embedded && <h1 className="sr-only">Nutrition</h1>}
       <div className="nutrition-toolbar">
-        <label className="sr-only" htmlFor="nutrition-day">Meal day in {timeZone}</label><input title={timeZone} id="nutrition-day" className="input" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-        <button className="btn btn--accent" aria-label="Log meal by photo" onClick={() => setEditor({ photo: true })}><i className="ti ti-camera" aria-hidden="true" /> Photo</button>
-        <button className="btn" aria-label="Describe a meal" onClick={() => setEditor({ photo: false })}><i className="ti ti-message" aria-hidden="true" /> Describe</button>
-        <button className="btn" aria-label="Past entries" onClick={() => setPast({ days: HISTORY_PAGE_DAYS })}><i className="ti ti-history" aria-hidden="true" /> History</button>
-        <button className="btn btn--ghost btn--icon" onClick={reload} aria-label="Refresh nutrition log"><i className="ti ti-refresh" aria-hidden="true" /></button>
+        <label className="sr-only" htmlFor="nutrition-day">Meal day in {timeZone}</label><input title={timeZone} id="nutrition-day" className="input" type="date" value={date} onChange={e => { if (e.target.value) { setDate(e.target.value); setWeekEnd(null); } }} />
+        <button className="btn btn--accent" aria-label="Log meal by photo" title="Log meal by photo" onClick={() => setEditor({ photo: true })}><i className="ti ti-camera" aria-hidden="true" /> Photo</button>
+        <button className="btn" aria-label="Describe a meal" title="Describe a meal" onClick={() => setEditor({ photo: false })}><i className="ti ti-message" aria-hidden="true" /> Describe</button>
+        <button className="btn" aria-label="Past entries" title="Past entries" onClick={() => setPast({ days: HISTORY_PAGE_DAYS })}><i className="ti ti-history" aria-hidden="true" /> History</button>
+        <button className="btn btn--ghost btn--icon" onClick={reload} aria-label="Refresh nutrition log" title="Refresh nutrition log"><i className="ti ti-refresh" aria-hidden="true" /></button>
       </div>
     </div>
     {meals.error && <p className="body-text text-red" role="alert">Could not load meals: {meals.error} <button className="btn btn--sm" onClick={meals.reload}>Retry</button></p>}
-    <NutritionOverview meals={todaysMeals} goalRow={goals.rows.at(-1)} loading={meals.loading} error={meals.error} goalsLoading={goals.loading} goalsError={goals.error} retryGoals={goals.reload}>
+    <NutritionOverview detailed={!overview} meals={todaysMeals} goalRow={goals.rows.at(-1)} loading={meals.loading} error={meals.error} goalsLoading={goals.loading} goalsError={goals.error} retryGoals={goals.reload}>
+    {overview ? <WeekIntake date={date} endDate={weekEnd || date} byDay={byDay}
+      onSelect={day => { setWeekEnd(weekEnd || date); setDate(day); }} /> :
     <Card className="card-section nutrition-trend" static>
       <div className="card-section-title">Trends</div>
       {!trend.length ? <p className="body-text">Log meals and weight to build your trend chart.</p> : <ResponsiveContainer width="100%" height={186}><LineChart data={trend} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
@@ -91,7 +94,7 @@ export default function Nutrition({ embedded = false }) {
         <Tooltip contentStyle={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-bright)', borderRadius: 8, fontSize: 12 }} /><Legend wrapperStyle={{ fontSize: 11 }} />
         <Line yAxisId="left" type="monotone" dataKey="calories" stroke="var(--accent)" dot={trend.length === 1} strokeWidth={2} /><Line yAxisId="left" type="monotone" dataKey="protein" stroke="var(--text-secondary)" dot={trend.length === 1} strokeWidth={1.5} /><Line yAxisId="right" type="monotone" dataKey="weight" stroke="var(--text-primary)" strokeDasharray="4 3" dot={trend.length === 1} strokeWidth={2} connectNulls />
       </LineChart></ResponsiveContainer>}
-    </Card>
+    </Card>}
     </NutritionOverview>
 
     {past && <Modal wide title="Past entries" onClose={() => !editor && !deleting && setPast(null)}>

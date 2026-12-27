@@ -8,6 +8,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import { More, SummaryRows } from './HealthSummary.jsx';
 import Card from '../shared/Card.jsx';
 import Modal from '../shared/Modal.jsx';
 import { useCrud } from '../../lib/useData.js';
@@ -21,7 +22,7 @@ const TRACK_DAYS = 14; // toggle columns shown in the tracking table
 /* ============================================================
    Habit tracking tab
    ============================================================ */
-function HabitTracker() {
+function HabitTracker({ overview }) {
   const { settings, updateUiPreferences } = useAuth();
   const habits = useCrud('habits', 'created_at');
   const logs = useCrud('habit_logs');
@@ -84,6 +85,7 @@ function HabitTracker() {
   // Consistency Trend: daily rolling completion rate over the selected range,
   // for one habit or all habits collectively.
   const trend = useMemo(() => {
+    if (overview) return [];
     const habitStart = {};
     habits.rows.forEach((h) => { habitStart[h.id] = (h.created_at || '').slice(0, 10) || ''; });
     const validIds = new Set(activeHabits.map((h) => h.id));
@@ -111,7 +113,32 @@ function HabitTracker() {
 
     return buildTrend({ habitIds, habitStart, isDone, start, end });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [logs.rows, habits.rows, effectiveChartHabit, range]);
+  }, [logs.rows, habits.rows, effectiveChartHabit, range, overview]);
+
+  if (overview) {
+    const recent = days.slice(-7);
+    const today = dayKey(new Date());
+    const count = activeHabits.filter(h => isDone(h.id, today)).length;
+    if (habits.error || logs.error) return <p role="alert">Habits unavailable</p>;
+    if (habits.loading || logs.loading) return <p role="status">Loading…</p>;
+    return <div className="health-habits">
+      <div className="health-status">
+        <strong>{count}/{activeHabits.length} today</strong>
+        <More section="habits">{activeHabits.length ? 'Tracking' : 'Add habit'}</More>
+      </div>
+      {activeHabits.length ? <>
+        <div className="habit-week health-caption"><span />
+          {recent.map(d => <span key={dayKey(d)}>{d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>)}
+        </div>
+        <SummaryRows label="habits">{activeHabits.map(h =>
+          <div className="habit-week" key={h.id}><span title={h.name}>{h.name}</span>
+            {recent.map(d => <button key={dayKey(d)} aria-pressed={isDone(h.id, dayKey(d))}
+              aria-label={h.name + ' · ' + d.toLocaleDateString()} onClick={() => toggle(h.id, dayKey(d))}>
+              <i className="ti ti-check" aria-hidden="true" /></button>)}
+          </div>)}</SummaryRows>
+      </> : <div className="health-empty">No habits yet</div>}
+    </div>;
+  }
 
   const trendAvg = trend.length ? Math.round(trend.reduce((s, p) => s + p.rate, 0) / trend.length) : 0;
 
@@ -455,7 +482,7 @@ function BirthdateModal({ form, setForm, error, onClose, onSave }) {
 /* ============================================================
    Page shell with tabs
    ============================================================ */
-export default function Habits() {
+export default function Habits({ overview }) {
   const { settings, updateUiPreferences } = useAuth();
   const [tab, setTab] = useState('habits');
   const savedTab = settings?.ui_preferences?.habits?.tab;
@@ -463,6 +490,8 @@ export default function Habits() {
   useEffect(() => {
     if (savedTab === 'habits' || savedTab === 'life') setTab(savedTab);
   }, [savedTab]);
+
+  if (overview) return <HabitTracker overview />;
 
   const selectTab = (value) => {
     setTab(value);

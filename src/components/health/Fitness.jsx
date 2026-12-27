@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { More, SummaryRows } from './HealthSummary.jsx';
 import Card from '../../components/shared/Card.jsx';
 import { useFitnessPlan } from '../../lib/useFitnessPlan.js';
 import { useToast } from '../../components/Toaster.jsx';
@@ -25,7 +26,7 @@ const exerciseFields = [
   { key: 'note', label: 'Cue / note', placeholder: 'Tempo, rest, drop sets…' },
 ];
 
-export default function Fitness({ embedded = false }) {
+export default function Fitness({ embedded = false, overview }) {
   const schedule = useFitnessPlan();
   const toast = useToast();
   const todayKey = dayKeyFor();
@@ -107,6 +108,24 @@ export default function Fitness({ embedded = false }) {
     } catch (err) { setSaveError(err?.message || 'Could not clear this day.'); }
     finally { setSaving(false); }
   };
+
+  if (overview) return <div className="health-routine">
+    <div className="routine-week">{PLAN_DAYS.map((day, i) => <button key={day.key}
+      aria-label={day.label} aria-pressed={day.key === selected} title={day.label + (week[i].type ? ' · ' + week[i].type : '')}
+      data-planned={week[i].planned} onClick={() => selectDay(day.key)}>{day.key.slice(0, 2)}</button>)}</div>
+    {!available ? <p className="health-empty">{schedule.error ? 'Plan unavailable' : 'Loading…'}</p> : <>
+      <div className="routine-heading">
+        <strong>{plan.type || (plan.planned ? 'Training' : 'Open day')}</strong>
+        <More section="fitness">{editing ? 'Resume edit' : plan.planned ? 'Routine' : 'Plan day'}</More>
+      </div>
+      {plan.exercises.length ? <SummaryRows label="exercises">
+        {plan.exercises.map(ex => <div className="health-row" key={ex.id}>
+          <span>{ex.name}</span><small>{[[ex.sets, ex.reps].filter(Boolean).join(' × '), ex.weight].filter(Boolean).join(' · ')}</small>
+        </div>)}
+      </SummaryRows> : <div className="health-empty">{plan.rest ? 'Rest day' : plan.notes || 'No exercises planned'}</div>}
+      <div className="health-caption">{trainingDays} training days · {exerciseCount} exercises this week</div>
+    </>}
+  </div>;
 
   return (
     <div className="fade-in fitness">
