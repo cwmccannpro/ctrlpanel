@@ -76,6 +76,21 @@ async function showList(list) {
   fill(); await table.present();
 }
 
+// iPhones don't let Scriptable blur the wallpaper, so the glass is painted: the app's aurora under
+// a dark tint, with light catching the top edge. Lock Screen sizes use the system's own glass.
+function glass(w) {
+  const g = new LinearGradient();
+  g.colors = [new Color('#2c6f86'), new Color('#23456f'), new Color('#262a5e'), new Color('#4a3263')];
+  g.locations = [0, 0.32, 0.68, 1]; g.startPoint = new Point(0, 0); g.endPoint = new Point(1, 1);
+  w.backgroundGradient = g;
+}
+function lens(stack, radius, colors = [new Color('#ffffff', 0.3), new Color('#ffffff', 0.1), new Color('#ffffff', 0.17)]) {
+  const g = new LinearGradient();
+  g.colors = colors;
+  g.locations = [0, 0.55, 1]; g.startPoint = new Point(0, 0); g.endPoint = new Point(0.4, 1);
+  stack.backgroundGradient = g; stack.cornerRadius = radius; stack.borderWidth = 1; stack.borderColor = new Color('#ffffff', 0.32);
+}
+
 async function widget() {
   const small = config.widgetFamily === 'small';
   const lock = String(config.widgetFamily || '').startsWith('accessory');
@@ -94,11 +109,16 @@ async function widget() {
   const name = data ? pick(data, wanted) : 'CTRLpanel';
   const tasks = data ? data.tasks.filter((t) => t.column === name) : [];
   const ink = lock ? Color.white() : new Color('#edf1f5');
-  if (!lock) { w.backgroundColor = new Color('#101215'); w.setPadding(14, 14, 12, 14); }
+  if (lock) w.addAccessoryWidgetBackground = true;
+  else { glass(w); w.setPadding(14, 14, 12, 14); }
   const head = w.addStack(); head.centerAlignContent();
-  const title = head.addText(name); title.font = Font.semiboldSystemFont(lock ? 12 : 15); title.textColor = ink; title.lineLimit = 1;
+  const pill = lock ? head : head.addStack();
+  if (!lock) { lens(pill, 13); pill.setPadding(4, 11, 4, 11); }
+  const title = pill.addText(name); title.font = Font.semiboldSystemFont(lock ? 12 : 14); title.textColor = ink; title.lineLimit = 1;
   head.addSpacer();
-  const plus = head.addText('+'); plus.font = Font.boldSystemFont(lock ? 14 : 24); plus.textColor = lock ? ink : new Color('#f52229');
+  const knob = lock ? head : head.addStack();
+  if (!lock) { knob.size = new Size(28, 28); knob.centerAlignContent(); lens(knob, 14, [new Color('#ff5a60'), new Color('#f52229'), new Color('#de1a21')]); }
+  const plus = knob.addText('+'); plus.font = Font.boldSystemFont(lock ? 14 : 18); plus.textColor = lock ? ink : Color.white();
   const room = lock ? 2 : small ? 4 : config.widgetFamily === 'large' ? 11 : 4;
   for (const t of tasks.slice(0, room)) {
     if (!lock) w.addSpacer(5);
@@ -106,7 +126,7 @@ async function widget() {
   }
   if (!lock) w.addSpacer();
   const foot = note || (tasks.length > room ? `${tasks.length - room} more` : tasks.length ? '' : 'Tap + to write an idea');
-  if (foot && !lock) { const f = w.addText(foot); f.font = Font.systemFont(11); f.textColor = new Color('#828b97'); f.lineLimit = 2; }
+  if (foot && !lock) { const f = w.addText(foot); f.font = Font.systemFont(11); f.textColor = new Color('#d3d9df'); f.lineLimit = 2; }
   w.refreshAfterDate = new Date(Date.now() + 15 * 60000);
   return w;
 }

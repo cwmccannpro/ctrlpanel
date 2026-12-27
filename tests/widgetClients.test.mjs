@@ -35,7 +35,9 @@ async function runIphone(db, { keychain = {}, family, answers = [], parameter = 
     }
   }
   const stack = () => ({ addText: (t) => { texts.push(t); return {}; }, addSpacer() {}, addStack: stack, setPadding() {}, centerAlignContent() {} });
+  class LinearGradient { set colors(c) { this.c = c; } set locations(l) { assert.equal(l.length, this.c.length); } }
   const globals = {
+    LinearGradient, Point: function () {}, Size: function () {},
     args: { widgetParameter: parameter, queryParameters: {} }, config: { runsInWidget: Boolean(family), widgetFamily: family },
     Keychain: { contains: (k) => k in keychain, get: (k) => keychain[k], set: (k, v) => { keychain[k] = v; }, remove: (k) => { delete keychain[k]; } },
     Alert, Request, ListWidget: function () { return stack(); }, Color: Object.assign(function () {}, { white: () => ({}) }), Font: any(),
@@ -85,6 +87,15 @@ test('iPhone: every widget size renders; offline shows the last list', async () 
   assert.ok(off.texts.some((t) => t.includes('Renew passport')) && off.texts.some((t) => /No connection/.test(t)));
   const fresh = await runIphone(fixture(), { family: 'small' });
   assert.ok(fresh.texts.some((t) => /connect/.test(t)));
+});
+
+test('every device draws glass, and still has a solid look when transparency is off', () => {
+  const windows = read('public/widgets/windows.cs'); const page = read('public/widget.html'); const mac = read('public/widgets/mac.swift');
+  assert.match(windows, /EnableTransparency/); assert.match(windows, /HighContrast/);
+  assert.match(page, /backdrop-filter:blur/); assert.match(page, /prefers-reduced-transparency/);
+  assert.match(mac, /NSGlassEffectView/); assert.match(mac, /NSVisualEffectView/);
+  const corner = (s, re) => Number(s.match(re)[1]); // the Mac's blur and the page inside it share one corner
+  assert.equal(corner(mac, /glassBackground\(frame: frame, radius: (\d+)\)/), corner(page, /border-radius:(\d+)px;background:var\(--sheet\)/));
 });
 
 test('no widget file ships a real key, and Mac files keep Mac line endings', () => {

@@ -18,6 +18,31 @@ final class DragStrip: NSView {
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+/// Liquid glass behind the page: Apple's own on macOS 26, the classic desktop blur before that.
+func glassBackground(frame: NSRect, radius: CGFloat) -> NSView {
+  #if compiler(>=6.2)
+  if #available(macOS 26.0, *) {
+    let glass = NSGlassEffectView(frame: frame)
+    glass.cornerRadius = radius
+    return glass
+  }
+  #endif
+  let blur = NSVisualEffectView(frame: frame)
+  blur.material = .hudWindow
+  blur.blendingMode = .behindWindow
+  blur.state = .active // stays glass while another app is in front
+  let side = radius * 2 + 1
+  let mask = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+    NSColor.black.setFill()
+    NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+    return true
+  }
+  mask.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+  mask.resizingMode = .stretch
+  blur.maskImage = mask
+  return blur
+}
+
 final class WidgetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate {
   private let desktopLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
   private var panel: WidgetPanel!
@@ -31,6 +56,7 @@ final class WidgetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
     panel = WidgetPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
     panel.isOpaque = false
     panel.backgroundColor = .clear
+    panel.appearance = NSAppearance(named: .darkAqua) // light text needs dark glass
     panel.hasShadow = true
     panel.hidesOnDeactivate = false
     panel.isReleasedWhenClosed = false
@@ -40,6 +66,7 @@ final class WidgetDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
 
     let frame = NSRect(origin: .zero, size: size)
     let content = NSView(frame: frame)
+    content.addSubview(glassBackground(frame: frame, radius: 26)) // same corner as .shell main in widget.html
     web = WKWebView(frame: frame, configuration: WKWebViewConfiguration())
     web.setValue(false, forKey: "drawsBackground")
     web.navigationDelegate = self
