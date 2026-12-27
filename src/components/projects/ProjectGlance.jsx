@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { timeAgo } from '../../lib/helpers.js';
 import { todoColumnPath } from '../../lib/links.js';
-import { projectPath } from '../../lib/projectRoutes.js';
+import { workspacePath } from '../../lib/projectRoutes.js';
 import ProjectNextTask from './ProjectNextTask.jsx';
 
 /** One-line roll-up under a project's title: open / overdue / due this week / notes / next task. */
@@ -22,7 +22,7 @@ export default function ProjectGlance({ project, signal, onLink }) {
           <button type="button" className="btn btn--ghost" onClick={onLink}><i className="ti ti-link" aria-hidden="true" /> Link a task column</button>
         </div>
       )}
-      {stat('Notes', signal.notes, null, projectPath(project.id, 'context'))}
+      {stat('Notes', signal.notes, null, workspacePath(project, 'context'))}
       <div className="pglance-next">
         <dt>Next up</dt>
         <dd><ProjectNextTask signal={signal} /></dd>

@@ -9,6 +9,7 @@
 // ============================================================
 
 // `kinds` limits a widget to businesses or channels; no `kinds` means every project.
+// `tabs` hides it on a business that uses none of those tabs (project.tabs, when known).
 export const PROJECT_WIDGETS = {
   tasks: { title: 'Tasks', icon: 'ti-checkbox', group: 'Work', description: 'Open tasks in this project’s list: overdue first, tick to finish, quick add.' },
   coming: { title: 'Coming up', icon: 'ti-calendar-event', group: 'Work', description: 'Calendar events that mention this project.' },
@@ -18,12 +19,12 @@ export const PROJECT_WIDGETS = {
   context: { title: 'Context notes', icon: 'ti-notebook', group: 'Work', description: 'The latest notes written for this project.' },
   canvas: { title: 'Excalidraw preview', icon: 'ti-pencil', group: 'Work', description: 'A preview of the project canvas.' },
   crm: { title: 'CRM priorities', icon: 'ti-address-book', group: 'Work', description: 'Top contacts from the linked CRM page.', needsCrm: true },
-  numbers: { title: 'Numbers', icon: 'ti-chart-bar', group: 'Business', kinds: ['business'], description: 'Leads, pipeline, won, rating and review requests.' },
-  needs: { title: 'Needs you', icon: 'ti-bell', group: 'Business', kinds: ['business'], description: 'New leads, reviews to answer, unhappy customers, stuck deals.' },
-  pipeline: { title: 'Pipeline', icon: 'ti-layout-kanban', group: 'Business', kinds: ['business'], description: 'Deals and value in each stage.' },
-  leads: { title: 'New leads', icon: 'ti-user-plus', group: 'Business', kinds: ['business'], description: 'The newest contacts, one tap to open.' },
-  reviews: { title: 'Reviews', icon: 'ti-star', group: 'Business', kinds: ['business'], description: 'Rating, replies waiting and the latest reviews.' },
-  automations: { title: 'Automations', icon: 'ti-bolt', group: 'Business', kinds: ['business'], description: 'Which automations ran and any messages that failed.' },
+  numbers: { tabs: ['crm'], title: 'Numbers', icon: 'ti-chart-bar', group: 'Business', kinds: ['business'], description: 'Leads, pipeline, won, rating and review requests.' },
+  needs: { tabs: ['crm', 'reviews'], title: 'Needs you', icon: 'ti-bell', group: 'Business', kinds: ['business'], description: 'New leads, reviews to answer, unhappy customers, stuck deals.' },
+  pipeline: { tabs: ['crm'], title: 'Pipeline', icon: 'ti-layout-kanban', group: 'Business', kinds: ['business'], description: 'Deals and value in each stage.' },
+  leads: { tabs: ['crm'], title: 'New leads', icon: 'ti-user-plus', group: 'Business', kinds: ['business'], description: 'The newest contacts, one tap to open.' },
+  reviews: { tabs: ['reviews'], title: 'Reviews', icon: 'ti-star', group: 'Business', kinds: ['business'], description: 'Rating, replies waiting and the latest reviews.' },
+  automations: { tabs: ['automations'], title: 'Automations', icon: 'ti-bolt', group: 'Business', kinds: ['business'], description: 'Which automations ran and any messages that failed.' },
   channel: { title: 'Channel', icon: 'ti-brand-youtube', group: 'Channel', kinds: ['channel'], description: 'Folder, platforms, linked accounts and the setup prompt.' },
 };
 
@@ -48,6 +49,7 @@ export function widgetFits(id, project) {
   const def = PROJECT_WIDGETS[id];
   if (!def) return false;
   if (def.needsCrm && !project?.crm_board_id) return false;
+  if (def.tabs && Array.isArray(project?.tabs) && !def.tabs.some((id) => project.tabs.includes(id))) return false;
   return !def.kinds || def.kinds.includes(project?.kind || 'project');
 }
 

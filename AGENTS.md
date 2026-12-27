@@ -1,7 +1,24 @@
 # CTRLpanel — Project Context for Agents
 
+## Businesses area (2026-12-27)
+- **Businesses are their own section again**, apart from projects and channels (replaces the merged "Business" section
+  below): `/businesses` (`pages/Businesses.jsx`, sidebar folder `folder:businesses`) and `/businesses/:id/:tab?`. A
+  business is still a `projects` row with `kind = 'business'` plus one `businesses` row; `ProjectDetail.jsx` renders both
+  areas and redirects to the right one. Build links with `workspacePath(project, tab)` from `lib/projectRoutes.js`, never
+  by hand. Old `/projects/:id/...`, `/agency`, `/business` and `/projects?kind=business` links redirect.
+- **Tabs per business** (`lib/businessTabs.js`): CRM, Task board, Reviews, Automations, Notes, Canvas and web links, in
+  any order and with any name. Stored in `businesses.settings.tabs`; a business without it shows every tab. Dashboard and
+  Business setup are always there. Removing a tab only hides it: data stays, its link still opens, automations keep
+  running. Edit with `BusinessTabsEditor`; defaults for new businesses are in `ui_preferences.businesses.tabs`.
+- **New business** needs only a name and tabs. `createBusiness` sets up only what the tabs need (starter automations,
+  own board), and setup tasks are opt-in.
+- **Task board tab**: a business has its own board (`boards.project_id`) or, if older, its column on the shared Clients
+  board until "Move them to its own board" is pressed. `ownBoard` / `tasksOfProject` in `lib/links.js` handle both.
+- To add a tab type: add it to `TAB_TYPES`, render it in `BusinessTab.jsx` or `ProjectDetail.jsx`, and give related
+  dashboard widgets a `tabs` filter in `lib/projectDashboard.js`. Tests: `tests/businessTabs.test.mjs`.
+
 ## Business workspaces / agency mode (2026-12-21)
-- **One Business section**: `/projects` (sidebar folder "Business", id still `folder:projects`) lists projects, businesses
+- **One Business section** (superseded 2026-12-27, see above; `/projects` now holds projects and channels): `/projects` (sidebar folder "Business", id still `folder:projects`) lists projects, businesses
   and channels, filtered by `?kind=project|business|channel`. `projects.kind` + `projects.channel` jsonb (same migration);
   `lib/projectKinds.js` (`kindOf` also treats a project with a businesses row as a business). The Businesses filter is the
   old Agency view (numbers, needs, per-business table); `/agency` and `/business` redirect. "New" offers New project /

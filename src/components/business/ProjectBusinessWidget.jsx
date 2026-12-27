@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { businessStats, isOpenStage, money, needsAttention, stagesOf } from '../../lib/business.js';
-import { projectPath } from '../../lib/projectRoutes.js';
+import { workspacePath } from '../../lib/projectRoutes.js';
 import { timeAgo } from '../../lib/helpers.js';
 import { useBusinessScope } from './BusinessScope.jsx';
 import BusinessNumbers from './BusinessNumbers.jsx';
@@ -20,7 +20,7 @@ export default function ProjectBusinessWidget({ project, widget }) {
   const business = data?.business;
   const stats = useMemo(() => (business ? businessStats(data, { businessId: business.id }) : null), [data, business]);
   const needs = useMemo(() => (data ? needsAttention(data) : []), [data]);
-  const go = (section) => projectPath(project.id, section);
+  const go = (section) => workspacePath(project, section);
 
   if (!data || (data.loading && !business)) return <p className="project-widget-empty">Loading…</p>;
   if (!business) return <Link className="project-widget-link" to={go('business')}>Turn on business tools<i className="ti ti-arrow-right" /></Link>;
@@ -44,7 +44,7 @@ export default function ProjectBusinessWidget({ project, widget }) {
             </li>;
           })}
         </ul>
-        <Link className="project-widget-link" to={go('pipeline')}>Open pipeline<i className="ti ti-arrow-right" /></Link>
+        <Link className="project-widget-link" to={go('crm')}>Open pipeline<i className="ti ti-arrow-right" /></Link>
       </>;
     }
     case 'leads': {

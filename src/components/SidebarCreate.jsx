@@ -13,6 +13,9 @@ const EmployeeEditor = lazy(() => import('./employees/EmployeeEditor.jsx'));
 const ProjectCreate = lazy(() => Promise.all([
   import('./projects/ProjectCreate.jsx'), import('../styles/projects.css'), import('../styles/projectsOverview.css'),
 ]).then(([component]) => component));
+const BusinessCreate = lazy(() => Promise.all([
+  import('./business/BusinessCreate.jsx'), import('../styles/projects.css'), import('../styles/projectsOverview.css'),
+]).then(([component]) => component));
 const QuickTask = lazy(() => import('./QuickTask.jsx'));
 
 function QuickNote({ onCreated, onClose }) {
@@ -78,7 +81,8 @@ export default function SidebarCreate({ children }) {
         await updateUiPreferences('employees', { [id]: profile });
         closeDialog(); navigate(`/employees/${id}`); toast(`${profile.name} created`);
       }} />}
-      {['project', 'business', 'channel'].includes(dialog) && <ProjectCreate key={dialog} kind={dialog} onClose={closeDialog} onCreate={async row => { const saved = await projects.add(row); if (saved) { closeDialog(); navigate(`/projects/${saved.id}`); } return saved; }} />}
+      {dialog === 'business' && <BusinessCreate onClose={closeDialog} />}
+      {['project', 'channel'].includes(dialog) && <ProjectCreate key={dialog} kind={dialog} onClose={closeDialog} onCreate={async row => { const saved = await projects.add(row); if (saved) { closeDialog(); navigate(`/projects/${saved.id}`); } return saved; }} />}
       {dialog === 'task' && <Modal title="New task" onClose={closeDialog}><QuickTask onClose={closeDialog} /></Modal>}
       {dialog === 'note' && <QuickNote onClose={closeDialog} onCreated={note => { closeDialog(); navigate(`/context?note=${note.id}`); }} />}
     </Suspense></div>, document.body)}

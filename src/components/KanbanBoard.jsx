@@ -2,8 +2,8 @@
 // CTRLpanel — Reusable Kanban board
 // Columns + draggable cards + add/edit/delete card modal + column
 // add/rename/delete/reorder. Controlled by handlers so the parent owns
-// persistence (the To Do page and a project's Board tab both write to the
-// same `tasks` + `boards` tables, so edits stay in sync between them).
+// persistence (a business's Task board tab writes to the same `tasks` +
+// `boards` tables as Calendar → Task board, so edits stay in sync).
 // ============================================================
 import { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
@@ -51,7 +51,8 @@ function Column({ name, index, total, tasks, onCardClick, onAdd, onMove, onRenam
  *  - columns:   string[]  (falls back to DEFAULT_COLUMNS if empty)
  *  - tasks:     task rows belonging to this board
  *  - boardId:   id set as board_id on new cards
- *  - onColumns: (nextColumns) => void   — persist the columns array
+ *  - onColumns: (nextColumns, previous?, target?) => void — persist the columns; with
+ *    `previous` renamed or removed, its cards must move to `target` in the same write
  *  - addTask / patchTask / removeTask   — task CRUD (parent persists)
  *  - headerRight: optional node rendered right-aligned in the toolbar
  */
@@ -61,25 +62,23 @@ export default function KanbanBoard({ columns, tasks, boardId, onColumns, addTas
 
   /* ---- Column ops (stored on the board's columns array) ---- */
   const addColumn = () => {
-    const name = prompt('New column name?');
+    const name = prompt('New column name?')?.trim();
     if (!name) return;
     if (cols.includes(name)) return alert('That column already exists.');
     onColumns([...cols, name]);
   };
   const renameColumn = (col) => {
-    const name = prompt('Rename column', col);
+    const name = prompt('Rename column', col)?.trim();
     if (!name || name === col) return;
     if (cols.includes(name)) return alert('That column already exists.');
-    onColumns(cols.map((c) => (c === col ? name : c)));
-    tasks.filter((t) => t.column_name === col).forEach((t) => patchTask(t.id, { column_name: name }));
+    onColumns(cols.map((c) => (c === col ? name : c)), col, name);
   };
   const deleteColumn = (col) => {
     if (cols.length <= 1) return alert('A board needs at least one column.');
     const remaining = cols.filter((c) => c !== col);
     const target = remaining[0];
     if (!confirm(`Delete column "${col}"? Its cards move to "${target}".`)) return;
-    tasks.filter((t) => t.column_name === col).forEach((t) => patchTask(t.id, { column_name: target }));
-    onColumns(remaining);
+    onColumns(remaining, col, target);
   };
   const moveColumn = (idx, dir) => {
     const j = idx + dir;

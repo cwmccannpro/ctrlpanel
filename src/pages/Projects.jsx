@@ -10,12 +10,7 @@ import ProjectsList from '../components/projects/ProjectsList.jsx';
 import ProjectsBoard from '../components/projects/ProjectsBoard.jsx';
 import ProjectsGrid from '../components/projects/ProjectsGrid.jsx';
 import ProjectMenu from '../components/projects/ProjectMenu.jsx';
-import BusinessNumbers from '../components/business/BusinessNumbers.jsx';
-import BusinessNeeds from '../components/business/BusinessNeeds.jsx';
-import BusinessTable from '../components/business/BusinessTable.jsx';
-import { useBusinessData } from '../lib/businessStore.js';
-import { businessStats, needsAttention } from '../lib/business.js';
-import { KINDS, KIND_LIST, isKind, kindCounts, kindOf } from '../lib/projectKinds.js';
+import { KINDS, PROJECT_KINDS, kindCounts, kindOf } from '../lib/projectKinds.js';
 import { crmPath, projectPath } from '../lib/projectRoutes.js';
 import { todoColumnPath } from '../lib/links.js';
 import {
@@ -33,13 +28,16 @@ const VIEWS = [
   { id: 'board', label: 'Board', icon: 'ti-layout-kanban' },
   { id: 'grid', label: 'Cards', icon: 'ti-layout-grid' },
 ];
+const isProjectKind = (value) => PROJECT_KINDS.some((option) => option.id === value);
 const STATUS_FILTERS = ['all', ...PROJECT_STATUSES];
 const typing = (el) => el?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]');
 
 export default function Projects() {
   const [params] = useSearchParams();
   if (params.get('view') === 'crm') return <Navigate replace to={crmPath(params.get('board'))} />;
-  // Projects, client businesses and channels share one Business page.
+  // Businesses have their own page; links from when they shared this one still work.
+  if (params.get('kind') === 'business') return <Navigate replace to="/businesses" />;
+  if (params.get('new') === 'business') return <Navigate replace to="/businesses?new=1" />;
   return <ProjectsOverview />;
 }
 
@@ -56,19 +54,16 @@ function ProjectsOverview() {
   const [editing, setEditing] = useState(null);
   const search = useRef(null);
   const status = STATUS_FILTERS.includes(params.get('status')) ? params.get('status') : 'all';
-  const kind = isKind(params.get('kind')) ? params.get('kind') : 'all';
-  const { signals } = useProjectSignals(projects.rows);
-  const business = useBusinessData();
-  const businessProjects = useMemo(() => new Set(business.businesses.map((b) => b.project_id)), [business.businesses]);
-  const rows = useMemo(() => projects.rows.map((project) => ({ ...project, kind: kindOf(project, businessProjects) })), [projects.rows, businessProjects]);
-  const needs = useMemo(() => needsAttention(business), [business]);
+  const kind = isProjectKind(params.get('kind')) ? params.get('kind') : 'all';
+  const rows = useMemo(() => projects.rows.map((project) => ({ ...project, kind: kindOf(project) })).filter((project) => project.kind !== 'business'), [projects.rows]);
+  const { signals } = useProjectSignals(rows);
   const startCreate = (nextKind = 'project') => setCreating({ status: status === 'all' ? 'Active' : status, kind: nextKind });
 
-  // ?new=project|business|channel (command palette, sidebar) opens the matching dialog once.
+  // ?new=project|channel (command palette, sidebar) opens the matching dialog once.
   useEffect(() => {
     const wanted = params.get('new');
     if (!wanted) return;
-    if (isKind(wanted)) startCreate(wanted);
+    if (isProjectKind(wanted)) startCreate(wanted);
     const next = new URLSearchParams(params);
     next.delete('new');
     setParams(next, { replace: true });
@@ -115,9 +110,8 @@ function ProjectsOverview() {
   const open = (id) => { if (!drag.justDragged()) navigate(projectPath(id)); };
   const menuItems = (project) => [
     { label: 'Open', icon: 'ti-arrow-up-right', onClick: () => navigate(projectPath(project.id)) },
-    project.kind === 'business' && { label: 'Business', icon: KINDS.business.icon, onClick: () => navigate(projectPath(project.id, 'business')) },
     project.kind === 'channel' && { label: 'Channel', icon: KINDS.channel.icon, onClick: () => navigate(projectPath(project.id, 'channel')) },
-    project.kind === 'project' && { label: 'Run as a business', icon: KINDS.business.icon, onClick: () => navigate(projectPath(project.id, 'business')) },
+    project.kind === 'project' && { label: 'Make it a business', icon: KINDS.business.icon, onClick: () => navigate(projectPath(project.id, 'business')) },
     { label: prefs.pinned.includes(project.id) ? 'Unpin' : 'Pin to top', icon: prefs.pinned.includes(project.id) ? 'ti-pinned-off' : 'ti-pin', onClick: () => savePrefs({ pinned: togglePinned(prefs.pinned, project.id) }) },
     'divider',
     { heading: 'Status' },
@@ -144,11 +138,11 @@ function ProjectsOverview() {
   });
 
   const ofKind = kind === 'all' ? rows : rows.filter((project) => project.kind === kind);
-  const kinds = kindCounts(projects.rows, businessProjects);
+  const kinds = kindCounts(rows);
   const counts = statusCounts(ofKind);
   const totals = overviewTotals(ofKind, signals);
   const visible = sortProjects(filterProjects(ofKind, { status, query }), prefs.sort, signals, prefs.pinned);
-  const createItems = KIND_LIST.map((option) => ({
+  const createItems = PROJECT_KINDS.map((option) => ({
     label: `New ${option.label.toLowerCase()}`, detail: option.blurb, icon: option.icon, onClick: () => startCreate(option.id),
   }));
   const noun = kind === 'all' ? 'projects' : KINDS[kind].plural.toLowerCase();
@@ -157,10 +151,10 @@ function ProjectsOverview() {
   return (
     <div className="projects-page fade-in">
       <div className="page-header projects-header">
-        <h1 className="page-title">Business</h1>
+        <h1 className="page-title">Projects</h1>
         <div className="projects-tools">
           <div className="segmented" role="group" aria-label="Show">
-            {[['all', 'All'], ...KIND_LIST.map((option) => [option.id, option.plural])].map(([id, label]) => (
+            {[['all', 'All'], ...PROJECT_KINDS.map((option) => [option.id, option.plural])].map(([id, label]) => (
               <button key={id} type="button" className={kind === id ? 'active' : ''} aria-pressed={kind === id} onClick={() => setFilter('kind', id)}>
                 {label}{id !== 'all' && kinds[id] > 0 && <span className="segmented-count">{kinds[id]}</span>}
               </button>
@@ -187,14 +181,13 @@ function ProjectsOverview() {
             </select>
           </label>
           <ProjectMenu items={createItems} label="New" trigger={{
-            className: 'btn btn--accent', title: 'New project, business or channel (N)',
+            className: 'btn btn--accent', title: 'New project or channel (N)',
             children: <><i className="ti ti-plus" aria-hidden="true" /> New</>,
           }} />
         </div>
       </div>
 
-      {kind === 'business' && business.businesses.length > 0 ? <BusinessNumbers stats={businessStats(business)} />
-        : ofKind.length > 0 && (
+      {ofKind.length > 0 && (
         <dl className="projects-kpis" aria-label="At a glance">
           <div><dt>Active</dt><dd>{totals.active}</dd></div>
           <div><dt>Open tasks</dt><dd>{totals.open}</dd></div>
@@ -204,21 +197,6 @@ function ProjectsOverview() {
         </dl>
       )}
 
-      {kind === 'all' && needs.length > 0 && (
-        <section className="biz-rollup" aria-label="Needs you">
-          <BusinessNeeds items={needs.slice(0, 5)} businesses={business.businesses} />
-          {needs.length > 5 && <button type="button" className="btn btn--ghost btn--xs" onClick={() => setFilter('kind', 'business')}>+{needs.length - 5} more</button>}
-        </section>
-      )}
-      {kind === 'business' && business.error && <p className="biz-empty" role="status">{business.error}</p>}
-
-      {/* Businesses: the agency view, every business's numbers and what each needs from you. */}
-      {kind === 'business' && business.businesses.length > 0 ? (
-        <div className="biz-agency-grid">
-          {needs.length > 0 && <section aria-label="Needs you"><BusinessNeeds items={needs.slice(0, 30)} businesses={business.businesses} /></section>}
-          <section aria-label="Businesses"><BusinessTable data={business} needs={needs} projects={rows} /></section>
-        </div>
-      ) : <>
       <ProjectStatusStrip value={status} counts={counts} onChange={setStatusFilter} drag={drag} />
 
       {projects.loading && !projects.rows.length ? <p className="body-text">Loading…</p>
@@ -226,9 +204,9 @@ function ProjectsOverview() {
           <div className="placeholder">
             <i className={`ti ${kind === 'all' ? 'ti-briefcase' : KINDS[kind].icon}`} />
             <h2>No {noun} yet</h2>
-            <p>{kind === 'all' ? 'Start a project, run a business for yourself or a client, or launch a Shorts channel.' : KINDS[kind].blurb + '.'}</p>
+            <p>{kind === 'all' ? 'Start a project or launch a Shorts channel.' : KINDS[kind].blurb + '.'}</p>
             {kind === 'all'
-              ? <div className="biz-new-row">{KIND_LIST.map((option) => (
+              ? <div className="biz-new-row">{PROJECT_KINDS.map((option) => (
                 <button key={option.id} className="btn" onClick={() => startCreate(option.id)}><i className={`ti ${option.icon}`} /> New {option.label.toLowerCase()}</button>
               ))}</div>
               : <button className="btn btn--accent" onClick={() => startCreate(kind)}><i className="ti ti-plus" /> New {KINDS[kind].label.toLowerCase()}</button>}
@@ -243,7 +221,6 @@ function ProjectsOverview() {
         ) : prefs.view === 'board' ? <ProjectsBoard {...viewProps} statusFilter={status} onAdd={(value) => setCreating({ status: value, kind: kind === 'all' ? 'project' : kind })} />
           : prefs.view === 'grid' ? <ProjectsGrid {...viewProps} />
             : <ProjectsList {...viewProps} onStatus={changeStatus} />}
-      </>}
       <LooseCrmSheets projects={projects.rows} />
 
       {creating && <ProjectCreate key={creating.kind} initialStatus={creating.status} kind={creating.kind} onCreate={create} onClose={() => setCreating(null)} />}

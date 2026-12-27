@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthProvider.jsx';
 import { useWorkspace } from '../WorkspaceProvider.jsx';
 import { useToast } from '../Toaster.jsx';
-import { createBusiness, createChannel } from '../../lib/businessStore.js';
+import { createChannel } from '../../lib/businessStore.js';
 import { CHANNEL_ENGINES, CHANNEL_PLATFORMS, KINDS, channelDefaults, channelSlug, isKind } from '../../lib/projectKinds.js';
 import { projectPath } from '../../lib/projectRoutes.js';
 import Modal from '../shared/Modal.jsx';
@@ -14,9 +14,9 @@ import { PROJECT_COLORS, PROJECT_STATUSES } from '../../lib/projectsOverview.js'
 import '../../styles/business.css';
 
 /**
- * New project, business or channel. Linking a To Do column is optional but is what lights up
- * the open / overdue / next-task signals on the overview. A business also gets contacts,
- * pipeline, lead form and automations; a channel gets Content Factory setup tasks.
+ * New project or channel (businesses have BusinessCreate). Linking a To Do column is optional
+ * but is what lights up the open / overdue / next-task signals on the overview. A channel also
+ * gets Content Factory setup tasks.
  */
 export default function ProjectCreate({ initialStatus = 'Active', kind: initialKind = 'project', onCreate, onClose }) {
   const formId = useId();
@@ -24,9 +24,8 @@ export default function ProjectCreate({ initialStatus = 'Active', kind: initialK
   const { todoBoards } = useWorkspace();
   const navigate = useNavigate();
   const toast = useToast();
-  const kind = isKind(initialKind) ? initialKind : 'project';
+  const kind = isKind(initialKind) && initialKind !== 'business' ? initialKind : 'project';
   const noun = KINDS[kind].label.toLowerCase();
-  const [whose, setWhose] = useState('client');
   const [channel, setChannel] = useState(() => channelDefaults({ platforms: ['youtube', 'tiktok', 'instagram'] }));
   const changeChannel = (fields) => setChannel((current) => ({ ...current, ...fields }));
   const [draft, setDraft] = useState({
@@ -57,11 +56,9 @@ export default function ProjectCreate({ initialStatus = 'Active', kind: initialK
       };
       const created = await onCreate(row);
       if (!created) throw new Error(`Could not create the ${noun}. Try again.`);
-      // Business: contacts, pipeline, lead form, review requests and starter automations.
-      // Channel: Content Factory setup tasks. Both land in the project's list (a new column on
-      // the Clients or Channels board when none is linked).
-      const setup = kind === 'business' ? createBusiness(created, { name: created.name, kind: whose, boards: todoBoards.rows })
-        : kind === 'channel' ? createChannel(created, { boards: todoBoards.rows }) : null;
+      // Content Factory setup tasks land in the channel's list (a new column on the Channels
+      // board when none is linked).
+      const setup = kind === 'channel' ? createChannel(created, { boards: todoBoards.rows }) : null;
       setup?.then(() => navigate(projectPath(created.id, kind)))
         .catch((reason) => toast({ tone: 'error', message: reason.message }));
     } catch (reason) {
@@ -80,7 +77,7 @@ export default function ProjectCreate({ initialStatus = 'Active', kind: initialK
         <div className="project-form-row project-form-row--name">
           <label className="field"><span className="field-label">{KINDS[kind].label} name</span>
             <input className="input" value={draft.name} onChange={(event) => change({ name: event.target.value })} required autoFocus maxLength={120}
-              placeholder={{ project: 'e.g. Website relaunch', business: 'e.g. Acme Plumbing', channel: 'e.g. Strange Remedies' }[kind]} />
+              placeholder={{ project: 'e.g. Website relaunch', channel: 'e.g. Strange Remedies' }[kind]} />
           </label>
           <label className="field"><span className="field-label">Status</span>
             <select className="select" value={draft.status} onChange={(event) => change({ status: event.target.value })}>
@@ -88,13 +85,6 @@ export default function ProjectCreate({ initialStatus = 'Active', kind: initialK
             </select>
           </label>
         </div>
-        {kind === 'business' && (
-          <div className="segmented" role="group" aria-label="Whose business">
-            {[['client', 'A client'], ['own', 'Mine']].map(([id, label]) => (
-              <button key={id} type="button" className={whose === id ? 'active' : ''} aria-pressed={whose === id} onClick={() => setWhose(id)}>{label}</button>
-            ))}
-          </div>
-        )}
         {kind === 'channel' && (
           <>
             <div className="project-form-row">
@@ -135,7 +125,7 @@ export default function ProjectCreate({ initialStatus = 'Active', kind: initialK
         )}
         <label className="field"><span className="field-label">Description</span>
           <textarea className="input" rows={2} value={draft.description} onChange={(event) => change({ description: event.target.value })}
-            placeholder={{ project: 'What is this project about?', business: 'What do they do, and what are you doing for them?', channel: 'What is the channel about?' }[kind]} />
+            placeholder={{ project: 'What is this project about?', channel: 'What is the channel about?' }[kind]} />
         </label>
         {kind === 'project' && (
           <label className="field"><span className="field-label">Goal</span>

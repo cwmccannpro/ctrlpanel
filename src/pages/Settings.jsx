@@ -424,9 +424,9 @@ export default function Settings() {
           </Card>}
           {key === 'health' && <NutritionSettings />}
           {key === 'socials' && <Suspense fallback={<p role="status">Loading accounts…</p>}><Socials manage /></Suspense>}
-          {['projects', 'crm', 'employees'].includes(key) && <Card className="card-section" static>
-            <div className="card-section-title">{key === 'projects' ? 'Project details' : key === 'crm' ? 'CRM pages' : 'Employee profiles'}</div>
-            {(key === 'employees' ? employeeProfiles(settings?.ui_preferences?.employees) : (key === 'projects' ? projects : crmBoards).rows).map(row =>
+          {['businesses', 'projects', 'crm', 'employees'].includes(key) && <Card className="card-section" static>
+            <div className="card-section-title">{key === 'businesses' ? 'Business details' : key === 'projects' ? 'Project details' : key === 'crm' ? 'CRM pages' : 'Employee profiles'}</div>
+            {(key === 'employees' ? employeeProfiles(settings?.ui_preferences?.employees) : key === 'crm' ? crmBoards.rows : projects.rows.filter((row) => (row.kind === 'business') === (key === 'businesses'))).map(row =>
               <Link className="settings-detail" key={row.id} to={settingsPath(section, { pathname: '/' + key + '/' + row.id })}>
                 {row.name || 'Untitled'} <i className="ti ti-chevron-right" />
               </Link>)}

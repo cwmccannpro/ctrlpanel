@@ -8,6 +8,7 @@ import Modal from '../components/shared/Modal.jsx';
 import { useCrud } from '../lib/useData.js';
 import { useWorkspace } from '../components/WorkspaceProvider.jsx';
 import { projectForTask, projectsForColumn } from '../lib/links.js';
+import { workspacePath } from '../lib/projectRoutes.js';
 import { canDropInColumn, columnsOf, compareTaskPriority, primaryBoard } from '../lib/boards.js';
 import { updateTodoColumns } from '../lib/supabase.js';
 import { KANBAN_COLUMNS as DEFAULT_COLUMNS } from '../lib/mockData.js';
@@ -33,7 +34,7 @@ function Column({ name, index, total, tasks, projects, focused, locked, onCardCl
         </div>
       </div>
       {projects.length > 0 && <div className="kanban-column-projects">
-        {projects.map((project) => <Link className="badge badge--link" key={project.id} to={`/projects/${project.id}`}><i className="ti ti-folder" aria-hidden="true" /> {project.name}</Link>)}
+        {projects.map((project) => <Link className="badge badge--link" key={project.id} to={workspacePath(project)}><i className="ti ti-folder" aria-hidden="true" /> {project.name}</Link>)}
       </div>}
       {tasks.map((t) => (
         <KanbanCard showProject key={t.id} task={t} onClick={() => onCardClick(t)} />
@@ -87,7 +88,7 @@ export default function ToDo() {
     () => (boardId ? ownedTasks.filter((t) => t.board_id === boardId) : []),
     [ownedTasks, boardId]
   );
-  const openProject = (pid) => navigate(`/projects/${pid}`);
+  const openProject = (pid) => navigate(workspacePath(projects.rows.find((p) => p.id === pid) || { id: pid }));
   // The editor can show a different board's columns once a task is moved to a project.
   const editBoard = editing ? ownedBoards.find((b) => b.id === (editing.board_id || boardId)) : null;
   const editColumns = editBoard ? columnsOf(editBoard, DEFAULT_COLUMNS) : columns;

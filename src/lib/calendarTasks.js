@@ -59,7 +59,7 @@ export function taskLists(widgets, sources, tasks, blocks, scope, query, now = n
   const lists = widgets.map(widget => {
     if (widget.id === OTHER) return { ...widget, name: widgets.length === 1 ? 'All tasks' : 'Other tasks' };
     const source = byId.get(widget.id);
-    const rows = tasksOfProject(filtered, source?.project);
+    const rows = tasksOfProject(filtered, source?.project, [source?.board]);
     rows.forEach(t => used.add(t.id));
     return { ...widget, ...source, rows };
   });

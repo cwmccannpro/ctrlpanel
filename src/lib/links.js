@@ -20,8 +20,16 @@ export function projectForTask(task, projects) {
   return matches.length === 1 ? matches[0] : null;
 }
 
-export const tasksOfProject = (tasks = [], project) =>
-  hasProjectColumn(project) ? tasks.filter((t) => t.board_id === project.todo_board_id && t.column_name === project.todo_column_name) : [];
+/** A business can have a task board of its own (boards.project_id), not just a column on a shared one. */
+export const ownBoard = (project, boards = []) =>
+  (project?.kind === 'business' && boards.find((b) => b?.project_id === project.id && b.id === project.todo_board_id)) || null;
+
+/** A project's tasks: its linked column, or every column when `boards` holds a board of its own. */
+export function tasksOfProject(tasks = [], project, boards = []) {
+  if (!hasProjectColumn(project)) return [];
+  const whole = ownBoard(project, boards);
+  return tasks.filter((t) => t.board_id === project.todo_board_id && (whole || t.column_name === project.todo_column_name));
+}
 
 export function todoColumnPath(boardId, column, taskId) {
   const params = new URLSearchParams({ column });
@@ -48,7 +56,7 @@ export function eventsMentioning(events = [], project, { fromKey = dayKey(new Da
 export function projectDigest({ project, tasks = [], boards = [], notes = [], events = [], today = dayKey(new Date()), soonDays = 14 }) {
   const board = boards.find((b) => b.id === project?.todo_board_id);
   const done = (t) => (t.column_name || '') === 'Done' || (t.column_name || '') === doneColumn(board);
-  const mine = tasksOfProject(tasks, project);
+  const mine = tasksOfProject(tasks, project, boards);
   const open = mine.filter((t) => !done(t));
   const [y, m, d] = today.split('-').map(Number);
   const limit = new Date(y, m - 1, d + soonDays);

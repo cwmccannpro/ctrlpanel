@@ -9,25 +9,27 @@ import { insert, queryTable, update } from '../lib/supabase.js';
 import { saveQuickTask } from '../lib/taskQuickAdd.js';
 import { notifyDataChanged } from '../lib/useData.js';
 
-export default function ProjectTasks({ board, column }) {
+/** Open tasks in a project's column, or across the `whole` board when the project has its own. */
+export default function ProjectTasks({ board, column, whole = false }) {
   const [result, setResult] = useState(null);
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const boardId = board.id;
+  const done = doneColumn(board);
   useEffect(() => {
     let active = true;
     queryTable('tasks', {
-      filters: { board_id: boardId, column_name: column },
-      select: 'id,title,priority,due_date,created_at',
+      filters: { board_id: boardId, ...(whole ? {} : { column_name: column }) },
+      select: 'id,title,priority,due_date,created_at,column_name',
       order: 'created_at',
       ascending: true,
       limit: 1000,
     }).then(({ data, error }) => {
-      if (active) setResult({ rows: data || [], error: error?.message });
+      if (active) setResult({ rows: (data || []).filter((task) => !whole || task.column_name !== done), error: error?.message });
     }).catch((reason) => { if (active) setResult({ rows: [], error: reason.message }); });
     return () => { active = false; };
-  }, [boardId, column]);
+  }, [boardId, column, whole, done]);
 
   async function add(event) {
     event.preventDefault();
@@ -47,7 +49,6 @@ export default function ProjectTasks({ board, column }) {
   }
 
   // Tick a task to move it to the board's Done column (Undo puts it back).
-  const done = doneColumn(board);
   async function finish(task) {
     setResult((current) => ({ ...current, rows: current.rows.filter((row) => row.id !== task.id) }));
     const { error: failed } = await update('tasks', task.id, { column_name: done });
@@ -66,12 +67,12 @@ export default function ProjectTasks({ board, column }) {
   return <>
     {!result ? <p className="project-widget-empty" role="status">Loading tasks…</p>
       : result.error ? <p className="project-error" role="alert">{result.error}</p>
-        : tasks.length === 0 ? <p className="project-widget-empty">No tasks in {column}.</p>
+        : tasks.length === 0 ? <p className="project-widget-empty">{whole ? 'No open tasks.' : `No tasks in ${column}.`}</p>
           : <>{overdue > 0 && <p className="project-error">{overdue} overdue</p>}
           <ul className="project-widget-list">
             {tasks.slice(0, 8).map((task) => <li key={task.id} className={`project-task-row${rank(task) === 0 ? ' is-overdue' : ''}`}>
               {column !== done && <button type="button" className="project-task-check" aria-label={`Finish ${task.title}`} title={`Move to ${done}`} onClick={() => finish(task)}><i className="ti ti-circle" aria-hidden="true" /></button>}
-              <Link to={todoColumnPath(boardId, column, task.id)}>{task.title}</Link>
+              <Link to={todoColumnPath(boardId, task.column_name || column, task.id)}>{task.title}</Link>
               {task.due_date && <span className="list-row-meta">{relativeDay(task.due_date)}</span>}
               {task.priority && <Badge variant={task.priority}>{task.priority}</Badge>}
             </li>)}
@@ -82,6 +83,6 @@ export default function ProjectTasks({ board, column }) {
       <button className="btn" disabled={!result || saving || !text.trim()}>{saving ? 'Adding…' : 'Add task'}</button>
     </form>
     {error && <p className="project-error" role="alert">{error}</p>}
-    <Link className="project-widget-link" to={todoColumnPath(boardId, column)}>Open {column} on task board<i className="ti ti-arrow-right" aria-hidden="true" /></Link>
+    <Link className="project-widget-link" to={todoColumnPath(boardId, column)}>{whole ? 'Open task board' : `Open ${column} on task board`}<i className="ti ti-arrow-right" aria-hidden="true" /></Link>
   </>;
 }

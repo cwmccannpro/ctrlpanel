@@ -131,7 +131,8 @@ test('saved sidebar order can move folders and devices across the pinned divider
   const order = { root: ['folder:projects', '/drive', '/settings', '/todo', 'sidebar:pinned', '/calendar', '/room'] };
   const visible = visibleSidebarNavigation(all, { '/todo': false, '/settings': false });
   const entries = orderedSidebarEntries(visible, order).map(sidebarEntryId);
-  assert.deepEqual(entries.slice(0, 3), ['folder:projects', '/read', '/drive']);
+  // Businesses joins a saved order beside Projects, where businesses used to be.
+  assert.deepEqual(entries.slice(0, 4), ['folder:businesses', 'folder:projects', '/read', '/drive']);
   assert.deepEqual(entries.slice(-4), ['sidebar:pinned', '/calendar', '/room', '/context']);
   assert.equal(entries.includes('/todo'), false);
   assert.equal(entries.includes('/settings'), false);

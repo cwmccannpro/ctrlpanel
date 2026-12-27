@@ -16,6 +16,7 @@ const loaders = {
   Dashboard: () => import('./pages/Dashboard.jsx'),
   Calendar: () => import('./pages/Calendar.jsx'),
   ToDo: () => import('./pages/ToDo.jsx'),
+  Businesses: () => import('./pages/Businesses.jsx'),
   Projects: () => import('./pages/Projects.jsx'),
   ProjectDetail: () => import('./pages/ProjectDetail.jsx'),
   Crm: () => import('./pages/Crm.jsx'),
@@ -43,6 +44,7 @@ const Drive = lazy(loaders.Drive);
 const RoomControl = lazy(loaders.RoomControl);
 const Calendar = lazy(loaders.Calendar);
 const ToDo = lazy(loaders.ToDo);
+const Businesses = lazy(loaders.Businesses);
 const Projects = lazy(loaders.Projects);
 const ProjectDetail = lazy(loaders.ProjectDetail);
 const Crm = lazy(loaders.Crm);
@@ -67,6 +69,7 @@ export const pageLoaders = [
   loaders.ToDo,
   loaders.Calendar,
   loaders.KnowledgeBase,
+  loaders.Businesses,
   loaders.Projects,
   loaders.ProjectDetail,
   loaders.Crm,
@@ -92,9 +95,9 @@ function LegacyTaskRoute() {
 
 export const appChildren = [
   { path: 'inbox', element: <Inbox /> },
-  // Agency merged into the Business page (/projects) on 2026-12-21.
-  { path: 'agency', element: <Navigate to="/projects?kind=business" replace /> },
-  { path: 'business', element: <Navigate to="/projects" replace /> },
+  // Agency and the merged Business page became Businesses on 2026-12-27; projects keep /projects.
+  { path: 'agency', element: <Navigate to="/businesses" replace /> },
+  { path: 'business', element: <Navigate to="/businesses" replace /> },
   { path: 'employees/:id', element: <Employee /> },
   { path: 'read', element: <Read /> },
   { path: 'read/:bookId', element: <OpenReadPdf /> },
@@ -105,6 +108,8 @@ export const appChildren = [
   { path: 'calendar/board/:boardId?', element: <ToDo /> },
   { path: 'todo/:boardId?', element: <LegacyTaskRoute /> },
   { path: 'habits', element: <Navigate to="/health#habits" replace /> },
+  { path: 'businesses', element: <Businesses /> },
+  { path: 'businesses/:id/:tab?', element: <ProjectDetail /> },
   { path: 'projects', element: <Projects /> },
   { path: 'projects/:id/:tab?', element: <ProjectDetail /> },
   { path: 'context', element: <KnowledgeBase /> },

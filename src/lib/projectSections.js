@@ -1,45 +1,53 @@
 // ============================================================
 // CTRLpanel — a project page's sections
-// One flat list per project: Dashboard, then what the project is (a business's pipeline,
-// contacts, reviews and automations, or a channel), Excalidraw and Context, with business
-// setup last. Every project has Contacts: a business's contacts plus its linked CRM sheet,
-// or for other projects the CRM sheet alone (CRM no longer has its own place in the main nav). Import-free so `node --test` can load it.
+// One flat list per project. A plain project or channel has fixed sections: Dashboard,
+// Contacts (its linked CRM sheet), Channel, Excalidraw and Context. A business shows the tabs
+// chosen for it (lib/businessTabs.js) between Dashboard and Business setup.
+// Pure so `node --test` can load it.
 // ============================================================
+import { TAB_TYPES, describeTab, normalizeTabs } from './businessTabs.js';
 
 const CONTACTS = { id: 'contacts', label: 'Contacts', icon: 'ti-users' };
-export const BUSINESS_VIEWS = [
+export const BUSINESS_SETUP = { id: 'setup', label: 'Business setup', icon: 'ti-settings' };
+export const CRM_VIEWS = [
   { id: 'pipeline', label: 'Pipeline', icon: 'ti-layout-kanban' },
   CONTACTS,
-  { id: 'reviews', label: 'Reviews', icon: 'ti-star' },
-  { id: 'automations', label: 'Automations', icon: 'ti-bolt' },
+  { id: 'sheet', label: 'Sheet', icon: 'ti-table' },
 ];
-export const BUSINESS_SETUP = { id: 'setup', label: 'Business setup', icon: 'ti-building-cog' };
-export const BUSINESS_TABS = new Set([...BUSINESS_VIEWS.map((v) => v.id), BUSINESS_SETUP.id]);
 
 const DASHBOARD = { id: '', label: 'Dashboard', icon: 'ti-layout-dashboard' };
 const CHANNEL = { id: 'channel', label: 'Channel', icon: 'ti-brand-youtube' };
 const CANVAS = { id: 'excalidraw', label: 'Excalidraw', icon: 'ti-pencil' };
 const CONTEXT = { id: 'context', label: 'Context', icon: 'ti-notebook' };
 
-/** Every route segment a project page answers to ('business' and 'crm' are old links that redirect). */
-export const PROJECT_TABS = new Set(['', 'business', 'crm', CHANNEL.id, CANVAS.id, CONTEXT.id, ...BUSINESS_TABS]);
+/** Route segments a plain project or channel answers to ('business' turns it into one, 'crm' is an old link). */
+export const PROJECT_TABS = new Set(['', 'business', 'crm', CONTACTS.id, CHANNEL.id, CANVAS.id, CONTEXT.id]);
+/** Route segments a business answers to. Hidden tabs still open by link. */
+export const BUSINESS_TABS = new Set(['', ...Object.keys(TAB_TYPES), BUSINESS_SETUP.id]);
 
-export function projectSections(project) {
-  const kind = project?.kind;
-  return [
-    DASHBOARD,
-    ...(kind === 'business' ? BUSINESS_VIEWS : [CONTACTS]),
-    ...(kind === 'channel' ? [CHANNEL] : []),
-    CANVAS,
-    CONTEXT,
-    ...(kind === 'business' ? [BUSINESS_SETUP] : []),
-  ];
+/** `tabs` is a business's own list; `null` while it is still loading shows only the fixed ends. */
+export function projectSections(project, tabs) {
+  if (project?.kind === 'business') {
+    const chosen = tabs === null ? [] : normalizeTabs(tabs);
+    return [DASHBOARD, ...chosen.map(describeTab), BUSINESS_SETUP];
+  }
+  return [DASHBOARD, CONTACTS, ...(project?.kind === 'channel' ? [CHANNEL] : []), CANVAS, CONTEXT];
 }
 
-/** Old links: /business and /business?view=settings land on the matching section. */
-export function businessRedirect(view) {
-  if (view === 'settings') return BUSINESS_SETUP.id;
-  return BUSINESS_VIEWS.some((v) => v.id === view) ? view : 'pipeline';
+/**
+ * Where an old business link now lives, or null when `tab` is current. /pipeline and /contacts
+ * are views of the CRM tab, and /business?view=x was the first layout of all.
+ */
+export function businessRedirect(tab, view) {
+  if (tab === 'pipeline') return 'crm';
+  if (tab === 'contacts') return 'crm?view=contacts';
+  if (tab === 'business') {
+    if (view === 'settings' || view === 'setup') return BUSINESS_SETUP.id;
+    if (view === 'reviews' || view === 'automations') return view;
+    if (view === 'contacts') return 'crm?view=contacts';
+    return view === 'pipeline' ? 'crm' : '';
+  }
+  return BUSINESS_TABS.has(tab) ? null : '';
 }
 
 /** Sections stack down the side when the main navigation runs across the top, and the other way round. */
