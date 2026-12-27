@@ -30,7 +30,7 @@ button.room-next:hover { color: var(--text-primary); }
 .room-light-row.is-selected { background: var(--accent-dim); border-color: var(--accent); }
 .room-whole-row { grid-template-columns: 1fr; }
 .room-light-select { display: flex; align-items: center; gap: 9px; min-height: 48px; min-width: 0; padding: 8px 0 8px 12px; text-align: left; font-size: .875rem; }
-.room-light-select:hover { color: var(--accent); }
+.room-light-select:hover { color: var(--accent-text); }
 .room-light-select > i { flex: 0 0 auto; font-size: 1.2rem; }
 .room-whole-row .room-light-select > i:last-child { margin-left: auto; font-size: .875rem; }
 .room-light-select > span { min-width: 0; overflow-wrap: anywhere; }
@@ -61,7 +61,7 @@ button.room-next:hover { color: var(--text-primary); }
 .room-swatches .btn { flex-direction: column; padding: 7px 2px; gap: 4px; font-size: .6875rem; }
 .room-state-note { margin: 10px 0 24px; font-size: .75rem; }
 .room-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0; padding: 12px; border: 1px solid var(--border-bright); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-secondary); font-size: .8125rem; }
-.room-page .room-failure { color: var(--red); overflow-wrap: anywhere; }
+.room-page .room-failure { color: var(--red-text); overflow-wrap: anywhere; }
 .room-disclosure, .room-setup { border-top: 1px solid var(--border-bright); font-size: .8125rem; }
 .room-disclosure summary, .room-setup summary { cursor: pointer; font-weight: 500; padding: 13px 0; }
 .room-disclosure summary::marker, .room-setup summary::marker { color: var(--text-secondary); }

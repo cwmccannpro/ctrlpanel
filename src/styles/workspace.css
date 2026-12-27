@@ -55,7 +55,7 @@
 .app-shell .health-section-head > i { order: -1; margin: 0; font-size: 18px; }
 .app-shell .sidebar .nav-item { border-radius: 9px; }
 .app-shell .nav-item.active { color: var(--text-primary); background: var(--accent-dim); }
-.app-shell .nav-item.active > i { color: color-mix(in srgb, var(--accent) 75%, var(--text-primary)); }
+.app-shell .nav-item.active > i { color: var(--accent-text); }
 
 @media (max-width: 760px) {
   .app-shell { --workspace-gap: 10px; }
@@ -69,7 +69,8 @@
   .app-shell :where(button, a, input, select, textarea, [role=button], [role=checkbox], [role=tab]) {
     transition: color var(--transition), background-color var(--transition), border-color var(--transition), box-shadow var(--transition), scale 200ms var(--spring);
   }
-  .app-shell :is(button:not(:disabled),a[href],[role=button],[role=checkbox],[role=tab]):not([draggable=true]):active {
+  /* The excluded two have a click area wider than themselves, which a pressed scale would shrink mid-click. */
+  .app-shell :is(button:not(:disabled),a[href],[role=button],[role=checkbox],[role=tab]):not([draggable=true], .nav-folder-toggle, .pglance-stat a):active {
     scale: .97; transition-duration: 75ms;
   }
   .app-shell .btn:active:not(:disabled) { transform: none; }

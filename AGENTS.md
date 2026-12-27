@@ -5,6 +5,12 @@
   `BUSINESS_OUTBOUND_ENABLED` release gate covers email, SMS, review requests and posting Google replies.
   No provider key, saved trigger or browser request may override it. Keep existing waiting work intact.
 
+## Interface design rules (2026-12-27)
+- Read `DESIGN.md` before changing any screen, and `PRODUCT.md` for who it is for. They are written in the format the
+  Impeccable design skill (github.com/pbakaus/impeccable) reads, and hold what its audit of this app settled.
+- The three that are easiest to break: coloured text uses `--accent-text` / `--red-text` / …, never the raw hue; solid
+  accent fills use `--accent-fill` with `--on-accent`; nothing in the app is under 11px. `themes.test.mjs` checks contrast.
+
 ## Quick-capture widgets (2026-12-27)
 - Windows, iPhone, Mac and a plain page (`/widget`) add ideas to the owner's main board (`primaryBoard`), first list by
   default. One dispatcher, `backend/widget.js` (`/api/widget/tasks|move`), serves Express and the Worker.

@@ -229,6 +229,7 @@ export default function ToDo() {
 
   return (
     <div className="fade-in todo-page">
+      <h1 className="sr-only">Task board</h1>
       <div className="board-toolbar">
         <Link className="btn btn--ghost" to="/calendar"><i className="ti ti-arrow-left" /> Calendar</Link>
         <Link className="btn btn--ghost" to="/calendar?view=tasks"><i className="ti ti-list-check" /> Task lists</Link>

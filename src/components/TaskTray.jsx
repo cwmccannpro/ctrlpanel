@@ -95,7 +95,7 @@ export default function TaskTray({ planner, expanded, onExpand, canDrag, ...sche
       </DndContext>}
     {!draft && !failed && !pending && <footer className="tray-tip">
       {!todoBoards.rows.length ? <Link to="/calendar/board">Create a board to add tasks ↗</Link> :
-        canDrag ? 'Drag a task onto the calendar or use ⚡ for the next free slot.' : 'Select a task to set an exact time or use ⚡ for the next free slot.'}
+        <>{canDrag ? 'Drag a task onto the calendar' : 'Select a task to set an exact time'}, or use <i className="ti ti-bolt" role="img" aria-label="the bolt button" /> for the next free slot.</>}
     </footer>}
     {picking && <TaskListPicker sources={sources} widgets={widgets} onToggle={toggle} onClose={() => setPicking(false)} />}
   </aside>;

@@ -23,7 +23,7 @@
 .project-settings-section > legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .project-settings-section .field { margin-bottom: 8px; }
 .project-settings-section p { margin: 0; }
-.project-settings-section a { color: var(--accent); text-decoration: underline; }
+.project-settings-section a { color: var(--accent-text); text-decoration: underline; }
 .project-settings .modal-footer { flex-wrap: wrap; }
 .project-delete { margin-right: auto; }
 .project-tabs { gap: 4px; margin: 0; overflow-x: auto; scrollbar-width: thin; }
@@ -36,6 +36,8 @@
   white-space: nowrap;
   text-decoration: none;
 }
+.project-tabs .tab.active { color: var(--text-primary); }
+.project-tabs .tab.active > i { color: var(--accent-text); }
 .project-tabs .tab:focus-visible { outline-offset: -3px; }
 .project-tab-content { min-width: 0; }
 /* Sections run down the side when the main navigation runs across the top (bubbles). */
@@ -75,7 +77,7 @@
 .project-picker { position: relative; z-index: 5; margin-bottom: 12px; padding: 12px; max-height: 420px; overflow: auto;
   background: var(--bg-elevated); border: 1px solid var(--border-bright); border-radius: var(--radius-lg); }
 .project-picker-head { display: flex; gap: 8px; margin-bottom: 8px; }
-.project-picker-group h3 { margin: 10px 0 4px; color: var(--text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.project-picker-group h3 { margin: 10px 0 4px; color: var(--text-muted); font-size: 11px; font-weight: 600; }
 .project-picker-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px; }
 .project-picker-group h3 { grid-column: 1 / -1; }
 .project-picker-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; text-align: left; background: transparent; border: 0;
@@ -85,7 +87,7 @@
 .project-picker-item strong { display: block; font-size: 13px; font-weight: 600; }
 .project-picker-item small { display: block; color: var(--text-muted); font-size: 12px; line-height: 1.4; }
 .project-task-check { flex: none; display: inline-flex; padding: 0; background: none; border: 0; color: var(--text-muted); cursor: pointer; font-size: 16px; }
-.project-task-check:hover { color: var(--accent); }
+.project-task-check:hover { color: var(--accent-text); }
 .project-task-row.is-overdue .list-row-meta { color: var(--red, #f87171); }
 .project-main-widget { min-width: 0; }
 .project-widgets-column { display: grid; gap: 14px; min-width: 0; }
@@ -119,7 +121,7 @@
   font-weight: 600;
   letter-spacing: -.12px;
 }
-.project-widget-title h2 > i { color: var(--accent); font-size: 17px; }
+.project-widget-title h2 > i { color: var(--accent-text); font-size: 17px; }
 .project-widget-tools { display: flex; gap: 3px; }
 .project-widget[data-resized="true"] .project-widget-content {
   flex: 1;
@@ -171,7 +173,7 @@
 .project-task-add input { min-width: 0; }
 .project-task-add button { flex: none; }
 .project-widget-link { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; min-height: 28px; font-weight: 500; }
-.project-widget-link:hover, .project-widget-list a:hover { color: var(--accent); }
+.project-widget-link:hover, .project-widget-list a:hover { color: var(--accent-text); }
 .project-services-tools { display: flex; justify-content: space-between; margin-bottom: 5px; }
 .project-services-tools > :last-child { margin-left: auto; }
 .project-service-group + .project-service-group { margin-top: 14px; }
@@ -194,9 +196,9 @@
   text-decoration: none;
 }
 .project-service-row:last-child { border-bottom: 0; }
-a.project-service-row:hover { background: var(--bg-elevated); color: var(--accent); border-radius: var(--radius-sm); }
+a.project-service-row:hover { background: var(--bg-elevated); color: var(--accent-text); border-radius: var(--radius-sm); }
 .project-service-row > i:last-child { color: var(--text-secondary); }
-.project-service-icon { color: var(--accent); font-size: 16px; }
+.project-service-icon { color: var(--accent-text); font-size: 16px; }
 .project-service-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
 .project-service-form fieldset { border: 0; padding: 0; margin-bottom: 12px; }
 .project-charter-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }

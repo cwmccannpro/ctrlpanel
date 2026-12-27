@@ -8,7 +8,7 @@
 .health-jump a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .health-section { min-width: 0; scroll-margin-top: 62px; }
 .health-section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-.health-section-number { font-size: 11px; color: var(--accent); font-variant-numeric: tabular-nums; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); padding: 8px; }
+.health-section-number { font-size: 11px; color: var(--accent-text); font-variant-numeric: tabular-nums; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); padding: 8px; }
 .health-section-head h2 { font-size: 18px; font-weight: 600; letter-spacing: -.4px; margin: 0 0 2px; }
 .health-section-head > i { margin-left: auto; color: var(--text-secondary); font-size: 22px; }
 .health-section .fitness { gap: 14px; }
@@ -29,7 +29,7 @@
 }
 .health-jump.segmented { flex-wrap: nowrap; }
 .health-jump a[aria-current] { background: var(--hover-fill); color: var(--text-primary); box-shadow: var(--lens-edge); }
-.health-jump a[aria-current] i { color: var(--accent); }
+.health-jump a[aria-current] i { color: var(--accent-text); }
 @container workspace (min-width: 850px) {
   .health-detail #nutrition .page-header { justify-content: end; margin-top: -48px; margin-left: 154px; }
   .health-detail #nutrition .health-section-head { min-height: 34px; }

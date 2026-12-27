@@ -367,7 +367,7 @@ export default function Settings() {
                   <div key={c.id} className="connector">
                     <div className="spread">
                       <div className="row">
-                        <i className={`ti ${meta?.icon || 'ti-plug'}`} style={{ color: 'var(--accent)' }} />
+                        <i className={`ti ${meta?.icon || 'ti-plug'}`} style={{ color: 'var(--accent-text)' }} />
                         <span style={{ color: 'var(--text-primary)', fontSize: 13 }}>{c.name}</span>
                       </div>
                       <div className="row">

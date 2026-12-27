@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ACCENT_OPTIONS, DEFAULT_ACCENT, resolveAccent } from '../src/lib/helpers.js';
+import { ACCENT_OPTIONS, DEFAULT_ACCENT, accentFill, resolveAccent } from '../src/lib/helpers.js';
 import { DEFAULT_THEME, THEMES, THEME_IDS, isTheme, resolveTheme } from '../src/lib/themes.js';
 
 const css = readFileSync(new URL('../src/styles/themes.css', import.meta.url), 'utf8');
@@ -55,6 +55,7 @@ test('swatch previews match the CSS (so Settings shows the real colours)', () =>
     assert.ok(body.includes(`--bg-base: ${t.preview.base}`), `${t.id} base`);
     assert.ok(body.includes(`--bg-surface: ${t.preview.surface}`), `${t.id} surface`);
     assert.ok(body.includes(`--text-primary: ${t.preview.text}`), `${t.id} text`);
+    assert.ok(body.includes(`--text-muted: ${t.preview.muted}`), `${t.id} muted`);
   }
 });
 
@@ -73,14 +74,24 @@ const luminance = (v) => { const [r, g, b] = hex(v).map(channel); return 0.2126 
 const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 const token = (body, name) => body.match(new RegExp(name + ':\\s*(#[0-9a-fA-F]{6})'))[1];
 
-test('themes keep text readable: primary 7:1, secondary 4.5:1, muted 3:1 on base and surface', () => {
+test('themes keep text readable: primary 7:1, secondary and muted 4.5:1 on every surface', () => {
   for (const t of THEMES.filter((x) => x.preview)) {
     const body = block(t.id);
-    for (const surface of ['--bg-base', '--bg-surface']) {
+    for (const surface of ['--bg-base', '--bg-surface', '--bg-elevated']) {
       const bg = token(body, surface);
       assert.ok(contrast(token(body, '--text-primary'), bg) >= 7, `${t.id} primary on ${surface}`);
       assert.ok(contrast(token(body, '--text-secondary'), bg) >= 4.5, `${t.id} secondary on ${surface}`);
-      assert.ok(contrast(token(body, '--text-muted'), bg) >= 3, `${t.id} muted on ${surface}`);
+      assert.ok(contrast(token(body, '--text-muted'), bg) >= 4.5, `${t.id} muted on ${surface}`);
     }
   }
+});
+
+test('text on a solid accent fill reads at 4.5:1 for every accent, and globals.css matches the default', () => {
+  for (const { name, value } of ACCENT_OPTIONS) {
+    const { fill, ink } = accentFill(value);
+    assert.ok(contrast(fill, ink) >= 4.5, `${name}: ${ink} on ${fill}`);
+  }
+  const { fill, ink } = accentFill(DEFAULT_ACCENT);
+  assert.ok(globals.includes(`--accent-fill: ${fill}`), `--accent-fill should be ${fill}`);
+  assert.ok(globals.includes(`--on-accent: ${ink}`));
 });

@@ -35,7 +35,7 @@ const CHART_COLORS = ['#3b82f6', '#d97706', '#ec4899', '#059669', '#8b5cf6', '#e
 const PRIORITY_COLORS = { High: '#ef4444', Medium: '#f59e0b', Low: '#10b981' };
 const TIP_STYLE = { background: 'var(--bg-elevated)', border: '0.5px solid var(--border-bright)', borderRadius: 8, fontSize: 12 };
 const BAR_CURSOR = { fill: 'rgba(255, 255, 255, 0.04)' };
-const axisProps = { stroke: 'var(--text-secondary)', fontSize: 10, tickLine: false, axisLine: false };
+const axisProps = { stroke: 'var(--text-secondary)', fontSize: 11, tickLine: false, axisLine: false };
 const accentColor = () =>
   (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#e11d48').trim() || '#e11d48';
 
