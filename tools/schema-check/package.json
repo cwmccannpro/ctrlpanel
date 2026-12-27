@@ -1,0 +1,7 @@
+{
+  "name": "ctrlpanel-schema-check",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test rehearsal.test.mjs" },
+  "devDependencies": { "@electric-sql/pglite": "0.3.15" }
+}
