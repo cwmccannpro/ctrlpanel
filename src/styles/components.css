@@ -1400,14 +1400,9 @@ table.data-table {
   gap: 12px;
   margin-bottom: 18px;
 }
-.auth-brand img { transition: transform var(--transition); }
-.auth-brand:hover img { transform: rotate(15deg); }
 .auth-brand strong { display: block; font-size: 18px; letter-spacing: -.01em; }
 .auth-brand small { display: block; font-size: 11px; letter-spacing: .06em; color: var(--text-secondary); }
 .auth-card .btn--accent { min-height: 44px; }
-@media (prefers-reduced-motion: reduce) {
-  .auth-brand:hover img { transform: none; }
-}
 .auth-title {
   font-size: 20px;
   font-weight: 600;
