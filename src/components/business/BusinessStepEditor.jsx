@@ -1,4 +1,4 @@
-import { STEP_TYPES, stagesOf } from '../../lib/business.js';
+import { BUSINESS_OUTBOUND_ENABLED, STEP_TYPES, stagesOf } from '../../lib/business.js';
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Urgent'];
 const num = (v) => (v === '' ? undefined : Math.max(0, Math.min(365, Number(v) || 0)));
@@ -47,7 +47,7 @@ export default function BusinessStepEditor({ business, step, onChange, onRemove,
       {step.type === 'add_tag' && <input className="input" placeholder="Tag" value={step.tag || ''} onChange={(e) => set({ tag: e.target.value })} maxLength={40} />}
       {step.type === 'draft_review_reply' && (
         <label className="biz-step-row">Post automatically at
-          <select className="select" value={step.autoPostMin || 0} onChange={(e) => set({ autoPostMin: Number(e.target.value) })}>
+          <select className="select" disabled={!BUSINESS_OUTBOUND_ENABLED} value={step.autoPostMin || 0} onChange={(e) => set({ autoPostMin: Number(e.target.value) })}>
             <option value={0}>Never (I approve each)</option>
             <option value={5}>5 stars</option>
             <option value={4}>4 stars and up</option>

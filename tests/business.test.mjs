@@ -108,11 +108,18 @@ function fakeDb(seed = {}) {
     let returning = false;
     let single = null;
     let limitN = Infinity;
+    let offset = 0;
+    let includeAutomation = false;
     let order = null;
     let conflict = null;
     const matches = (r) => filters.every((f) => f(r));
     const api = {
-      select() { if (op === 'select') op = 'select'; else returning = true; return api; },
+      select(fields) {
+        if (op !== 'select') returning = true;
+        includeAutomation = fields?.includes('business_automations(steps)');
+        return api;
+      },
+      range(start, end) { offset = start; limitN = end - start + 1; return api; },
       insert(v) { op = 'insert'; payload = Array.isArray(v) ? v : [v]; return api; },
       update(v) { op = 'update'; payload = v; return api; },
       upsert(v, o) { op = 'upsert'; payload = v; conflict = o?.onConflict; return api; },
@@ -157,7 +164,8 @@ function fakeDb(seed = {}) {
       } else {
         out = list.filter(matches);
         if (order) out = [...out].sort((a, b) => (String(a[order[0]]) < String(b[order[0]]) ? -1 : 1) * (order[1] ? 1 : -1));
-        out = out.slice(0, limitN);
+        out = out.slice(offset, offset + limitN);
+        if (includeAutomation) out = out.map(r => ({ ...r, business_automations: rows('business_automations').find(a => a.id === r.automation_id) }));
       }
       out = out.map((r) => ({ ...r }));
       if (single === 'maybe') return { data: out[0] || null, error: null };
@@ -207,11 +215,57 @@ function withEnv(t, values) {
 
 /* ---------------- engine ---------------- */
 
+test('default release blocks outbound activity, even with provider keys and existing pending work', async (t) => {
+  withEnv(t, { RESEND_API_KEY: 'fake', BUSINESS_EMAIL_FROM: 'notify@example.com', TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'fake', TWILIO_FROM_NUMBER: '+15551110000' });
+  const { business, db } = world();
+  const calls = [];
+  const handler = createBusinessHandler({ database: db, verify, now: daytime, fetcher: async url => {
+    calls.push(url);
+    throw new Error('Unexpected outbound request');
+  } });
+  const post = (path, body) => handler.handle(req('/api/business/' + path, { method: 'POST', token: 'owner', body: { businessId: business.id, ...body } }));
+  const setup = await (await handler.handle(req('/api/business/setup', { token: 'owner' }))).json();
+  assert.equal(setup.outboundEnabled, false);
+  const lead = await handler.handle(req('/api/public/forms/acme-abc12345', {
+    method: 'POST', body: { name: 'Dana', email: 'dana@example.com', phone: '555 123 4567', outboundEnabled: true },
+  }));
+  assert.equal(lead.status, 200);
+  const [contact] = db.rows('business_contacts');
+  assert.equal(db.rows('business_deals')[0].stage, DEFAULT_STAGES[0]);
+  for (const action of ['send', 'review-request', 'google/reply']) {
+    const response = await post(action, { contactId: contact.id, channel: 'sms', body: 'Hello', outboundEnabled: true });
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, 'outbound_disabled');
+  }
+  const scope = { business_id: business.id, user_id: OWNER };
+  const review = db.rows('business_automations').find(a => a.key === 'review_response');
+  review.steps = [{ type: 'draft_review_reply', autoPostMin: 4 }];
+  assert.deepEqual(await handler.fire(business, { type: 'review_received' }), []);
+  assert.deepEqual(await handler.fire(business, { type: 'deal_won' }, { contact_id: contact.id }), []);
+  assert.equal(db.rows('business_automation_runs').length, 0);
+  assert.equal(db.rows('business_messages').length, 0);
+  const due = new Date(daytime() - 1000).toISOString();
+  const pending = { ...scope, id: randomUUID(), automation_id: db.rows('business_automations').find(a => a.key === 'review_request').id,
+    contact_id: contact.id, step_index: 1, status: 'waiting', run_at: due };
+  db.rows('business_automation_runs').push({ ...pending });
+  const queued = { ...scope, id: randomUUID(), status: 'queued', channel: 'email', send_after: due, attempts: 1 };
+  db.rows('business_messages').push({ ...queued });
+  assert.deepEqual(await (await post('run', {})).json(), { runs: 0, sent: 0 });
+  await handler.runScheduled(daytime());
+  assert.deepEqual(db.rows('business_messages'), [queued]);
+  assert.deepEqual(db.rows('business_automation_runs'), [pending]);
+  assert.deepEqual(db.rows('business_review_requests'), []);
+  assert.deepEqual(calls, []);
+  await handler.fire(business, { type: 'review_low_score' }, { contact_id: contact.id });
+  await handler.processRuns({ limit: 1 });
+  assert.equal(db.rows('tasks').length, 1, 'internal follow-up tasks still run');
+});
+
 test('a lead form creates the contact and deal, texts and emails them, adds a task to the project list and moves the deal', async (t) => {
   withEnv(t, { RESEND_API_KEY: 're_test', BUSINESS_EMAIL_FROM: 'notify@mail.example.com', TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'tok', TWILIO_FROM_NUMBER: '+15551110000', FRONTEND_URL: 'https://app.test' });
   sent.length = 0;
   const { business, db } = world();
-  const handler = createBusinessHandler({ database: db, fetcher, now: daytime, verify });
+  const handler = createBusinessHandler({ database: db, fetcher, now: daytime, verify, outboundEnabled: true });
   const res = await handler.handle(req('/api/public/forms/acme-abc12345', { method: 'POST', body: { name: 'Dana Smith', email: 'dana@example.com', phone: '555 123 4567', message: 'Leaky sink' } }));
   assert.equal(res.status, 200);
   assert.equal((await res.json()).ok, true);
@@ -248,7 +302,7 @@ test('the honeypot swallows bots and unknown slugs are 404', async () => {
 test('without provider keys messages are marked skipped, never silently retried', async (t) => {
   withEnv(t, { RESEND_API_KEY: undefined, TWILIO_ACCOUNT_SID: undefined, TWILIO_AUTH_TOKEN: undefined });
   const { db } = world();
-  const handler = createBusinessHandler({ database: db, fetcher, now: daytime, verify });
+  const handler = createBusinessHandler({ database: db, fetcher, now: daytime, verify, outboundEnabled: true });
   await handler.handle(req('/api/public/forms/acme-abc12345', { method: 'POST', body: { name: 'Lee', email: 'lee@example.com' } }));
   const messages = db.rows('business_messages');
   const email = messages.find((m) => m.channel === 'email');
@@ -261,7 +315,7 @@ test('winning a deal waits two hours, then sends a review request whose page log
   withEnv(t, { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'tok', TWILIO_FROM_NUMBER: '+15551110000', FRONTEND_URL: 'https://app.test' });
   const { business, db } = world();
   let clock = daytime();
-  const handler = createBusinessHandler({ database: db, fetcher, now: () => clock, verify });
+  const handler = createBusinessHandler({ database: db, fetcher, now: () => clock, verify, outboundEnabled: true });
   const contact = { id: randomUUID(), user_id: OWNER, business_id: business.id, name: 'Sam Lee', phone: '+15552223333' };
   const deal = { id: randomUUID(), user_id: OWNER, business_id: business.id, contact_id: contact.id, stage: 'Won', stage_changed_at: new Date(clock).toISOString() };
   db.rows('business_contacts').push(contact);

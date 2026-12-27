@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase, updateTodoColumns } from './supabase.js';
 import { authApi } from './api.js';
 import { notifyDataChanged } from './useData.js';
-import { DEFAULT_FORM_FIELDS, DEFAULT_STAGES, WON, newFormSlug, setupTasks, starterAutomations } from './business.js';
+import { BUSINESS_OUTBOUND_ENABLED, hasOutboundSteps, DEFAULT_FORM_FIELDS, DEFAULT_STAGES, WON, newFormSlug, setupTasks, starterAutomations } from './business.js';
 import { doneColumn } from './commandPalette.js';
 import { CHANNEL_BOARD, channelSetupTasks } from './projectKinds.js';
 import { NEW_BUSINESS_TABS, hasTab, normalizeTabs, tabsOf } from './businessTabs.js';
@@ -80,7 +80,10 @@ async function prepareTabs(business, project, ids, { boards = [] } = {}) {
     must(await supabase.from('business_forms').insert({ business_id: business.id, slug: newFormSlug(label), name: 'Contact us', fields: DEFAULT_FORM_FIELDS, thank_you: 'Thanks! We will be in touch shortly.' }), 'Could not create the lead form.');
   }
   if (ids.includes('automations') && await isEmpty('business_automations')) {
-    must(await supabase.from('business_automations').insert(starterAutomations().map((a) => ({ ...a, business_id: business.id }))), 'Could not add the starter automations.');
+    const templates = starterAutomations().map(a => ({
+      ...a, business_id: business.id, enabled: a.enabled && (BUSINESS_OUTBOUND_ENABLED || !hasOutboundSteps(a)),
+    }));
+    must(await supabase.from('business_automations').insert(templates), 'Could not add the starter automations.');
   }
   return list;
 }

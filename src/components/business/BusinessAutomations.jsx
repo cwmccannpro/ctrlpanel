@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useToast } from '../Toaster.jsx';
 import { addAutomation, removeRow, saveRow } from '../../lib/businessStore.js';
-import { MERGE_FIELDS, STEP_TYPES, TRIGGERS, stagesOf } from '../../lib/business.js';
+import { BUSINESS_OUTBOUND_ENABLED, OUTBOUND_PAUSED, hasOutboundSteps, MERGE_FIELDS, STEP_TYPES, TRIGGERS, stagesOf } from '../../lib/business.js';
 import BusinessStepEditor from './BusinessStepEditor.jsx';
 
 const describe = (step) => {
@@ -21,7 +21,13 @@ export default function BusinessAutomations({ business, data }) {
     .sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.name.localeCompare(b.name));
 
   async function save(id, patch, message) {
-    try { await saveRow('business_automations', id, patch); if (message) toast(message); await data.reload(); } catch (error) { toast({ tone: 'error', message: error.message }); }
+    const paused = !BUSINESS_OUTBOUND_ENABLED && hasOutboundSteps(patch);
+    try {
+      await saveRow('business_automations', id, paused ? { ...patch, enabled: false } : patch);
+      if (message) toast(paused ? 'Saved as paused' : message);
+      await data.reload();
+      return true;
+    } catch (error) { toast({ tone: 'error', message: error.message }); return false; }
   }
   function edit(row) {
     setOpen(row.id);
@@ -41,13 +47,16 @@ export default function BusinessAutomations({ business, data }) {
 
   return (
     <section className="biz-automations" aria-label="Automations">
-      <p className="biz-note">Merge fields: {MERGE_FIELDS.map((f) => <code key={f}>{`{{${f}}}`}</code>)}. Texts wait for 8 AM if they would go out at night.</p>
+      {!BUSINESS_OUTBOUND_ENABLED && <p className="biz-note">{OUTBOUND_PAUSED} Any workflow containing one of these actions stays paused.</p>}
+      <p className="biz-note">Merge fields {MERGE_FIELDS.map((f) => <code key={f}>{`{{${f}}}`}</code>)}</p>
       <ul className="biz-auto-list">
         {rows.map((row) => (
           <li key={row.id} className={`biz-auto${row.enabled ? '' : ' is-off'}`}>
             <div className="biz-auto-head">
-              <button type="button" role="switch" aria-checked={row.enabled} aria-label={`${row.name} on`} className={`switch ${row.enabled ? 'on' : ''}`}
-                onClick={() => save(row.id, { enabled: !row.enabled }, row.enabled ? 'Paused' : 'On')} />
+              {!BUSINESS_OUTBOUND_ENABLED && hasOutboundSteps(row)
+                ? <span className="biz-muted">Paused</span>
+                : <button type="button" role="switch" aria-checked={row.enabled} aria-label={`${row.name} on`} className={`switch ${row.enabled ? 'on' : ''}`}
+                  onClick={() => save(row.id, { enabled: !row.enabled }, row.enabled ? 'Paused' : 'On')} />}
               <button type="button" className="biz-auto-title" onClick={() => (open === row.id ? setOpen(null) : edit(row))} aria-expanded={open === row.id}>
                 <strong>{row.name}</strong>
                 <span className="biz-muted">{TRIGGERS[row.trigger?.type] || row.trigger?.type}{row.trigger?.stage ? `: ${row.trigger.stage}` : ''} → {(row.steps || []).map(describe).join(' → ')}</span>
@@ -92,7 +101,9 @@ export default function BusinessAutomations({ business, data }) {
                   </select>
                   <span className="biz-spacer" />
                   <button className="btn btn--sm btn--ghost btn--danger" type="button" onClick={() => removeAutomation(row)}>Delete</button>
-                  <button className="btn btn--sm btn--accent" type="button" onClick={() => save(row.id, { name: draft.name.trim() || row.name, trigger: draft.trigger, steps: draft.steps }, 'Saved').then(() => setOpen(null))}>Save</button>
+                  <button className="btn btn--sm btn--accent" type="button" onClick={async () => {
+                    if (await save(row.id, { name: draft.name.trim() || row.name, trigger: draft.trigger, steps: draft.steps }, 'Saved')) setOpen(null);
+                  }}>Save</button>
                 </div>
               </div>
             )}

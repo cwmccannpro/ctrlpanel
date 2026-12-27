@@ -1,5 +1,15 @@
 # Business workspaces (agency mode)
 
+**Outbound delivery is paused in this release.** Neither provider credentials nor an enabled workflow
+can turn it on. The server blocks manual sends, review requests and Google reply posting. Workflows
+with any delivery or auto-post step stay paused as a whole, including delayed steps. Existing queued
+messages and waiting outbound runs remain untouched. Forms, internal workflows and draft-only replies
+remain available. The delivery behavior below describes the engine under simulated provider tests.
+
+Before enabling delivery, verify exclusive claims, interrupted requests, opt-outs at send time,
+quiet hours, caps and duplicate prevention. Review outstanding work with the owner before resuming
+anything. Do not automatically release a backlog.
+
 **Businesses** (`/businesses`, in the sidebar) lists every business with its numbers, a "Needs you" queue and one
 row each. Businesses are separate from projects and channels. A business can have contacts, a deal pipeline, one
 activity timeline, a lead form, its own task board, review requests, Google review management and automations.

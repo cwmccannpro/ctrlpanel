@@ -3,6 +3,7 @@ import Modal from '../shared/Modal.jsx';
 import { useToast } from '../Toaster.jsx';
 import { addBusinessTask, addNote, businessApi, saveRow } from '../../lib/businessStore.js';
 import { dayKey } from '../../lib/helpers.js';
+import { BUSINESS_OUTBOUND_ENABLED, OUTBOUND_PAUSED } from '../../lib/business.js';
 import BusinessComposer from './BusinessComposer.jsx';
 import BusinessTimeline from './BusinessTimeline.jsx';
 
@@ -59,10 +60,13 @@ export default function BusinessContact({ business, project, data, contact, onCl
           {deal && <p className="biz-muted">Deal: {deal.stage}{deal.source ? ` · ${deal.source}` : ''}</p>}
         </div>
         <div className="biz-contact-main">
+          {!BUSINESS_OUTBOUND_ENABLED && <p className="biz-note">{OUTBOUND_PAUSED}</p>}
           <div className="biz-actions">
+            {BUSINESS_OUTBOUND_ENABLED && <>
             <button className={`btn btn--sm${mode === 'sms' ? ' btn--accent' : ''}`} type="button" onClick={() => setMode(mode === 'sms' ? null : 'sms')} disabled={!contact.phone}><i className="ti ti-message" /> Text</button>
             <button className={`btn btn--sm${mode === 'email' ? ' btn--accent' : ''}`} type="button" onClick={() => setMode(mode === 'email' ? null : 'email')} disabled={!contact.email}><i className="ti ti-mail" /> Email</button>
             <button className="btn btn--sm" type="button" onClick={askReview} disabled={busy || !business.review_url || (!contact.email && !contact.phone)} title={business.review_url ? 'Send a review request' : 'Add the Google review link in Settings first'}><i className="ti ti-star" /> Ask for review</button>
+            </>}
             <button className={`btn btn--sm${mode === 'note' ? ' btn--accent' : ''}`} type="button" onClick={() => setMode(mode === 'note' ? null : 'note')}><i className="ti ti-note" /> Note</button>
             <button className={`btn btn--sm${mode === 'task' ? ' btn--accent' : ''}`} type="button" onClick={() => setMode(mode === 'task' ? null : 'task')}><i className="ti ti-checkbox" /> Task</button>
           </div>

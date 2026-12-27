@@ -1,5 +1,10 @@
 # CTRLpanel — Project Context for Agents
 
+## Phase A01 outbound pause
+- Keep Business outbound delivery disabled pending verification and owner approval. The shared
+  `BUSINESS_OUTBOUND_ENABLED` release gate covers email, SMS, review requests and posting Google replies.
+  No provider key, saved trigger or browser request may override it. Keep existing waiting work intact.
+
 ## Businesses area (2026-12-27)
 - **Businesses are their own section again**, apart from projects and channels (replaces the merged "Business" section
   below): `/businesses` (`pages/Businesses.jsx`, sidebar folder `folder:businesses`) and `/businesses/:id/:tab?`. A
@@ -72,8 +77,8 @@
   Personal Facebook chats and existing phone SMS need separate device/provider integrations.
 - Latest 20 items/account, loaded on entry or Refresh. Per-account failures preserve other feeds;
   unknown unread status stays null. Setup: `docs/combined-inbox.md`; tests: `tests/inbox.test.mjs`.
-- User onboarding is provider sign-in buttons (`InboxConnections.jsx`), with no developer settings. The one
-  exception is texting: `InboxPhoneForm.jsx` takes the owner's own Twilio key, since Twilio has no sign-in page.
+- User onboarding is provider sign-in buttons only (`InboxConnections.jsx`), with no developer settings or keys.
+  Twilio provisioning lives separately under Settings → Inbox (`InboxPhoneSettings.jsx` and `InboxPhoneForm.jsx`).
   Never offer the server's `TWILIO_*` numbers there (registration is open). Reading needs no A2P; sending does.
   Gmail prefers the optional `INBOX_GOOGLE_CLIENT_*` pair (`providerClient`). Operator preflight: `node tools/inbox-setup-check.mjs`. HTTPS callbacks default
   from `FRONTEND_URL`; apps/permissions still need one-time registration with each provider.

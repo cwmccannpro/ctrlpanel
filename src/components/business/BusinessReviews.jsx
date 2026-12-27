@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useToast } from '../Toaster.jsx';
 import { businessApi } from '../../lib/businessStore.js';
 import BusinessGoogle from './BusinessGoogle.jsx';
+import { BUSINESS_OUTBOUND_ENABLED } from '../../lib/business.js';
 
 const stars = (n) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
 
@@ -37,6 +38,7 @@ export default function BusinessReviews({ business, data }) {
   return (
     <section className="biz-reviews" aria-label="Reviews">
       <BusinessGoogle business={business} onSynced={data.reload} />
+      {!BUSINESS_OUTBOUND_ENABLED && <p className="biz-note">You can draft replies. Posting to Google is paused pending verification.</p>}
       <div className="biz-funnel" aria-label="Review requests">
         {funnel.map(([label, value]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}
       </div>
@@ -66,7 +68,7 @@ export default function BusinessReviews({ business, data }) {
                     <textarea className="input" rows={2} placeholder="Write a reply" value={value} onChange={(e) => setDrafts((d) => ({ ...d, [r.id]: e.target.value }))} />
                     <div className="biz-actions">
                       <button className="btn btn--sm" type="button" disabled={busy === r.id} onClick={() => draft(r)}><i className="ti ti-sparkles" /> Draft</button>
-                      <button className="btn btn--sm btn--accent" type="button" disabled={busy === r.id || !value.trim()} onClick={() => post(r)}>Post reply</button>
+                      {BUSINESS_OUTBOUND_ENABLED && <button className="btn btn--sm btn--accent" type="button" disabled={busy === r.id || !value.trim()} onClick={() => post(r)}>Post reply</button>}
                     </div>
                   </div>
                 )}

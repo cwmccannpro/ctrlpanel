@@ -4,7 +4,7 @@ import { useWorkspace } from '../WorkspaceProvider.jsx';
 import { useToast } from '../Toaster.jsx';
 import BusinessDelete from './BusinessDelete.jsx';
 import { businessApi, embedSnippet, publicFormUrl, removeBusiness, saveRow } from '../../lib/businessStore.js';
-import { DEFAULT_STAGES, LOST, WON, isEmail, normalizePhone, stagesOf } from '../../lib/business.js';
+import { DEFAULT_STAGES, LOST, WON, OUTBOUND_PAUSED, isEmail, normalizePhone, stagesOf } from '../../lib/business.js';
 
 const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu', 'Europe/London', 'Australia/Sydney'];
 
@@ -79,6 +79,7 @@ export default function BusinessSettings({ business, project, data, onEditTabs }
         </div>
       )}
 
+      {!setup?.outboundEnabled && <p className="biz-note">{OUTBOUND_PAUSED}</p>}
       {setup && (
         <ul className="biz-setup" aria-label="Server setup">
           {[['email', 'Email sending (Resend)'], ['sms', 'Texting (Twilio)'], ['google', 'Google Business Profile sign-in'], ['ai', 'AI reply drafts']].map(([key, label]) => (

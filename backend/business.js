@@ -19,6 +19,7 @@ import { verifyUserToken } from './google.js';
 import { draftReviewReply } from './claude.js';
 import { reserveAi, spendFromUsage } from './aiGuard.js';
 import {
+  BUSINESS_OUTBOUND_ENABLED, OUTBOUND_PAUSED, hasOutboundSteps,
   DAILY_CAPS, DEFAULT_FORM_FIELDS, WON, businessDay, firstName, isEmail, matchesTrigger, newReviewToken,
   normalizePhone, outsideQuietHours, renderTemplate, stagesOf, staleDeals, validateSubmission, waitMs,
 } from '../src/lib/business.js';
@@ -122,7 +123,11 @@ async function sendSms(message, business, fetcher) {
 
 /* ---------------- handler ---------------- */
 
-export function createBusinessHandler({ verify = verifyUserToken, database, fetcher = (...a) => fetch(...a), now = () => Date.now(), generate } = {}) {
+export function createBusinessHandler({ verify = verifyUserToken, database, fetcher = (...a) => fetch(...a), now = () => Date.now(), generate, outboundEnabled = BUSINESS_OUTBOUND_ENABLED } = {}) {
+  // Only the in-memory provider tests opt in. Neither HTTP input nor provider keys control this.
+  function requireOutbound() {
+    if (!outboundEnabled) throw fail(OUTBOUND_PAUSED, 403, 'outbound_disabled');
+  }
   let cached = null;
   function db() {
     if (database) return database;
@@ -163,6 +168,8 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
     const started = [];
     for (const automation of automations || []) {
       if (!matchesTrigger(automation, event)) continue;
+      // Skip the whole workflow, including waits and stages that imply contact was made.
+      if (!outboundEnabled && hasOutboundSteps(automation)) continue;
       const subject = ids.review_id ? ['review_id', ids.review_id] : ids.deal_id ? ['deal_id', ids.deal_id] : ids.contact_id ? ['contact_id', ids.contact_id] : null;
       if (subject && !automation.trigger?.reentry) {
         let dup = db().from('business_automation_runs').select('id').eq('user_id', business.user_id).eq('automation_id', automation.id).eq(subject[0], subject[1]).neq('status', 'cancelled');
@@ -181,6 +188,7 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
   }
 
   async function queueMessage(business, contact, channel, { subject, body }) {
+    requireOutbound();
     const to = channel === 'email' ? (isEmail(contact?.email) ? contact.email.trim() : null) : normalizePhone(contact?.phone);
     const optedIn = channel === 'email' ? contact?.email_opt_in !== false : contact?.sms_opt_in !== false;
     const base = { user_id: business.user_id, business_id: business.id, contact_id: contact?.id || null, channel, subject: subject || null, body };
@@ -217,6 +225,7 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
   }
 
   async function requestReview(business, contact, deal, { body, channel, origin } = {}) {
+    requireOutbound();
     if (!contact) throw fail('Pick a contact to ask for a review.');
     if (!business.review_url) throw fail('Add the Google review link in Business settings first.');
     const token = newReviewToken();
@@ -291,12 +300,24 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
 
   /** Runs due steps: each run is claimed (waiting → running) so two ticks never run it twice. */
   async function processRuns({ userId, businessId, limit = 50, origin } = {}) {
-    let query = db().from('business_automation_runs').select('*').eq('status', 'waiting').lte('run_at', iso(now())).order('run_at', { ascending: true }).limit(limit);
-    if (userId) query = query.eq('user_id', userId);
-    if (businessId) query = query.eq('business_id', businessId);
-    const due = await q(query);
+    // Filter before claiming so held deliveries don't consume the internal workflow limit.
+    // Collect all candidates before changing any statuses, which would shift page offsets.
+    const due = [];
+    const cutoff = iso(now());
+    for (let offset = 0; due.length < limit; offset += limit) {
+      let query = db().from('business_automation_runs').select('*,business_automations(steps)')
+        .eq('status', 'waiting').lte('run_at', cutoff).order('run_at').order('id').range(offset, offset + limit - 1);
+      if (userId) query = query.eq('user_id', userId);
+      if (businessId) query = query.eq('business_id', businessId);
+      const page = await q(query);
+      for (const row of page) {
+        if (outboundEnabled || !hasOutboundSteps(row.business_automations)) due.push(row);
+        if (due.length === limit) break;
+      }
+      if (page.length < limit) break;
+    }
     let processed = 0;
-    for (const candidate of due || []) {
+    for (const candidate of due) {
       const claimed = await q(db().from('business_automation_runs').update({ status: 'running' }).eq('id', candidate.id).eq('status', 'waiting').select('*'));
       if (!claimed?.length) continue;
       const run = claimed[0];
@@ -304,6 +325,10 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
       try {
         const business = await getBusiness(run.user_id, run.business_id);
         const automation = await getRow('business_automations', business, run.automation_id);
+        if (!outboundEnabled && hasOutboundSteps(automation)) {
+          await q(db().from('business_automation_runs').update({ status: 'waiting' }).eq('id', run.id));
+          continue;
+        }
         if (!automation || !automation.enabled) {
           await db().from('business_automation_runs').update({ status: 'cancelled' }).eq('id', run.id);
           continue;
@@ -340,6 +365,7 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
 
   /** Sends queued email/SMS. Unconfigured channels and caps are recorded, never retried silently. */
   async function deliverMessages({ userId, limit = 50 } = {}) {
+    if (!outboundEnabled) return 0;
     let query = db().from('business_messages').select('*').eq('status', 'queued').lte('send_after', iso(now())).order('send_after', { ascending: true }).limit(limit);
     if (userId) query = query.eq('user_id', userId);
     const due = await q(query);
@@ -448,6 +474,7 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
   }
 
   async function postGoogleReply(business, review, reply) {
+    requireOutbound();
     const comment = text(reply, 4000);
     if (!comment) throw fail('Write a reply first.');
     const row = await googleRow(business);
@@ -544,7 +571,7 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
     const method = request.method;
     const body = method === 'GET' ? {} : await request.json().catch(() => ({}));
     const origin = publicOrigin(request);
-    if (action === 'setup' && method === 'GET') return { ...businessSetup(), origin };
+    if (action === 'setup' && method === 'GET') return { ...businessSetup(), outboundEnabled, origin };
     if (action === 'run' && method === 'POST') {
       const runs = await processRuns({ userId: user.id, origin });
       const sent = await deliverMessages({ userId: user.id });
@@ -552,6 +579,8 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
     }
     const businessId = method === 'GET' ? url.searchParams.get('business') : body.businessId;
     const business = await getBusiness(user.id, businessId);
+
+    if (method === 'POST' && ['send', 'review-request', 'google/reply'].includes(action)) requireOutbound();
 
     if (action === 'event' && method === 'POST') {
       if (!BROWSER_EVENTS.has(body.type)) throw fail('Unknown event.');

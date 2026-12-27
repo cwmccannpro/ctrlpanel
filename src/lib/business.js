@@ -9,6 +9,15 @@ export const STALE_DAYS = 7;
 export const QUIET_HOURS = { start: 21, end: 8 }; // no SMS from 9 PM to 8 AM, business time
 export const DAILY_CAPS = { email: 300, sms: 100 };
 
+// Release gate. Credentials and saved automation settings must never enable delivery.
+export const BUSINESS_OUTBOUND_ENABLED = false;
+export const OUTBOUND_PAUSED = 'Email, texts, review requests and Google replies are paused pending verification.';
+export function hasOutboundSteps(automation) {
+  return Array.isArray(automation?.steps) && automation.steps.some(step =>
+    ['send_email', 'send_sms', 'send_review_request'].includes(step?.type)
+    || (step?.type === 'draft_review_reply' && Number(step.autoPostMin) > 0));
+}
+
 export const TRIGGERS = {
   form_submitted: 'A lead form is submitted',
   contact_created: 'A contact is added',

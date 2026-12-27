@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { businessStats, isOpenStage, money, needsAttention, stagesOf } from '../../lib/business.js';
+import { BUSINESS_OUTBOUND_ENABLED, hasOutboundSteps, businessStats, isOpenStage, money, needsAttention, stagesOf } from '../../lib/business.js';
 import { workspacePath } from '../../lib/projectRoutes.js';
 import { timeAgo } from '../../lib/helpers.js';
 import { useBusinessScope } from './BusinessScope.jsx';
@@ -75,7 +75,7 @@ export default function ProjectBusinessWidget({ project, widget }) {
       return <>
         <ul className="project-widget-list">
           {data.automations.map((a) => <li key={a.id} className={`project-task-row${a.enabled ? '' : ' is-off'}`}>
-            <span>{a.name}</span><span className="list-row-meta">{a.enabled ? `${a.runs || 0}×` : 'off'}</span>
+            <span>{a.name}</span><span className="list-row-meta">{!BUSINESS_OUTBOUND_ENABLED && hasOutboundSteps(a) ? 'Paused' : a.enabled ? `${a.runs || 0}×` : 'off'}</span>
           </li>)}
         </ul>
         {failed.length > 0 && <p className="project-error">{failed.length} message{failed.length === 1 ? '' : 's'} not sent. {failed[0].error || ''}</p>}
