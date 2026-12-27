@@ -5,6 +5,7 @@ import { useWorkspace } from '../components/WorkspaceProvider.jsx';
 import { useToast } from '../components/Toaster.jsx';
 import ProjectSettings from '../components/ProjectSettings.jsx';
 import BusinessCreate from '../components/business/BusinessCreate.jsx';
+import BusinessDelete from '../components/business/BusinessDelete.jsx';
 import BusinessList from '../components/business/BusinessList.jsx';
 import BusinessNeeds from '../components/business/BusinessNeeds.jsx';
 import BusinessNumbers from '../components/business/BusinessNumbers.jsx';
@@ -32,6 +33,8 @@ export default function Businesses() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(null);
   const [tabsFor, setTabsFor] = useState(null); // { project, business }
+  const [selected, setSelected] = useState([]); // project ids
+  const [deleting, setDeleting] = useState(null); // projects to confirm
   const search = useRef(null);
   const data = useBusinessData();
   const rows = useMemo(() => projects.rows.filter((project) => project.kind === 'business'), [projects.rows]);
@@ -41,6 +44,8 @@ export default function Businesses() {
   const status = PROJECT_STATUSES.includes(params.get('status')) ? params.get('status') : 'all';
   const counts = statusCounts(rows);
   const visible = sortProjects(filterProjects(rows, { status, query }), 'name', signals, pinned);
+  // Only what is on screen can be acted on, so a filter never hides something about to be deleted.
+  const chosen = visible.filter((project) => selected.includes(project.id));
 
   // ?new=1 (command palette, dashboard) opens the dialog once.
   useEffect(() => {
@@ -73,13 +78,6 @@ export default function Businesses() {
     const { error } = await projects.patch(id, { status: next });
     if (!error) toast({ message: `“${project.name}” moved to ${next}`, action: { label: 'Undo', onClick: () => projects.patch(id, { status: previous }) } });
   }
-  async function remove(project) {
-    if (!window.confirm(`Delete “${project.name}”? Its contacts, deals, reviews and automations are deleted too. Notes and tasks stay.`)) return;
-    const { error } = await projects.remove(project.id);
-    if (error) return;
-    toast(`Deleted “${project.name}”`);
-    data.reload();
-  }
   async function saveDetails(project, changes) {
     const { error } = await projects.patch(project.id, changes);
     if (error) throw new Error(error.message);
@@ -94,7 +92,7 @@ export default function Businesses() {
     { label: pinned.includes(project.id) ? 'Unpin' : 'Pin to top', icon: pinned.includes(project.id) ? 'ti-pinned-off' : 'ti-pin',
       onClick: () => updateUiPreferences('projects', { pinned: togglePinned(pinned, project.id) }).catch(() => toast({ tone: 'error', message: 'Could not save the pin.' })) },
     'divider',
-    { label: 'Delete', icon: 'ti-trash', danger: true, onClick: () => remove(project) },
+    { label: 'Delete…', icon: 'ti-trash', danger: true, onClick: () => setDeleting([project]) },
   ];
 
   return (
@@ -139,10 +137,21 @@ export default function Businesses() {
             <h2>Nothing matches</h2>
             <button type="button" className="btn" onClick={() => { setQuery(''); setStatusFilter('all'); }}>Clear filters</button>
           </div>
-        ) : <BusinessList rows={visible} data={data} signals={signals} pinned={pinned} menuItems={menuItems} onStatus={changeStatus} />}
+        ) : <>
+          {chosen.length > 0 && (
+            <div className="biz-selection" role="toolbar" aria-label="Selected businesses">
+              <span aria-live="polite">{chosen.length} selected</span>
+              <button type="button" className="btn btn--sm btn--ghost" onClick={() => setSelected([])}>Clear</button>
+              <button type="button" className="btn btn--sm btn--danger" onClick={() => setDeleting(chosen)}><i className="ti ti-trash" aria-hidden="true" /> Delete</button>
+            </div>
+          )}
+          <BusinessList rows={visible} data={data} signals={signals} pinned={pinned} menuItems={menuItems} onStatus={changeStatus}
+            selected={chosen.map((project) => project.id)} onSelect={setSelected} onDelete={(project) => setDeleting([project])} />
+        </>}
 
       {creating && <BusinessCreate onClose={() => setCreating(false)} />}
       {tabsFor && <BusinessTabsEditor {...tabsFor} onClose={() => setTabsFor(null)} />}
+      {deleting && <BusinessDelete projects={deleting} onClose={() => setDeleting(null)} onDeleted={() => setSelected([])} />}
       {editing && <ProjectSettings project={editing} onClose={() => setEditing(null)} onSave={(changes) => saveDetails(editing, changes)}
         onDelete={async () => { const { error } = await projects.remove(editing.id); if (error) throw new Error(error.message); data.reload(); }} />}
     </div>

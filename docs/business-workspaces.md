@@ -11,6 +11,11 @@ The same queue is the `agency` dashboard panel and the `business` project widget
 Just tasks, Everything. Contact details, starting from an existing project, and setup tasks are under More details.
 "Create and add another" keeps the dialog open. A plain project becomes a business from its row menu.
 
+## Deleting businesses
+
+Use the trash button on a row, tick several and press **Delete**, or use Business setup. Contacts, deals, reviews and
+automations go for good. Notes and tasks stay, unless you also tick the business's own task board.
+
 ## Tabs
 
 Each business shows only the tabs you pick: CRM (pipeline, contacts, sheet), Task board, Reviews, Automations, Notes,

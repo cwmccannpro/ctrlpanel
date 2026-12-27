@@ -143,6 +143,21 @@ export async function createChannel(project, { boards = [] } = {}) {
   return list;
 }
 
+/**
+ * Deletes businesses with everything in them. Notes stay, and so do tasks unless `boards` lists the
+ * businesses' own task boards to delete too (a shared board is never passed here; see ownBoard).
+ */
+export async function deleteBusinesses(projects, boards = []) {
+  must(await supabase.from('projects').delete().in('id', projects.map((p) => p.id)).select('id'), 'Could not delete. Nothing was changed.');
+  const tables = ['projects', 'businesses', 'knowledge_notes'];
+  try {
+    if (boards.length) {
+      tables.push('boards', 'tasks');
+      must(await supabase.from('boards').delete().in('id', boards.map((b) => b.id)).select('id'), 'Deleted, but the task boards could not be removed. They are still in To Do.');
+    }
+  } finally { tables.forEach(notifyDataChanged); }
+}
+
 /** Removes the business layer (contacts, deals, reviews…) but keeps the project and its tasks. */
 export async function removeBusiness(business) {
   must(await supabase.from('businesses').delete().eq('id', business.id), 'Could not turn off business tools.');

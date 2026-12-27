@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../WorkspaceProvider.jsx';
 import { useToast } from '../Toaster.jsx';
+import BusinessDelete from './BusinessDelete.jsx';
 import { businessApi, embedSnippet, publicFormUrl, removeBusiness, saveRow } from '../../lib/businessStore.js';
 import { DEFAULT_STAGES, LOST, WON, isEmail, normalizePhone, stagesOf } from '../../lib/business.js';
 
@@ -9,6 +11,7 @@ const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America
 /** Sending identity, review link, lead form, pipeline stages and what the server has set up. */
 export default function BusinessSettings({ business, project, data, onEditTabs }) {
   const toast = useToast();
+  const navigate = useNavigate();
   const { projects } = useWorkspace();
   const form = data.forms.find((f) => f.business_id === business.id);
   const [draft, setDraft] = useState({
@@ -18,6 +21,7 @@ export default function BusinessSettings({ business, project, data, onEditTabs }
   const [setup, setSetup] = useState(null);
   const [busy, setBusy] = useState(false);
   const [confirmOff, setConfirmOff] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   useEffect(() => { businessApi.setup().then(setSetup).catch(() => setSetup(null)); }, []);
   const set = (fields) => setDraft((d) => ({ ...d, ...fields }));
 
@@ -85,11 +89,13 @@ export default function BusinessSettings({ business, project, data, onEditTabs }
 
       <div className="biz-danger">
         {!confirmOff
-          ? <button className="btn btn--sm btn--ghost" type="button" onClick={() => setConfirmOff(true)}>Turn back into a project…</button>
+          ? <><button className="btn btn--sm btn--danger" type="button" onClick={() => setDeleting(true)}><i className="ti ti-trash" aria-hidden="true" /> Delete business</button>
+            <button className="btn btn--sm btn--ghost" type="button" onClick={() => setConfirmOff(true)}>Turn back into a project…</button></>
           : <><span>This deletes this business's contacts, deals, timeline, automations and reviews. Its notes and tasks stay, in Projects.</span>
             <button className="btn btn--sm btn--danger" type="button" onClick={turnOff}>Delete and turn back</button>
             <button className="btn btn--sm btn--ghost" type="button" onClick={() => setConfirmOff(false)}>Cancel</button></>}
       </div>
+      {deleting && <BusinessDelete projects={[project]} onClose={() => setDeleting(false)} onDeleted={() => navigate('/businesses')} />}
     </section>
   );
 }

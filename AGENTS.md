@@ -12,6 +12,9 @@
   running. Edit with `BusinessTabsEditor`; defaults for new businesses are in `ui_preferences.businesses.tabs`.
 - **New business** needs only a name and tabs. `createBusiness` sets up only what the tabs need (starter automations,
   own board), and setup tasks are opt-in.
+- **Deleting**: `BusinessDelete` (row trash button, tick several, row menu, Business setup) confirms and calls
+  `deleteBusinesses`. Notes and tasks stay unless "Also delete its task board" is ticked; only a business's own board
+  (`ownBoard`) is ever offered, never a shared one.
 - **Task board tab**: a business has its own board (`boards.project_id`) or, if older, its column on the shared Clients
   board until "Move them to its own board" is pressed. `ownBoard` / `tasksOfProject` in `lib/links.js` handle both.
 - To add a tab type: add it to `TAB_TYPES`, render it in `BusinessTab.jsx` or `ProjectDetail.jsx`, and give related

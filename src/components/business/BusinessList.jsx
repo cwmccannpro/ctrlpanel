@@ -7,11 +7,17 @@ import ProjectMenu from '../projects/ProjectMenu.jsx';
 import ProjectSignalChips from '../projects/ProjectSignalChips.jsx';
 
 /** One row per business: its tabs as shortcuts, status, tasks and the numbers to check first. */
-export default function BusinessList({ rows, data, signals, pinned, menuItems, onStatus }) {
+export default function BusinessList({ rows, data, signals, pinned, menuItems, onStatus, selected, onSelect, onDelete }) {
   const businessOf = new Map(data.businesses.map((b) => [b.project_id, b]));
+  const all = selected.length === rows.length;
+  const toggle = (id) => onSelect(selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id]);
   return (
     <div className="plist biz-list" role="table" aria-label="Businesses">
       <div className="plist-row plist-head" role="row">
+        <span role="columnheader" className="biz-list-check">
+          <input type="checkbox" checked={all} aria-label="Select all businesses" ref={(el) => { if (el) el.indeterminate = selected.length > 0 && !all; }}
+            onChange={() => onSelect(all ? [] : rows.map((project) => project.id))} />
+        </span>
         <span role="columnheader">Business</span>
         <span role="columnheader">Status</span>
         <span role="columnheader" className="plist-hide-sm">Tasks</span>
@@ -26,7 +32,8 @@ export default function BusinessList({ rows, data, signals, pinned, menuItems, o
         const uses = (id) => tabs.some((tab) => tab.id === id);
         const stats = business && businessStats(data, { businessId: business.id });
         return (
-          <div key={project.id} role="row" className="plist-row plist-item" style={{ '--pcolor': projectColor(project.color) }}>
+          <div key={project.id} role="row" className={`plist-row plist-item${selected.includes(project.id) ? ' is-selected' : ''}`} style={{ '--pcolor': projectColor(project.color) }}>
+            <span role="cell" className="biz-list-check"><input type="checkbox" checked={selected.includes(project.id)} aria-label={`Select ${project.name}`} onChange={() => toggle(project.id)} /></span>
             <span role="cell" className="plist-name">
               <span className="pcolor-bar" aria-hidden="true" />
               <span className="plist-name-text">
@@ -53,7 +60,10 @@ export default function BusinessList({ rows, data, signals, pinned, menuItems, o
             <span role="cell" className="plist-hide-md plist-muted">{uses('crm') ? stats.leads : '—'}</span>
             <span role="cell" className="plist-hide-md plist-muted">{uses('crm') ? money(stats.pipeline) : '—'}</span>
             <span role="cell" className="plist-hide-md plist-muted">{uses('reviews') && stats.rating ? `${stats.rating}★` : '—'}</span>
-            <span role="cell" className="plist-actions"><ProjectMenu items={menuItems(project, business)} label={`Actions for ${project.name}`} /></span>
+            <span role="cell" className="plist-actions">
+              <button type="button" className="btn btn--ghost btn--icon biz-list-delete" title="Delete" aria-label={`Delete ${project.name}`} onClick={() => onDelete(project)}><i className="ti ti-trash" aria-hidden="true" /></button>
+              <ProjectMenu items={menuItems(project, business)} label={`Actions for ${project.name}`} />
+            </span>
           </div>
         );
       })}
