@@ -7,7 +7,7 @@
   border-radius: 28px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  padding: 4px;
+  padding: 2px 4px;
   position: relative;
   isolation: isolate;
   z-index: 50;
@@ -24,7 +24,7 @@
 .bubble-nav :is(a,button) {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   background: transparent; color: var(--text-primary); font: inherit; font-size: 13px;
-  border: 0; cursor: pointer; text-decoration: none; min-height: 34px;
+  border: 0; cursor: pointer; text-decoration: none; min-height: 30px;
 }
 .bubble-nav > :is(button,a) { flex: none; width: 36px; border-radius: 999px; margin: 0; }
 .bubble-nav > .sidebar-create, .bubble-nav > a { order: 2; }
@@ -87,7 +87,7 @@
 }
 .app-main { container: workspace / inline-size; }
 .app-main .app-topbar {
-  height: 76px; padding-inline: 26px; gap: 14px;
+  height: 40px; min-height: 0; padding-inline: 26px; gap: 12px;
   display: flex;
 }
 .topbar-identity { margin-right: auto; min-width: 0; font-family: 'EB Garamond', Garamond, serif; }
@@ -104,6 +104,10 @@
 .topbar-date time {
   border-left: 1px solid var(--border-bright); padding-left: 10px; letter-spacing: .02em;
 }
+/* In the bar everything sits on one line; the sidebar keeps the stacked version. */
+.app-topbar .topbar-identity { display: flex; align-items: baseline; gap: 10px; flex: none; margin-right: 0; }
+.app-topbar .topbar-name { font-size: 18px; }
+.app-topbar .topbar-date { margin: 0; font-size: 14px; }
 .sidebar-brand .topbar-identity { flex: 1; container: identity / inline-size; }
 .sidebar-brand .topbar-name { font-size: clamp(16px, 12cqi, 23px); }
 .sidebar-brand .topbar-date { gap: 6px; font-size: 14px; }
@@ -117,7 +121,7 @@
   .sidebar-brand .topbar-date time { border: 0; padding: 0; }
 }
 .app-topbar .topbar-search {
-  width: 168px; height: 34px; padding: 0 8px 0 12px; margin: 0; gap: 10px;
+  width: 168px; height: 28px; padding: 0 8px 0 12px; margin: 0; gap: 10px;
   border-radius: 999px; border: 1px solid var(--border-bright);
   background: var(--bg-surface); font-size: 13px;
 }
@@ -126,7 +130,7 @@
 .app-topbar .topbar-search:is(:hover,:focus-visible) { border-color: var(--text-muted); color: var(--text-primary); }
 .account-menu { position: relative; justify-self: end; z-index: 70; }
 .account-photo {
-  display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
   border-radius: 50%; border: 1px solid color-mix(in srgb,var(--accent) 38%,var(--border));
   color: var(--text-primary); background: var(--accent-dim);
   font-family: inherit; font-weight: 600; font-size: 11px; cursor: pointer;
@@ -147,8 +151,7 @@
 .account-options :is(a,button):hover { background: var(--bg-elevated); }
 @container workspace (max-width: 1080px) {
   .app-main .app-topbar { display: flex; padding-inline: 14px; gap: 10px; }
-  .topbar-identity { margin-right: auto; }
-  .app-topbar > :not(.topbar-identity) { flex-shrink: 0; }
+  .app-topbar > :not(.pinned-links) { flex-shrink: 0; }
   .app-topbar .topbar-search { width: min(25cqw, 168px); }
 }
 @container workspace (max-width: 835px) {
@@ -157,16 +160,14 @@
 }
 @container workspace (max-width: 600px) {
   .app-main .app-topbar { gap: 6px; padding-inline: 10px; }
-  .app-main .app-topbar { height: 64px; }
-  .topbar-name { font-size: 20px; }
-  .topbar-date { gap: 7px; font-size: 14px; }
+  .app-topbar .topbar-name { display: none; }
+  .topbar-date { gap: 7px; }
   .topbar-date time { padding-left: 7px; }
-  .app-topbar .topbar-search { width: 36px; justify-content: center; padding: 0; }
+  .app-topbar .topbar-search { width: 32px; justify-content: center; padding: 0; }
   .app-topbar .topbar-search-label { display: none; }
 }
 @container workspace (max-width: 365px) {
-  .topbar-name { font-size: 18px; }
-  .topbar-date { font-size: 13px; }
+  .app-topbar .topbar-date { font-size: 13px; }
 }
 
 
@@ -194,7 +195,6 @@
 
 @container workspace (max-width: 360px) {
   .app-topbar .topbar-menu { margin-right: 0; }
-  .app-topbar:has(.topbar-menu) .topbar-name { font-size: 16px; }
 }
 
 .project-nav-item { display: grid; grid-template-columns: minmax(0, 1fr) 36px; align-items: center; }
@@ -207,3 +207,11 @@
   color: var(--text-secondary); border-radius: 10px;
 }
 .project-nav-item > button:hover { color: var(--text-primary); background: var(--bg-elevated); }
+
+/* Touch keeps comfortable targets, so the bar is a little taller there. */
+@media (max-width: 760px), (pointer: coarse) {
+  .app-main .app-topbar { height: 46px; }
+  .app-topbar :is(.account-photo,.topbar-search) { height: 40px; }
+  .app-topbar .account-photo { width: 40px; }
+  .app-topbar .topbar-search { min-width: 40px; }
+}

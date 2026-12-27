@@ -5,6 +5,13 @@
   `BUSINESS_OUTBOUND_ENABLED` release gate covers email, SMS, review requests and posting Google replies.
   No provider key, saved trigger or browser request may override it. Keep existing waiting work intact.
 
+## Short top bar + pinned links (2026-12-27)
+- The top bar is one 40px line (46px on phones/touch): name, date and time, pinned links, search, account. Keep it one line.
+- **Pinned links** (`PinnedLinks.jsx`, `PinnedLinksEditor.jsx`, rules in `lib/pinnedLinks.js`): the owner's own websites plus
+  line separators in any position, saved in `ui_preferences.topbar` `{ items: [{id,label,url} | {id,line:true}], names }`. No migration.
+  Icons come from the address (`SITES`); unknown sites show a letter, so no favicon is ever fetched. Nothing is pinned by default.
+  Links that don't fit, and all links on a phone, are in the bookmarks menu. Tests: `tests/pinnedLinks.test.mjs`.
+
 ## Quick-capture widgets (2026-12-27)
 - Windows, iPhone, Mac and a plain page (`/widget`) add ideas to the owner's main board (`primaryBoard`), first list by
   default. One dispatcher, `backend/widget.js` (`/api/widget/tasks|move`), serves Express and the Worker.
