@@ -24,6 +24,7 @@ sys.path.insert(0, str(LOCAL / 'pydeps'))
 from bleak import BleakClient, BleakScanner
 from room_protocol import frames, NO_RESPONSE_PROFILES, SETTLE_SECONDS
 from room_tower import TowerSync
+from room_camera import send_snapshot
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -160,8 +161,24 @@ async def main():
         msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
     except OSError:
         return
+    camera_config = LOCAL / 'camera.json'
+    camera = json.loads(camera_config.read_text(encoding='utf-8-sig')) if camera_config.exists() else None
+    camera_task = None
     async def api(action, body=None):
-        return await asyncio.to_thread(relay, origin, key, action, body)
+        nonlocal camera_task
+        if camera_task and camera_task.done():
+            try:
+                camera_task.result()
+            except Exception as exc:
+                logging.warning('Webcam delivery failed (%s)', type(exc).__name__)
+            camera_task = None
+        if action == 'poll' and camera and not camera_task:
+            body = {'camera': True}
+        result = await asyncio.to_thread(relay, origin, key, action, body)
+        request_id = (result.get('camera') or {}).get('id') if action == 'poll' else None
+        if request_id and camera and not camera_task:
+            camera_task = asyncio.create_task(send_snapshot(camera, request_id, api))
+        return result
     task = None
     delay = 3
     discovery = DiscoveryCache(config['devices'])
@@ -201,6 +218,9 @@ async def main():
                 delay = min(30, delay*2)
             await asyncio.sleep(delay)
     finally:
+        if camera_task:
+            camera_task.cancel()
+            await asyncio.gather(camera_task, return_exceptions=True)
         if task:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)

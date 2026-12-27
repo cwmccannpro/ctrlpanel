@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { More, SummaryRows } from './HealthSummary.jsx';
 import Card from '../../components/shared/Card.jsx';
 import Badge from '../../components/shared/Badge.jsx';
 import Modal from '../../components/shared/Modal.jsx';
@@ -9,8 +10,8 @@ import { aiApi } from '../../lib/api.js';
 import { useAuth } from '../../components/AuthProvider.jsx';
 import { SUPPLEMENT_TIMINGS } from '../../lib/mockData.js';
 
-export default function Supplements({ embedded = false }) {
-  const { rows: supps, add, patch, remove } = useCrud('supplements');
+export default function Supplements({ embedded = false, overview }) {
+  const { rows: supps, add, patch, remove, loading, error } = useCrud('supplements');
   const { connectorKey } = useAuth();
   const [taken, setTaken] = useState(new Set());
   const [editing, setEditing] = useState(null);
@@ -72,7 +73,19 @@ export default function Supplements({ embedded = false }) {
     }
   };
 
-  return (
+  const enabled = supps.filter(s => s.enabled).sort((a,b) => SUPPLEMENT_TIMINGS.indexOf(a.timing) - SUPPLEMENT_TIMINGS.indexOf(b.timing));
+  return <>
+    {overview ? <div className="health-stack">
+      <div className="health-status">
+        <strong>{error ? 'Unavailable' : loading ? 'Loading…' : enabled.filter(s => taken.has(s.id)).length + '/' + enabled.length + ' taken'}</strong>
+        <button className="btn btn--sm" onClick={() => setEditing({ timing: 'Morning' })} aria-label="Add supplement"><i className="ti ti-plus" /> Add</button>
+      </div>
+      {enabled.length ? <SummaryRows label="supplements">{enabled.map(s =>
+        <button key={s.id} className="health-row" aria-pressed={taken.has(s.id)} onClick={() => toggleTaken(s.id)}>
+          <i className="ti ti-check" aria-hidden="true" /><span>{s.name}</span><small>{[s.dose, s.timing].filter(Boolean).join(' · ')}</small>
+        </button>)}</SummaryRows> : <div className="health-empty">{!error && !loading && 'No active supplements'}</div>}
+      <More section="supplements">Stack & interaction checker</More>
+    </div> :
     <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
@@ -149,6 +162,7 @@ export default function Supplements({ embedded = false }) {
       </Card>
 
 
+    </div>}
       {editing && (
         <Modal
           title={editing.id ? 'Edit Supplement' : 'Add Supplement'}
@@ -163,6 +177,5 @@ export default function Supplements({ embedded = false }) {
           <div className="field"><label className="field-label">Units remaining</label><input className="input" type="number" value={editing.units_remaining ?? ''} onChange={(e) => setEditing({ ...editing, units_remaining: e.target.value })} /></div>
         </Modal>
       )}
-    </div>
-  );
+  </>;
 }

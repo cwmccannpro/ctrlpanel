@@ -154,3 +154,31 @@ test('schema source contains identical additive migration, no browser access', (
   const schedules = readFileSync(new URL('../migrations/20261205-room-schedules.sql', import.meta.url), 'utf8');
   assert.ok(readFileSync(new URL('../supabase-schema.sql', import.meta.url), 'utf8').replaceAll('\r\n','\n').includes(schedules.replaceAll('\r\n','\n').trim()));
 });
+
+test('camera frames require the paired owner and an outstanding desktop capture, and are consumed once', async () => {
+  const deps = mock();
+  const digest = createHash('sha256').update(bridgeKey).digest('hex');
+  deps.client.from = table => {
+    assert.equal(table, 'room_controllers');
+    return { select: () => ({ eq: (field, value) => ({ maybeSingle: async () => ({
+      data: (field === 'user_id' && value === owner) || (field === 'key_hash' && value === digest) ? { key_hash: digest } : null,
+    }) }) }) };
+  };
+  const id = crypto.randomUUID();
+  const jpeg = Buffer.from([255, 216, 255, 217]).toString('base64');
+  const call = (path, token, extra) => handleRoomRequest(request(path, token, { id, ...extra }), deps);
+  assert.equal((await call('camera/request', 'other-session', { user_id: owner })).status, 403);
+  assert.equal((await call('camera/result', bridgeKey)).status, 401);
+  assert.equal((await call('bridge/camera', 'owner-session')).status, 401);
+  assert.equal((await call('camera/request', 'owner-session')).status, 200);
+  assert.equal((await call('bridge/camera', bridgeKey, { jpeg })).status, 409);
+  assert.deepEqual((await (await call('bridge/poll', bridgeKey, { camera: true })).json()).camera, { id });
+  assert.equal((await call('bridge/camera', bridgeKey, { jpeg })).status, 200);
+  const frame = await call('camera/result', 'owner-session');
+  assert.match(frame.headers.get('cache-control'), /no-store/);
+  assert.equal((await frame.json()).jpeg, jpeg);
+  assert.equal((await call('camera/result', 'owner-session')).status, 410);
+  await call('camera/request', 'owner-session');
+  await call('camera/stop', 'owner-session');
+  assert.deepEqual((await (await call('bridge/poll', bridgeKey, { camera: true })).json()).camera, {});
+});

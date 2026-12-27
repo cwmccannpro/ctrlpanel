@@ -111,7 +111,7 @@ async function authRequest(path, options = {}) {
 
 export const authApi = {
   get: (path, options) => authRequest(path, options),
-  post: (path, body) => authRequest(path, { method: 'POST', body: JSON.stringify(body || {}) }),
+  post: (path, body, options) => authRequest(path, { ...options, method: 'POST', body: JSON.stringify(body || {}) }),
   del: (path) => authRequest(path, { method: 'DELETE' }),
 };
 
