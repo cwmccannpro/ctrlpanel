@@ -5,7 +5,7 @@ import { useWorkspace } from './WorkspaceProvider.jsx';
 import { sheets } from '../lib/api.js';
 import { crmFollowups } from '../lib/dashboardStats.js';
 import { sheetCrmPriorities } from '../lib/projectCrmPriority.js';
-import { projectPath } from '../lib/projectRoutes.js';
+import { sheetPath } from '../lib/projectRoutes.js';
 import { useProjectContacts } from '../lib/useProjectContacts.js';
 import { getCachedMeta, getCachedSheet, setCachedMeta, setCachedSheet } from '../lib/sheetsCache.js';
 
@@ -70,6 +70,6 @@ export default function ProjectCrmPriority({ project }) {
           </li>)}
         </ul> : <p className="project-widget-empty">{empty}</p>}
     {error && queue.length > 0 && <p className="project-error" role="alert">{error} Showing last loaded rows.</p>}
-    <Link className="project-widget-link" to={projectPath(project.id, 'crm')}>{board ? 'Open CRM' : 'Set up CRM'}<i className="ti ti-arrow-right" /></Link>
+    <Link className="project-widget-link" to={sheetPath(project)}>{board ? 'Open CRM' : 'Set up CRM'}<i className="ti ti-arrow-right" /></Link>
   </div>;
 }

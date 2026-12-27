@@ -160,7 +160,7 @@ export async function executeTool(name, input = {}, { navigate, confirm } = {}) 
       case 'navigate_to': {
         const routes = {
           dashboard: '/', calendar: '/calendar', todo: '/calendar/board', habits: '/health#habits',
-          projects: '/projects', crm: '/crm',
+          projects: '/projects', businesses: '/businesses', crm: '/crm',
           health: '/health', nutrition: '/health#nutrition', supplements: '/health#supplements', fitness: '/health#fitness', weight: '/health#weight',
           networth: '/finance#assets', budget: '/finance#cashflow', investing: '/finance#investing',
           finance: '/finance', debt: '/finance',

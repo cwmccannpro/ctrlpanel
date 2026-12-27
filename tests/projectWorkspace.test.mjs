@@ -12,7 +12,8 @@ import { sheetCrmPriorities } from '../src/lib/projectCrmPriority.js';
 
 test('contextual CRM links lead to the linked project or the standalone CRM page', () => {
   const projects = [{ id: 'one', crm_board_id: 'linked' }];
-  assert.equal(projectCrmPath(projects, 'linked'), '/projects/one/crm');
+  assert.equal(projectCrmPath(projects, 'linked'), '/projects/one/contacts');
+  assert.equal(projectCrmPath([{ ...projects[0], kind: 'business' }], 'linked'), '/businesses/one/crm?view=sheet');
   assert.equal(projectCrmPath(projects, 'loose'), '/crm/loose');
 });
 
@@ -84,17 +85,34 @@ test('a project uses its own layout, else the template for its kind, else the de
   assert.equal(resolveProjectLayout(prefs, { id: 'x', kind: 'channel' }).source, 'default');
 });
 
-test('a business page lists its sections in one flat list, opposite to the main navigation', () => {
-  const ids = (project) => projectSections(project).map((s) => s.id);
-  assert.deepEqual(ids({ kind: 'business' }), ['', 'pipeline', 'contacts', 'reviews', 'automations', 'excalidraw', 'context', 'setup']);
+test('a business page lists the tabs it chose in one flat list, opposite to the main navigation', () => {
+  const ids = (project, tabs) => projectSections(project, tabs).map((s) => s.id);
+  assert.deepEqual(ids({ kind: 'business' }), ['', 'crm', 'tasks', 'reviews', 'automations', 'context', 'excalidraw', 'setup']);
+  assert.deepEqual(ids({ kind: 'business' }, [{ id: 'tasks' }, { id: 'crm' }]), ['', 'tasks', 'crm', 'setup']);
+  assert.deepEqual(ids({ kind: 'business' }, []), ['', 'setup']);
+  assert.deepEqual(ids({ kind: 'business' }, null), ['', 'setup'], 'nothing is guessed while tabs load');
   assert.deepEqual(ids({ kind: 'channel', crm_board_id: 'c' }), ['', 'contacts', 'channel', 'excalidraw', 'context']);
   assert.deepEqual(ids({ kind: 'project' }), ['', 'contacts', 'excalidraw', 'context']);
-  assert.equal(businessRedirect('settings'), 'setup');
-  assert.equal(businessRedirect('reviews'), 'reviews');
-  assert.equal(businessRedirect(null), 'pipeline');
+  // Every link from the older layouts still lands somewhere sensible.
+  assert.equal(businessRedirect('pipeline'), 'crm');
+  assert.equal(businessRedirect('contacts'), 'crm?view=contacts');
+  assert.equal(businessRedirect('business'), '');
+  assert.equal(businessRedirect('business', 'settings'), 'setup');
+  assert.equal(businessRedirect('business', 'reviews'), 'reviews');
+  assert.equal(businessRedirect('nope'), '');
+  for (const tab of ['', 'crm', 'tasks', 'reviews', 'automations', 'context', 'excalidraw', 'setup']) assert.equal(businessRedirect(tab), null, tab);
   assert.equal(sectionsVertical({ layout: 'bubbles' }, false), true);
   assert.equal(sectionsVertical({ layout: 'sidebar' }, false), false);
   assert.equal(sectionsVertical({ layout: 'bubbles' }, true), false);
+});
+
+test('a business dashboard leaves out widgets for tabs it does not use', () => {
+  const business = (tabs) => ({ id: 'b', kind: 'business', tabs });
+  assert.equal(widgetFits('pipeline', business(['tasks'])), false);
+  assert.equal(widgetFits('pipeline', business(['crm'])), true);
+  assert.equal(widgetFits('needs', business(['reviews'])), true);
+  assert.equal(widgetFits('tasks', business([])), true);
+  assert.equal(widgetFits('pipeline', { id: 'b', kind: 'business' }), true, 'unknown tabs hide nothing');
 });
 
 test('project CRM priorities use dates, urgency, lead temperature, and open status', () => {

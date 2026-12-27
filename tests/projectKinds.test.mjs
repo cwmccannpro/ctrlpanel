@@ -43,10 +43,13 @@ test('the Content Factory prompt names the folder, template and publisher comman
   assert.match(contentFactoryPrompt('X', { autopilot: false }), /activity\.active false/);
 });
 
-test('Projects and Agency are one Business section', () => {
+test('businesses have their own section, apart from projects and channels', () => {
   assert.ok(!TOP_LINKS.some((link) => link.to === '/agency'));
-  const folder = sidebarNavigation().folders.find((f) => f.id === 'folder:projects');
-  assert.equal(folder.label, 'Business');
+  const { folders } = sidebarNavigation({ projects: [{ id: 'p', name: 'Site' }, { id: 'b', name: 'Acme', kind: 'business' }, { id: 'c', name: 'Shorts', kind: 'channel' }] });
+  const folder = (id) => folders.find((f) => f.id === id);
+  assert.equal(folder('folder:businesses').indexTo, '/businesses');
+  assert.deepEqual(folder('folder:businesses').items.map((i) => i.to), ['/businesses/b']);
+  assert.deepEqual(folder('folder:projects').items.map((i) => i.to), ['/projects/p', '/projects/c']);
   assert.ok(!PAGES.some((page) => page.to === '/agency'));
-  for (const kind of ['project', 'business', 'channel']) assert.ok(PAGES.some((page) => page.to === `/projects?new=${kind}`), kind);
+  for (const to of ['/businesses', '/businesses?new=1', '/projects?new=project', '/projects?new=channel']) assert.ok(PAGES.some((page) => page.to === to), to);
 });

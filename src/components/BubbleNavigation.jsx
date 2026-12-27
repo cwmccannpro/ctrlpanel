@@ -16,7 +16,8 @@ const shortcuts = {
   '/': [event, task, note],
   '/calendar': [event, task, { label: 'Task lists', to: '/calendar?view=tasks', icon: 'ti-list-check' },
     { label: 'Task board', to: '/calendar/board', icon: 'ti-layout-kanban' }],
-  '/projects': [{ label: 'New project', dialog: 'project' }],
+  '/businesses': [{ label: 'New business', dialog: 'business' }],
+  '/projects': [{ label: 'New project', dialog: 'project' }, { label: 'New channel', dialog: 'channel' }],
   '/health': [
     { label: 'Habits', to: '/health#habits', icon: 'ti-repeat' },
     { label: 'Log a meal', to: '/health?log=text' },

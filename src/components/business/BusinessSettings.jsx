@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useWorkspace } from '../WorkspaceProvider.jsx';
 import { useToast } from '../Toaster.jsx';
 import { businessApi, embedSnippet, publicFormUrl, removeBusiness, saveRow } from '../../lib/businessStore.js';
 import { DEFAULT_STAGES, LOST, WON, isEmail, normalizePhone, stagesOf } from '../../lib/business.js';
@@ -6,8 +7,9 @@ import { DEFAULT_STAGES, LOST, WON, isEmail, normalizePhone, stagesOf } from '..
 const ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu', 'Europe/London', 'Australia/Sydney'];
 
 /** Sending identity, review link, lead form, pipeline stages and what the server has set up. */
-export default function BusinessSettings({ business, data }) {
+export default function BusinessSettings({ business, project, data, onEditTabs }) {
   const toast = useToast();
+  const { projects } = useWorkspace();
   const form = data.forms.find((f) => f.business_id === business.id);
   const [draft, setDraft] = useState({
     name: business.name, kind: business.kind, timezone: business.timezone, email: business.email || '', phone: business.phone || '',
@@ -34,6 +36,7 @@ export default function BusinessSettings({ business, data }) {
         from_name: draft.from_name.trim() || null, sms_from: draft.sms_from ? normalizePhone(draft.sms_from) : null, review_url: draft.review_url.trim() || null,
         settings: { ...(business.settings || {}), stages },
       });
+      if (draft.name.trim() && draft.name.trim() !== project.name) await projects.patch(project.id, { name: draft.name.trim() });
       toast('Saved');
       await data.reload();
     } catch (error) { toast({ tone: 'error', message: error.message }); }
@@ -41,11 +44,12 @@ export default function BusinessSettings({ business, data }) {
   }
   const copy = (value, label) => navigator.clipboard?.writeText(value).then(() => toast(`${label} copied`), () => toast({ tone: 'error', message: 'Could not copy.' }));
   async function turnOff() {
-    try { await removeBusiness(business); toast('Business tools are off. Tasks and the project are kept.'); } catch (error) { toast({ tone: 'error', message: error.message }); }
+    try { await removeBusiness(business); toast('It is a project again. Its notes and tasks are kept.'); } catch (error) { toast({ tone: 'error', message: error.message }); }
   }
 
   return (
     <section className="biz-settings" aria-label="Business settings">
+      <div><button className="btn btn--sm" type="button" onClick={onEditTabs}><i className="ti ti-layout-navbar" aria-hidden="true" /> Edit tabs</button></div>
       <form className="biz-settings-grid" onSubmit={save}>
         <label className="field"><span className="field-label">Business name</span><input className="input" value={draft.name} onChange={(e) => set({ name: e.target.value })} maxLength={120} /></label>
         <label className="field"><span className="field-label">Whose business</span>
@@ -81,9 +85,9 @@ export default function BusinessSettings({ business, data }) {
 
       <div className="biz-danger">
         {!confirmOff
-          ? <button className="btn btn--sm btn--ghost" type="button" onClick={() => setConfirmOff(true)}>Turn off business tools…</button>
-          : <><span>This deletes this business's contacts, deals, timeline, automations and reviews. The project and its tasks stay.</span>
-            <button className="btn btn--sm btn--danger" type="button" onClick={turnOff}>Turn off and delete</button>
+          ? <button className="btn btn--sm btn--ghost" type="button" onClick={() => setConfirmOff(true)}>Turn back into a project…</button>
+          : <><span>This deletes this business's contacts, deals, timeline, automations and reviews. Its notes and tasks stay, in Projects.</span>
+            <button className="btn btn--sm btn--danger" type="button" onClick={turnOff}>Delete and turn back</button>
             <button className="btn btn--sm btn--ghost" type="button" onClick={() => setConfirmOff(false)}>Cancel</button></>}
       </div>
     </section>

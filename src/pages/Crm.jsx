@@ -1,10 +1,10 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import ProjectCrm from '../components/ProjectCrm.jsx';
 import { useWorkspace } from '../components/WorkspaceProvider.jsx';
-import { crmPath, projectPath } from '../lib/projectRoutes.js';
+import { crmPath, sheetPath } from '../lib/projectRoutes.js';
 
 /**
- * CRM sheets live inside their project's Contacts section. This page is only the way in for
+ * CRM sheets live inside their project's Contacts section, or their business's CRM tab. This page is only the way in for
  * old links and for sheets not linked to a project yet (each offers "Link to project").
  */
 export default function Crm() {
@@ -12,7 +12,7 @@ export default function Crm() {
   const navigate = useNavigate();
   const { projects } = useWorkspace();
   const owner = boardId && projects.rows.find((project) => project.crm_board_id === boardId);
-  if (owner) return <Navigate replace to={projectPath(owner.id, 'contacts')} />;
+  if (owner) return <Navigate replace to={sheetPath(owner)} />;
 
   return (
     <div className="fade-in">

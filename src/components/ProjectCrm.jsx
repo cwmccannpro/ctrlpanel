@@ -8,7 +8,7 @@ import { useWorkspace } from './WorkspaceProvider.jsx';
 import { update, insert, remove, linkProjectCrm } from '../lib/supabase.js';
 import { clearSheetCache } from '../lib/sheetsCache.js';
 import { useProjectContacts } from '../lib/useProjectContacts.js';
-import { crmPath, projectPath } from '../lib/projectRoutes.js';
+import { crmPath, sheetPath } from '../lib/projectRoutes.js';
 import Modal from './shared/Modal.jsx';
 import '../styles/crm.css';
 
@@ -162,7 +162,7 @@ function CrmProjectLinks({ board, projects, linkedProjects, onClose }) {
         throw new Error('This project is no longer available to link. Choose another project.');
       }
       projects.setRows((rows) => rows.map((project) => project.id === projectId ? { ...project, crm_board_id: board.id } : project));
-      navigate(projectPath(projectId, 'contacts'));
+      navigate(sheetPath(projects.rows.find((project) => project.id === projectId) || { id: projectId }));
     } catch (failure) {
       setError(failure.message || 'Could not link this project.');
       setSaving(false);
@@ -172,7 +172,7 @@ function CrmProjectLinks({ board, projects, linkedProjects, onClose }) {
   return (
     <Modal title={linkedProjects.length ? 'Linked projects' : 'Link to project'} onClose={() => { if (!saving) onClose(); }}>
       {linkedProjects.map((project) => (
-        <Link className="list-row" key={project.id} to={projectPath(project.id, 'contacts')}>
+        <Link className="list-row" key={project.id} to={sheetPath(project)}>
           <span className="list-row-title">{project.name}</span><i className="ti ti-arrow-right" aria-hidden="true" />
         </Link>
       ))}

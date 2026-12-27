@@ -5,7 +5,7 @@
 //   tasks   → the project's linked To Do column (todo_board_id + todo_column_name)
 //   notes   → knowledge_notes.project_id
 // Nothing here is invented: a project without a linked column simply reports `linked: false`.
-import { projectDigest } from './links.js';
+import { projectDigest, tasksOfProject } from './links.js';
 
 export const PROJECT_STATUSES = ['Active', 'Paused', 'Complete'];
 export const PROJECT_VIEWS = ['list', 'board', 'grid'];
@@ -44,7 +44,7 @@ export function projectSignals({ projects = [], tasks = [], boards = [], notes =
   for (const project of projects) {
     const digest = projectDigest({ project, tasks, boards, notes, today, soonDays });
     const linked = Boolean(project.todo_board_id && project.todo_column_name);
-    const mine = linked ? tasks.filter((t) => t.board_id === project.todo_board_id && t.column_name === project.todo_column_name) : [];
+    const mine = tasksOfProject(tasks, project, boards);
     const nextTask = digest.overdue[0] || digest.dueSoon[0] || null;
     const health = !linked && !digest.notes.length ? 'idle'
       : digest.overdue.length ? 'overdue'
@@ -136,12 +136,11 @@ export const projectColor = (value) => (/^#[0-9a-f]{6}$/i.test(String(value || '
  * A project's recent history, newest first, built from what is stored: tasks added to its
  * column, notes edited, and the project's own creation.
  */
-export function projectActivity({ project, tasks = [], notes = [], limit = 12 }) {
+export function projectActivity({ project, tasks = [], notes = [], boards = [], limit = 12 }) {
   const items = [];
   if (project?.created_at) items.push({ id: `project:${project.id}`, kind: 'project', at: project.created_at, text: 'Project created' });
-  const linked = project?.todo_board_id && project?.todo_column_name;
-  for (const task of linked ? tasks : []) {
-    if (task.board_id !== project.todo_board_id || task.column_name !== project.todo_column_name || !task.created_at) continue;
+  for (const task of tasksOfProject(tasks, project, boards)) {
+    if (!task.created_at) continue;
     items.push({ id: `task:${task.id}`, kind: 'task', at: task.created_at, text: `Task added: ${task.title}`, taskId: task.id });
   }
   for (const note of notes) {

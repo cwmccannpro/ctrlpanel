@@ -7,8 +7,10 @@ import { notifyDataChanged } from './useData.js';
 import { DEFAULT_FORM_FIELDS, DEFAULT_STAGES, WON, newFormSlug, setupTasks, starterAutomations } from './business.js';
 import { doneColumn } from './commandPalette.js';
 import { CHANNEL_BOARD, channelSetupTasks } from './projectKinds.js';
+import { NEW_BUSINESS_TABS, hasTab, normalizeTabs, tabsOf } from './businessTabs.js';
 
 export const CLIENT_BOARD = 'Clients';
+export const OWN_BOARD_COLUMNS = ['To do', 'In progress', 'Done'];
 const DEFAULT_COLUMNS = ['Backlog', 'In Progress', 'Review', 'Done'];
 const CHILD_TABLES = ['business_contacts', 'business_deals', 'business_activities', 'business_reviews', 'business_review_requests', 'business_messages', 'business_automations', 'business_forms'];
 const LIMITS = { business_activities: 400, business_messages: 200, business_review_requests: 300 };
@@ -48,36 +50,86 @@ export async function ensureTaskList(project, name, boards, boardName = CLIENT_B
   return { board_id: board.id, column_name: column };
 }
 
+/** A business's own board: To do, In progress, Done. New tasks land in the first column. */
+async function createOwnBoard(project, name) {
+  const board = must(await supabase.from('boards').insert({ name: name.slice(0, 60), project_id: project.id, columns: OWN_BOARD_COLUMNS }).select().single(), 'Could not create the task board.');
+  must(await supabase.from('projects').update({ todo_board_id: board.id, todo_column_name: OWN_BOARD_COLUMNS[0] }).eq('id', project.id).select('id'), 'Could not link the task board.');
+  notifyDataChanged('boards');
+  notifyDataChanged('projects');
+  return { board_id: board.id, column_name: OWN_BOARD_COLUMNS[0] };
+}
+
+/** Moves a business from a column on a shared board to a board of its own, with that column's tasks (`moveTasks` off when another project uses the column too). */
+export async function giveOwnBoard(project, name, { moveTasks = true } = {}) {
+  const from = moveTasks && project.todo_board_id && project.todo_column_name ? { board_id: project.todo_board_id, column_name: project.todo_column_name } : null;
+  const list = await createOwnBoard(project, name);
+  if (from) {
+    must(await supabase.from('tasks').update(list).eq('board_id', from.board_id).eq('column_name', from.column_name).select('id'), 'The board is ready, but its tasks could not be moved. They are still in the old list.');
+    notifyDataChanged('tasks');
+  }
+  return list;
+}
+
+/** What a tab needs before it is useful. Runs once per tab: anything already there is left alone. */
+async function prepareTabs(business, project, ids, { boards = [] } = {}) {
+  const label = business.name;
+  const linked = project.todo_board_id && project.todo_column_name;
+  const list = ids.includes('tasks') && !linked ? await createOwnBoard(project, label) : await ensureTaskList(project, label, boards);
+  const isEmpty = async (table) => !must(await supabase.from(table).select('id').eq('business_id', business.id).limit(1)).length;
+  if (ids.includes('crm') && await isEmpty('business_forms')) {
+    must(await supabase.from('business_forms').insert({ business_id: business.id, slug: newFormSlug(label), name: 'Contact us', fields: DEFAULT_FORM_FIELDS, thank_you: 'Thanks! We will be in touch shortly.' }), 'Could not create the lead form.');
+  }
+  if (ids.includes('automations') && await isEmpty('business_automations')) {
+    must(await supabase.from('business_automations').insert(starterAutomations().map((a) => ({ ...a, business_id: business.id }))), 'Could not add the starter automations.');
+  }
+  return list;
+}
+
 /**
- * Switches a project on as a business: the businesses row, its task list (with setup tasks),
- * a lead form and the starter automations. Returns the business row.
+ * Makes a project a business: the businesses row with its tabs, then only what those tabs need
+ * (a task board, a lead form, starter automations, setup tasks). Returns the business row.
  */
-export async function createBusiness(project, { name, kind = 'client', boards = [], addSetupTasks = true } = {}) {
+export async function createBusiness(project, { name, kind = 'client', email, phone, tabs, boards = [], addSetupTasks = true } = {}) {
   if (!supabase) throw new Error('Supabase is not configured.');
   const label = String(name || project.name || '').trim().slice(0, 120);
   if (!label) throw new Error('Name the business first.');
+  const chosen = normalizeTabs(tabs, NEW_BUSINESS_TABS);
+  const ids = chosen.map((tab) => tab.id);
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';
   const business = must(await supabase.from('businesses').insert({
-    project_id: project.id, name: label, kind, timezone, settings: { stages: DEFAULT_STAGES },
-  }).select().single(), 'Could not turn on business tools. Apply the business workspaces database update first.');
-  const list = await ensureTaskList(project, label, boards);
-  const writes = [
-    supabase.from('projects').update({ kind: 'business' }).eq('id', project.id),
-    supabase.from('business_forms').insert({ business_id: business.id, slug: newFormSlug(label), name: 'Contact us', fields: DEFAULT_FORM_FIELDS, thank_you: 'Thanks! We will be in touch shortly.' }),
-    supabase.from('business_automations').insert(starterAutomations().map((a) => ({ ...a, business_id: business.id }))),
-  ];
-  if (addSetupTasks) {
-    writes.push(supabase.from('tasks').insert(setupTasks(label).map((t) => ({
-      ...t, ...list, project_id: project.id, labels: ['business', 'setup'],
-    }))));
+    project_id: project.id, name: label, kind, timezone, email: email?.trim() || null, phone: phone?.trim() || null,
+    settings: { stages: DEFAULT_STAGES, tabs: chosen },
+  }).select().single(), 'Could not create the business.');
+  try {
+    if (project.kind !== 'business') must(await supabase.from('projects').update({ kind: 'business' }).eq('id', project.id).select('id'), 'Could not turn the project into a business.');
+    const list = await prepareTabs(business, project, ids, { boards });
+    const tasks = addSetupTasks ? setupTasks(label, ids) : [];
+    if (tasks.length) {
+      must(await supabase.from('tasks').insert(tasks.map((t) => ({ ...t, ...list, project_id: project.id, labels: ['business', 'setup'] }))), 'Could not add the setup tasks.');
+      notifyDataChanged('tasks');
+    }
+  } catch (error) {
+    throw new Error(`${label} was created, but part of its setup failed: ${error.message}`);
+  } finally {
+    notifyDataChanged('projects');
+    notifyDataChanged('businesses');
   }
-  const results = await Promise.all(writes);
-  const failed = results.find((r) => r.error);
-  if (failed) throw new Error(`Business created, but part of the setup failed: ${failed.error.message}`);
-  notifyDataChanged('tasks');
-  notifyDataChanged('projects');
-  notifyDataChanged('businesses');
   return business;
+}
+
+/** Saves a business's tabs and sets up any that were just added. Removed tabs keep their data. */
+export async function saveBusinessTabs(business, project, tabs, { boards = [] } = {}) {
+  const next = normalizeTabs(tabs);
+  const before = tabsOf(business);
+  // Read settings fresh so a change made in another window (stages, say) isn't overwritten.
+  const { settings } = must(await supabase.from('businesses').select('settings').eq('id', business.id).single(), 'Could not load this business.');
+  must(await supabase.from('businesses').update({ settings: { ...(settings || {}), tabs: next } }).eq('id', business.id).select('id').single(), 'Could not save the tabs.');
+  const added = next.map((tab) => tab.id).filter((id) => !hasTab(before, id));
+  try {
+    if (added.some((id) => ['crm', 'tasks', 'automations'].includes(id))) await prepareTabs(business, project, added, { boards });
+  } finally {
+    notifyDataChanged('businesses');
+  }
 }
 
 /** A new channel's Content Factory setup tasks, on its list (a Channels board column when none is linked). */
@@ -202,7 +254,7 @@ export async function addBusinessTask(business, project, { title, contact, deal,
   const description = [
     contact && `Contact: ${[contact.name, contact.phone, contact.email].filter(Boolean).join(' ')}`,
     deal && `Deal: ${deal.title || deal.stage}`,
-    `Business: ${business.name} (/projects/${business.project_id}/business)`,
+    `Business: ${business.name} (/businesses/${business.project_id})`,
   ].filter(Boolean).join('\n');
   const task = must(await supabase.from('tasks').insert({
     title: String(title).trim().slice(0, 200), description, priority, due_date: dueDate || null, project_id: project.id, labels: ['business'],

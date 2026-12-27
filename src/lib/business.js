@@ -77,14 +77,17 @@ export function starterAutomations() {
   ];
 }
 
-/** Setup tasks added to the business's task list when it is created. */
-export const setupTasks = (name) => [
-  { title: `Add ${name}'s sending email and phone`, priority: 'High' },
-  { title: `Paste ${name}'s Google review link`, priority: 'High' },
-  { title: `Connect ${name}'s Google Business Profile`, priority: 'Medium' },
-  { title: `Put ${name}'s lead form on their website`, priority: 'Medium' },
-  { title: `Review ${name}'s automations and message wording`, priority: 'Low' },
-];
+/** Setup tasks added to a new business's task list: only the ones its tabs need. */
+export function setupTasks(name, tabs = ['crm', 'reviews', 'automations']) {
+  const uses = (...ids) => ids.some((id) => tabs.includes(id));
+  return [
+    uses('crm', 'reviews', 'automations') && { title: `Add ${name}'s sending email and phone`, priority: 'High' },
+    uses('reviews') && { title: `Paste ${name}'s Google review link`, priority: 'High' },
+    uses('reviews') && { title: `Connect ${name}'s Google Business Profile`, priority: 'Medium' },
+    uses('crm') && { title: `Put ${name}'s lead form on their website`, priority: 'Medium' },
+    uses('automations') && { title: `Review ${name}'s automations and message wording`, priority: 'Low' },
+  ].filter(Boolean);
+}
 
 export const firstName = (name) => String(name || '').trim().split(/\s+/)[0] || 'there';
 

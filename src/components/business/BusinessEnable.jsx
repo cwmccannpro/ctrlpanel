@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { NEW_BUSINESS_TABS } from '../../lib/businessTabs.js';
+import BusinessTabPicker from './BusinessTabPicker.jsx';
 import { useWorkspace } from '../WorkspaceProvider.jsx';
 import { useToast } from '../Toaster.jsx';
-import { CLIENT_BOARD, createBusiness } from '../../lib/businessStore.js';
+import { createBusiness } from '../../lib/businessStore.js';
 
 /** Shown on a project that is not a business yet. */
 export default function BusinessEnable({ project, onCreated }) {
@@ -9,6 +11,7 @@ export default function BusinessEnable({ project, onCreated }) {
   const toast = useToast();
   const [name, setName] = useState(project.name);
   const [kind, setKind] = useState('client');
+  const [tabs, setTabs] = useState(NEW_BUSINESS_TABS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const linked = Boolean(project.todo_board_id && project.todo_column_name);
@@ -18,8 +21,8 @@ export default function BusinessEnable({ project, onCreated }) {
     setBusy(true);
     setError('');
     try {
-      await createBusiness(project, { name, kind, boards: todoBoards.rows });
-      toast('Business tools are on');
+      await createBusiness(project, { name, kind, tabs, boards: todoBoards.rows });
+      toast(`${name} is a business now`);
       onCreated?.();
     } catch (reason) {
       setError(reason.message);
@@ -31,8 +34,7 @@ export default function BusinessEnable({ project, onCreated }) {
     <form className="biz-enable card" onSubmit={enable}>
       <i className="ti ti-building-store biz-enable-icon" aria-hidden="true" />
       <h2>Run this as a business</h2>
-      <p>Adds contacts, a deal pipeline, a lead form, review requests, Google reviews and starter automations.
-        {linked ? ' Tasks go to this project\'s task list.' : ` Tasks go to a new list on the ${CLIENT_BOARD} board.`}</p>
+      <p>It moves to Businesses, with the tabs you pick.{linked ? ' Its tasks stay in the list they are in.' : ''}</p>
       <div className="biz-enable-row">
         <label className="field"><span className="field-label">Business name</span>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required />
@@ -44,8 +46,9 @@ export default function BusinessEnable({ project, onCreated }) {
           </select>
         </label>
       </div>
+      <BusinessTabPicker tabs={tabs} onChange={setTabs} />
       {error && <p className="project-error" role="alert">{error}</p>}
-      <button className="btn btn--accent" type="submit" disabled={busy || !name.trim()}>{busy ? 'Setting up…' : 'Turn on business tools'}</button>
+      <button className="btn btn--accent" type="submit" disabled={busy || !name.trim()}>{busy ? 'Setting up…' : 'Make it a business'}</button>
     </form>
   );
 }

@@ -1,10 +1,25 @@
 # Business workspaces (agency mode)
 
-Any project can run as a business: **Projects → a project → Business** (or leave "Business tools" on in
-New project). Each business gets contacts, a deal pipeline, one activity timeline, a lead form, review
-requests, Google review management and starter automations. **Agency** (`/agency`, sidebar and palette)
-rolls every business up, with a "Needs you" queue; the same queue is the `agency` dashboard panel and the
-`business` project widget.
+**Businesses** (`/businesses`, in the sidebar) lists every business with its numbers, a "Needs you" queue and one
+row each. Businesses are separate from projects and channels. A business can have contacts, a deal pipeline, one
+activity timeline, a lead form, its own task board, review requests, Google review management and automations.
+The same queue is the `agency` dashboard panel and the `business` project widget.
+
+## Adding a business
+
+**New business** (or `N` on the page) asks for a name and which tabs it needs. Presets: Client work, Local service,
+Just tasks, Everything. Contact details, starting from an existing project, and setup tasks are under More details.
+"Create and add another" keeps the dialog open. A plain project becomes a business from its row menu.
+
+## Tabs
+
+Each business shows only the tabs you pick: CRM (pipeline, contacts, sheet), Task board, Reviews, Automations, Notes,
+Canvas, and links to any website. The edit button at the end of the tab list adds, removes, renames and reorders them,
+and can save the set as the default for new businesses. Removing a tab hides it and keeps its data; automations keep
+running. Businesses made before tabs existed show all of them. Tabs are stored in `businesses.settings.tabs`.
+
+The Task board is the business's own board. Older businesses keep their list on the shared Clients board until you
+press **Move them to its own board**.
 
 Spec: https://claude.ai/artifact/Tn5FaanCHSEft5R3cZ8bbu (minimal version of Swift Pact's features).
 
@@ -13,12 +28,12 @@ Spec: https://claude.ai/artifact/Tn5FaanCHSEft5R3cZ8bbu (minimal version of Swif
 | Part of Ctrlpanel | Connection |
 | --- | --- |
 | Projects | A business is a `businesses` row on one project (`project_id` unique). Turning business tools off deletes the business rows but keeps the project and its tasks. |
-| Task lists / Calendar | Tasks from automations, setup and the contact panel go to the project's linked board column. When a project has none, a column named after the business is added to a **Clients** board and linked. They show in the project To Do widget, the Calendar task tray (time-blockable), Today and Due Soon. Deals keep `task_id` and link to it. |
+| Task lists / Calendar | Tasks from automations, setup and the contact panel go to the first column of the business's own board, or to its linked column on the shared **Clients** board for older businesses. They show in the project To Do widget, the Calendar task tray (time-blockable), Today and Due Soon. Deals keep `task_id` and link to it. |
 | Dashboard | `agency` panel (Work group). |
-| Project page | Pipeline, Contacts, Reviews, Automations and Business setup are sections in the project's one section list, beside Dashboard, Excalidraw and Context. |
+| Project page | Dashboard, then the business's chosen tabs, then Business setup, in one section list. |
 | Project dashboard | Business widgets: numbers, needs you, pipeline, new leads, reviews, automations. Businesses start from their own default layout (or the one saved with "Use for every business"). |
 | Master Controller | Can read businesses, contacts, deals, timeline and reviews; can edit contacts and deals. Moves made there do not fire automations. |
-| Command palette | "Businesses" entry (`/projects?kind=business`). |
+| Command palette | "Businesses" entry (`/businesses`). |
 
 ## Data
 
@@ -55,17 +70,11 @@ and review page (`/r/:token`) call `/api/public/*`, which finds the owner from t
 
 Tests: `tests/business.test.mjs` (pure rules plus the engine against an in-memory database).
 
-## One Business section: projects, businesses and channels
+## Projects and channels
 
-Projects and the old Agency page are one page, **Business** (`/projects`). The filter at the top shows All,
-Projects, Businesses or Channels. Businesses shows the agency view: the numbers across every business, what
-needs you, and one row per business with leads, pipeline, won and rating.
-
-**New** offers three things:
+`/projects` shows projects and channels. **New** there offers:
 
 - **New project**: a plain project (tasks, notes, canvas).
-- **New business**: a project with the Business tab, lead form, starter automations and setup tasks on the
-  Clients board. Choose whether it is a client's business or your own.
 - **New channel**: a Shorts channel made with Content Factory. Pick the folder name, engine (animated Shorts or
   clipping), platforms, posts a day and autopilot. Setup tasks land on a **Channels** board column, and the
   Channel tab copies a prompt that sets the channel up when pasted into Claude in the Content Factory folder.

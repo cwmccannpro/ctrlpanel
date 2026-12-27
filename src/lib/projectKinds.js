@@ -1,12 +1,12 @@
 // ============================================================
-// CTRLpanel — what a project is on the Business page
+// CTRLpanel — what kind of project a row is
 // A project is a plain project, a business (CRM, reviews, automations) or a content
 // channel made with Content Factory. Import-free so `node --test` can load it.
 // ============================================================
 
 export const KINDS = {
   project: { id: 'project', label: 'Project', plural: 'Projects', icon: 'ti-folder', blurb: 'Tasks, notes and a canvas' },
-  business: { id: 'business', label: 'Business', plural: 'Businesses', icon: 'ti-building-store', blurb: 'Leads, pipeline, reviews and automations' },
+  business: { id: 'business', label: 'Business', plural: 'Businesses', icon: 'ti-building-store', blurb: 'Its own page with the tabs it needs' },
   channel: { id: 'channel', label: 'Channel', plural: 'Channels', icon: 'ti-brand-youtube', blurb: 'A Shorts channel made with Content Factory' },
 };
 export const KIND_LIST = Object.values(KINDS);
@@ -24,6 +24,9 @@ export function kindCounts(projects, businessProjects) {
   for (const project of projects) counts[kindOf(project, businessProjects)] += 1;
   return counts;
 }
+
+/** What the Projects page lists and creates; businesses have their own page. */
+export const PROJECT_KINDS = [KINDS.project, KINDS.channel];
 
 // ---------- channels (Content Factory) ----------
 

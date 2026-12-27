@@ -19,8 +19,9 @@ import ChannelTab from './business/ChannelTab.jsx';
 import { columnsOf } from '../lib/boards.js';
 import { KANBAN_COLUMNS } from '../lib/mockData.js';
 import { queryTable } from '../lib/supabase.js';
-import { projectPath } from '../lib/projectRoutes.js';
+import { workspacePath } from '../lib/projectRoutes.js';
 import { KINDS } from '../lib/projectKinds.js';
+import { ownBoard } from '../lib/links.js';
 import {
   MAIN_PREFIX, MAX_COLUMNS, MAX_PROJECT_WIDGET_HEIGHT, MIN_PROJECT_WIDGET_HEIGHT, PROJECT_WIDGETS,
   addProjectColumn, addProjectWidget, availableProjectWidgets, defaultProjectLayout, isMainWidget, moveProjectWidget,
@@ -45,7 +46,7 @@ function ContextNotes({ project }) {
     return () => { active = false; };
   }, [project.id]);
 
-  const path = projectPath(project.id, 'context');
+  const path = workspacePath(project, 'context');
   return <>
     {!result ? <p className="project-widget-empty">Loading notes…</p>
       : result.error ? <p className="project-error" role="alert">{result.error.message}</p>
@@ -67,7 +68,7 @@ function widgetContent(item, { project, patch, taskBoard, onCfg }) {
   switch (item.id) {
     case 'crm': return <ProjectCrmPriority project={project} />;
     case 'tasks': return taskBoard
-      ? <ProjectTasks key={`${taskBoard.id}:${project.todo_column_name}`} board={taskBoard} column={project.todo_column_name} />
+      ? <ProjectTasks key={`${taskBoard.id}:${project.todo_column_name}`} board={taskBoard} column={project.todo_column_name} whole={Boolean(ownBoard(project, [taskBoard]))} />
       : <p className="project-widget-empty">No task list linked. Link one in project settings.</p>;
     case 'coming': return <ProjectComingUp project={project} />;
     case 'services': return <ServiceLinks value={project.service_links || EMPTY_SERVICES} onChange={(links) => patch({ service_links: links })} />;
@@ -81,7 +82,7 @@ function widgetContent(item, { project, patch, taskBoard, onCfg }) {
       {project.excalidraw_preview
         ? <img className="rollup-thumb" src={project.excalidraw_preview} alt="Project canvas preview" />
         : <p className="project-widget-empty">The canvas is empty.</p>}
-      <Link className="project-widget-link" to={projectPath(project.id, 'excalidraw')}>Open Excalidraw<i className="ti ti-arrow-right" /></Link>
+      <Link className="project-widget-link" to={workspacePath(project, 'excalidraw')}>Open Excalidraw<i className="ti ti-arrow-right" /></Link>
     </>;
     default: return null;
   }

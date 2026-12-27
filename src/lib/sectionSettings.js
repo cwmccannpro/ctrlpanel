@@ -18,7 +18,7 @@ export function settingsPath(entry, { pathname = '', search = '', hash = '' } = 
   const key = path.slice(1) || 'dashboard';
   const active = pathname === path || (path !== '/' && pathname.startsWith(path + '/'));
   const detail = active && pathname.length > path.length + 1;
-  const project = key === 'projects' && detail;
+  const project = ['projects', 'businesses'].includes(key) && detail;
   const contextual = detail && ['crm', 'employees'].includes(key);
   if (!project && !contextual && !editors[key]) return '/settings#' + key;
   const params = new URLSearchParams(active ? search : '');

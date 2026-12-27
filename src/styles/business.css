@@ -143,11 +143,6 @@
 .plist-kind { color: var(--text-muted); font-size: 14px; margin-right: 6px; vertical-align: -2px; }
 .pmenu-detail { display: block; color: var(--text-muted); font-size: 11px; margin-top: 1px; }
 .segmented-count { margin-left: 5px; color: var(--text-muted); font-size: 11px; }
-.biz-table .project-color-dot { background: var(--pcolor); }
-.biz-table .badge { margin-left: 6px; }
-.biz-agency-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 18px; align-items: start; }
-.biz-agency-grid > section:only-child { grid-column: 1 / -1; }
-@media (max-width: 1000px) { .biz-agency-grid { grid-template-columns: 1fr; } }
 
 /* Channel tab + New channel dialog */
 .channel-tab { display: flex; flex-direction: column; gap: 16px; }
@@ -190,3 +185,58 @@
 .project-task-row.is-off { opacity: .55; }
 .channel-tab--compact { gap: 10px; }
 .channel-tab--compact .biz-numbers.channel-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Businesses page */
+.biz-list .plist-row { grid-template-columns: minmax(200px, 2.6fr) 124px minmax(96px, 1fr) 64px 90px 70px 36px; }
+/* Visible, so a row's menu isn't cut off by a short list. */
+.plist.biz-list { overflow: visible; }
+.biz-list .plist-item:last-child { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.biz-list .plist-item { cursor: default; }
+.biz-list-title { text-decoration: none; }
+.biz-list-title:hover { color: var(--accent); }
+.biz-list-title .badge { margin-left: 6px; }
+.biz-list-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 2px 0 0 -5px; }
+.biz-list-tabs a { display: inline-flex; padding: 4px 5px; border-radius: var(--radius-sm); color: var(--text-muted); font-size: 14px; text-decoration: none; }
+.biz-list-tabs a:hover, .biz-list-tabs a:focus-visible { color: var(--text-primary); background: var(--tint); }
+.biz-list-finish { font-size: 12px; color: var(--accent); }
+@media (max-width: 1100px) { .biz-list .plist-row { grid-template-columns: minmax(0, 1fr) 124px 110px 36px; } }
+@media (max-width: 760px) { .biz-list .plist-row { grid-template-columns: minmax(0, 1fr) 108px 40px; } }
+
+/* Tabs: choosing them, editing them */
+.biz-tab-picker { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.biz-tab-picker .segmented { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.biz-tab-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.biz-tab-option { display: grid; grid-template-columns: 18px minmax(0, 1fr) 16px; gap: 8px; align-items: center; padding: 8px 10px; text-align: left; font: inherit; cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); transition: var(--transition); }
+.biz-tab-option:hover { border-color: var(--border-bright); }
+.biz-tab-option.is-on { border-color: var(--accent); background: var(--accent-dim); color: var(--text-primary); }
+.biz-tab-option strong { display: block; font-size: 13px; font-weight: 500; }
+.biz-tab-option small { display: block; font-size: 11px; color: var(--text-secondary); }
+.biz-tab-mark { color: var(--text-muted); }
+.biz-tab-option.is-on .biz-tab-mark { color: var(--accent); }
+.biz-create-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.biz-create-name .field { margin: 0; }
+.project-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.biz-create-more { display: flex; flex-direction: column; }
+.biz-create-more summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); padding: 4px 0; }
+.biz-create-more[open] summary { margin-bottom: 10px; }
+.biz-check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+.biz-tabs-editor { display: flex; flex-direction: column; gap: 12px; }
+.biz-tabs-editor p { margin: 0; }
+.biz-tab-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.biz-tab-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto auto; gap: 4px; align-items: center; color: var(--text-secondary); }
+.biz-tab-list .input { margin-right: 4px; }
+.biz-tab-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.biz-tab-link { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 6px; }
+.biz-crm-views { align-self: flex-start; }
+.biz-shared-tasks { display: flex; flex-direction: column; gap: 12px; max-width: 720px; }
+.project-tabs-edit { background: none; border: 0; font: inherit; color: var(--text-muted); cursor: pointer; }
+.project-tabs--vertical .project-tabs-edit { font-size: 12px; }
+@media (max-width: 760px) {
+  .biz-tab-options, .biz-create-name { grid-template-columns: 1fr; }
+  .biz-tab-link { grid-template-columns: 1fr; }
+  .biz-tab-option small { display: none; }
+  .projects-header .projects-tools .biz-status-filter { grid-column: 1 / -1; width: 100%; }
+  .projects-header .projects-tools .biz-status-filter button { flex: 1 1 auto; white-space: nowrap; }
+  .project-tabs .project-tabs-edit > i { display: inline-block; }
+}
