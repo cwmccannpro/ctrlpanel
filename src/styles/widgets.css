@@ -51,11 +51,11 @@
 .dash2-panel .dash2-capture { position: relative; }
 .dash2-panel .dash2-capture > .ti { position: absolute; inset: 50% auto auto 11px; translate: 0 -50%; font-size: 16px; color: var(--text-secondary); pointer-events: none; }
 .dash2-panel .dash2-capture .input { padding: 10px 10px 10px 34px; font-size: 13px; background: var(--tint); border-color: var(--subtle-line); }
-.dash2-panel .dash2-capture:focus-within > .ti { color: var(--accent); rotate: 90deg; }
+.dash2-panel .dash2-capture:focus-within > .ti { color: var(--accent-text); rotate: 90deg; }
 .dash2-panel .dash2-check { width: 17px; height: 17px; border-color: var(--text-muted); }
 .dash2-panel .dp-timeline { border-radius: 12px; background: var(--tint); border-color: var(--subtle-line); }
 .dash2-panel .dp-timeline .wk-col.today { background: none; }
-.dash2-panel .dp-hero { background: color-mix(in srgb,var(--event-color) 6%, transparent); box-shadow: inset 2px 0 var(--event-color); }
+.dash2-panel .dp-hero { background: color-mix(in srgb,var(--event-color) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--event-color) 34%,transparent); }
 .dash2-panel .dp-stats span { font-size: 11px; text-transform: none; letter-spacing: 0; }
 .dash2-page .dash2.is-editing .dash2-panel { padding-top: 38px; border-radius: 12px; }
 .dash2-page .dash2-panel-tools { left: 8px; right: 8px; opacity: 1; background: transparent; }
@@ -128,7 +128,7 @@
 .widget-choice i { flex: none; color: var(--text-secondary); font-size: 18px; }
 .widget-choice i:last-child { margin-left: auto; }
 .widget-choice:is(:hover,:focus-visible), .widget-groups button:hover { background: var(--hover-fill); }
-.widget-choice:is(:hover,:focus-visible) i { color: var(--accent); }
+.widget-choice:is(:hover,:focus-visible) i { color: var(--accent-text); }
 .widget-no-results { padding: 14px; display: grid; justify-items: start; gap: 12px; }
 @media (max-width: 760px) {
   .widget-catalog { display: flex; flex-direction: column; }

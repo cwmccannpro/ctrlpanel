@@ -32,13 +32,33 @@ function hexToRgb(hex) {
   return `${r}, ${g}, ${b}`;
 }
 
-// Apply an accent color to :root, updating accent + dim + glow.
+const luminance = (channels) => {
+  const [r, g, b] = channels.map((c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/**
+ * The fill for buttons and other solid accent areas, with the text colour to put on it.
+ * A deep accent is darkened slightly so white reads on it; a bright one keeps its hue and takes dark ink.
+ */
+export function accentFill(hex) {
+  let channels = hexToRgb(hex).split(', ').map(Number);
+  const onWhite = () => 1.05 / (luminance(channels) + 0.05);
+  if (onWhite() < 3.3) return { fill: hex, ink: '#0b0d10' };
+  while (onWhite() < 4.8) channels = channels.map((c) => Math.floor(c * 0.98));
+  return { fill: `#${channels.map((c) => c.toString(16).padStart(2, '0')).join('')}`, ink: '#ffffff' };
+}
+
+// Apply an accent color to :root, updating accent + dim + glow + the solid fill pair.
 export function applyAccent(hex) {
   const root = document.documentElement;
   const rgb = hexToRgb(hex);
   root.style.setProperty('--accent', hex);
   root.style.setProperty('--accent-dim', `rgba(${rgb}, 0.12)`);
   root.style.setProperty('--accent-glow', `rgba(${rgb}, 0.25)`);
+  const { fill, ink } = accentFill(hex);
+  root.style.setProperty('--accent-fill', fill);
+  root.style.setProperty('--on-accent', ink);
 }
 
 export function getSavedAccent() {

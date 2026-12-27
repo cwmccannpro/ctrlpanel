@@ -9,7 +9,7 @@
 .calendar-controls .segmented { margin-right: 5px; }
 .calendar-controls .calendar-mobile-full { display: none; }
 .calendar-controls .calendar-tray-toggle.on { background: var(--accent-dim); color: var(--text-primary); }
-.calendar-tray-toggle.on i { color: color-mix(in srgb, var(--accent) 74%, var(--text-primary)); }
+.calendar-tray-toggle.on i { color: var(--text-primary); }
 .calendar-workspace {
   display: flex; flex: 1; min-height: 0; position: relative; border: 1px solid var(--sheet-rim,var(--border-bright));
   border-radius: 20px; background: var(--sheet-fill,var(--bg-surface)); box-shadow: var(--sheet-shadow);
@@ -107,7 +107,7 @@
 .task-picker > * > i { font-size: 18px; }
 .task-picker span { flex: 1; overflow-wrap: anywhere; }
 .task-picker small { display: block; color: var(--text-secondary); }
-.task-picker [aria-pressed=true] i:last-child { color: var(--accent); }
+.task-picker [aria-pressed=true] i:last-child { color: var(--accent-text); }
 .tasks-full .task-tray { width: 100%; border-radius: inherit; padding: clamp(16px,2vw,32px); }
 .tasks-full .tray-heading h2 { font-size: 24px; }
 .tasks-full .task-lists { flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: start; gap: 28px; }

@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { useToast } from '../Toaster.jsx';
 import { businessApi } from '../../lib/businessStore.js';
 import BusinessGoogle from './BusinessGoogle.jsx';
+import BusinessStars from './BusinessStars.jsx';
 import { BUSINESS_OUTBOUND_ENABLED } from '../../lib/business.js';
-
-const stars = (n) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
 
 /** Google reviews with AI-drafted replies, plus how review requests are doing. */
 export default function BusinessReviews({ business, data }) {
@@ -44,7 +43,7 @@ export default function BusinessReviews({ business, data }) {
       </div>
       {feedback.length > 0 && (
         <ul className="biz-feedback">
-          {feedback.map((r) => <li key={r.id}><span className="biz-stars">{stars(r.score)}</span> <strong>{names.get(r.contact_id) || 'Customer'}</strong> {r.feedback}</li>)}
+          {feedback.map((r) => <li key={r.id}><BusinessStars rating={r.score} /> <strong>{names.get(r.contact_id) || 'Customer'}</strong> {r.feedback}</li>)}
         </ul>
       )}
       {reviews.length === 0 ? (
@@ -56,7 +55,7 @@ export default function BusinessReviews({ business, data }) {
             return (
               <li key={r.id} className={`biz-review${r.reply_status === 'posted' ? ' is-done' : ''}`}>
                 <div className="biz-review-head">
-                  <span className="biz-stars" aria-label={`${r.rating} stars`}>{stars(r.rating)}</span>
+                  <BusinessStars rating={r.rating} />
                   <strong>{r.author || 'Google user'}</strong>
                   {r.reviewed_at && <time className="biz-muted">{new Date(r.reviewed_at).toLocaleDateString()}</time>}
                 </div>

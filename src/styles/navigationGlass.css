@@ -39,7 +39,7 @@
 }
 .bubble-nav > :is(.sidebar-create,a) { position: relative; }
 .bubble-nav > :is(.sidebar-create,a)::before { position: absolute; left: -2px; }
-.bubble-nav > a[aria-current] { color: var(--accent); }
+.bubble-nav > a[aria-current] { color: var(--accent-text); }
 .bubble > :is(button,a) { border-radius: 999px; padding: 0 10px; white-space: nowrap; }
 .bubble > a:has(+button) { padding-right: 2px; }
 .bubble > a + button { padding: 0 10px 0 5px; }
@@ -200,8 +200,8 @@
 .project-nav-item { display: grid; grid-template-columns: minmax(0, 1fr) 36px; align-items: center; }
 .project-nav-item > a { min-width: 0; overflow-wrap: anywhere; }
 .project-nav-item > a:last-child { grid-column: 1 / -1; padding-inline-start: 24px; }
-.project-nav-item > a[aria-current] { color: var(--accent); }
-.project-nav-icon { margin-right: 8px; font-size: 15px; vertical-align: -2px; color: color-mix(in srgb, var(--pcolor) 62%, var(--text-primary)); }
+.project-nav-item > a[aria-current] { color: var(--accent-text); }
+.project-nav-icon { margin-right: 8px; font-size: 15px; vertical-align: -2px; color: color-mix(in srgb, var(--pcolor) var(--hue-mix), var(--text-primary)); }
 .project-nav-item > button {
   display: grid; place-items: center; width: 36px; min-height: 36px;
   color: var(--text-secondary); border-radius: 10px;

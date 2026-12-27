@@ -43,7 +43,7 @@
   font-weight: 600;
 }
 .call-queue-details a {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .call-queue-actions {
   display: flex;

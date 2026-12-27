@@ -18,7 +18,7 @@
 .inbox-list-caption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 12px 16px; color: var(--text-secondary); font-size: 11px; border-bottom: 1px solid var(--border); }
 .inbox-row { display: flex; gap: 12px; width: 100%; padding: 18px 16px; text-align: left; border-bottom: 1px solid var(--border); transition: background var(--transition); }
 .inbox-row:hover { background: var(--tint); }
-.inbox-row.is-selected { background: var(--accent-dim); box-shadow: inset 3px 0 var(--accent); }
+.inbox-row.is-selected { background: var(--accent-dim); }
 .inbox-avatar { flex-shrink: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--bg-elevated); color: var(--text-secondary); }
 .inbox-row-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .inbox-row-top { display: flex; gap: 12px; justify-content: space-between; }
@@ -28,7 +28,7 @@
 .inbox-row.is-unread .inbox-row-top strong { font-weight: 700; }
 .inbox-row-subject { font-size: 13px; }
 .inbox-row-preview { font-size: 12px; color: var(--text-secondary); }
-.inbox-row-source { margin-top: 6px; color: var(--text-secondary); font-size: 10px; }
+.inbox-row-source { margin-top: 6px; color: var(--text-secondary); font-size: 11px; }
 .inbox-unread-dot { display: inline-block; width: 6px; height: 6px; border-radius: var(--radius-sm); background: var(--accent); margin-right: 6px; vertical-align: middle; }
 .inbox-reader { min-width: 0; max-height: 74vh; overflow: auto; }
 .inbox-reader-bar { justify-content: flex-end; padding: 14px 20px; border-bottom: 1px solid var(--border); }

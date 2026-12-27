@@ -12,12 +12,12 @@
 .settings-rail i { font-size: 18px; }
 .settings-rail a:hover { background: var(--tint); color: var(--text-primary); }
 .settings-rail a[aria-current] { background: var(--accent-dim); color: var(--text-primary); font-weight: 650; }
-.settings-rail a[aria-current] i { color: var(--accent); }
-.settings-rail label { margin: 8px 4px 4px; border-top: 1px solid var(--border-bright); padding: 18px 8px 4px; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--text-secondary); }
+.settings-rail a[aria-current] i { color: var(--accent-text); }
+.settings-rail label { margin: 8px 4px 4px; border-top: 1px solid var(--border-bright); padding: 18px 8px 4px; font-size: 11px; color: var(--text-secondary); }
 .settings-rail select { margin: 0 4px 6px; width: calc(100% - 8px); }
 .settings-content { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .settings-content > header { display: flex; align-items: center; gap: 14px; margin: 2px 0 6px; }
-.settings-content > header i { padding: 12px; border-radius: 14px; font-size: 22px; background: var(--accent-dim); color: var(--accent); }
+.settings-content > header i { padding: 12px; border-radius: 14px; font-size: 22px; background: var(--accent-dim); color: var(--accent-text); }
 .settings-content h2 { font-size: 21px; font-weight: 600; letter-spacing: -.025em; margin: 0; }
 .settings-content header p { color: var(--text-secondary); font-size: 13px; line-height: 1.5; margin: 4px 0 0; }
 .settings-content .card-section { padding: clamp(16px, 2.2cqw, 26px); margin: 0; border-radius: 18px; }
@@ -44,7 +44,7 @@
 .background-grid button[aria-pressed=true] .background-preview {
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
-.background-grid .ti { color: var(--accent); font-size: 16px; }
+.background-grid .ti { color: var(--accent-text); font-size: 16px; }
 @container workspace (max-width: 520px) {
   .background-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
@@ -62,7 +62,7 @@
   display: flex; align-items: center; justify-content: space-between; padding: 13px 0;
   font-size: 14px; color: var(--text-primary); border-top: 1px solid var(--border); overflow-wrap: anywhere;
 }
-.settings-detail:hover { color: var(--accent); }
+.settings-detail:hover { color: var(--accent-text); }
 .settings-detail + .btn { margin-top: 12px; }
 .settings-content .social-section .grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
 .settings-content .social-connect-options { flex-wrap: wrap; }

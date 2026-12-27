@@ -232,6 +232,8 @@ export function MasterControllerDock() {
   return (
     <div
       className={`mc-dock ${revealed ? 'is-open' : ''}`}
+      role="region"
+      aria-label="Master Controller"
       onMouseEnter={() => { hoverRef.current = true; setRevealed(true); }}
       onMouseLeave={() => { hoverRef.current = false; if (!focusRef.current) setRevealed(false); }}
     >
@@ -241,6 +243,7 @@ export function MasterControllerDock() {
       <div className="mc-dock-bar mc-bar master-controller-input">
         <i className="ti ti-sparkles mc-bar-icon" />
         <input
+          aria-label="Ask the Master Controller"
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
@@ -334,7 +337,7 @@ function MasterControllerPanel() {
         <div className="mc-messages" ref={messagesRef}>
           {messages.length === 0 && (
             <div className="mc-empty">
-              <i className="ti ti-sparkles" style={{ fontSize: 28, color: 'var(--accent)' }} />
+              <i className="ti ti-sparkles" style={{ fontSize: 28, color: 'var(--accent-text)' }} />
               <p style={{ marginTop: 8 }}>
                 Ask me to navigate, log expenses, create tasks, summarize your day, and more.
               </p>

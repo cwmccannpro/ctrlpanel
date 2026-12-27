@@ -103,7 +103,7 @@
 .weight-latest { align-items: baseline; }
 .weight-latest strong { font-size: clamp(24px,2.4cqw,36px); letter-spacing: -.04em; color: var(--text-primary); }
 .weight-latest span { font-size: 11px; margin-left: auto; }
-.weight-summary svg { height: 0; min-height: 0; flex: 1; width: 100%; color: var(--green); }
+.weight-summary svg { height: 0; min-height: 0; flex: 1; width: 100%; color: var(--green-text); }
 @container health (max-width: 1070px) {
   .health-board #nutrition .nutrition-toolbar button { width: 32px; padding: 0; font-size: 0; gap: 0; }
   .health-board #nutrition .nutrition-toolbar button i { font-size: 16px; }
@@ -151,7 +151,7 @@
 }
 @container health (max-width: 920px) and (max-height: 620px) {
   .health-board .nutrition-macro-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
-  .health-board .nutrition-macro-grid .nutrient-box-target { font-size: 10px; }
+  .health-board .nutrition-macro-grid .nutrient-box-target { font-size: 11px; }
   .health-board .nutrition-macro-grid .nutrient-box-value small { display: block; }
   .health-board .nutrition-macro-grid .nutrient-ring { display: none; }
   .health-board .health-section > .health-routine .routine-week { display: none; }
@@ -182,13 +182,13 @@
   .health-board .nutrition-macro-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .health-board .nutrition-macro-grid .nutrient-box { border-radius: 10px; padding: 3px 5px; }
   .health-board .nutrition-macro-grid .nutrient-box-value small { display: none; }
-  .health-board .nutrition-macro-grid .nutrient-box-target { font-size: 10px; white-space: nowrap; }
+  .health-board .nutrition-macro-grid .nutrient-box-target { font-size: 11px; white-space: nowrap; }
   .health-board .health-section > .health-routine .routine-week { display: grid; }
   .health-board .routine-heading { position: absolute; top: var(--pad); right: var(--pad); height: 32px; max-width: 59%; }
   .health-board .routine-heading strong { font-size: 13px; }
   .health-board .weight-latest { position: absolute; right: 12px; top: 9px; gap: 4px; }
   .health-board .weight-latest strong { font-size: 17px; }
-  .health-board .weight-latest span { margin-left: 4px; font-size: 10px; }
+  .health-board .weight-latest span { margin-left: 4px; font-size: 11px; }
   .health-board #weight .card { gap: 0; }
   .health-board #weight .nutrition-toolbar .btn { flex: none; width: 36px; }
   .health-board .health-section > .health-routine { justify-content: center; }
@@ -199,7 +199,7 @@
   .health-board .health-pager span { display: none; }
   .health-board .health-rows > :not(:first-child,.health-pager) { display: none; }
   .health-board .habit-week { padding: 0; }
-  .health-board .health-caption { font-size: 10px; }
+  .health-board .health-caption { font-size: 11px; }
 }
 @container health (max-width: 610px) and (max-height: 440px) {
   .health-board .health-section { --pad: 5px; padding-block: 3px; }
