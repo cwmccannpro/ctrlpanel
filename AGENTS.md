@@ -59,7 +59,7 @@
   verifies the existing account identity, preserving credentials when a different account is selected.
 
 ## Employee profiles + sidebar create menu (2026-12-09)
-- The + beside the sidebar wordmark opens New employee (first), New project, New task and New note.
+- The + beside the sidebar name and clock opens New employee (first), New project, New task and New note.
   `SidebarCreate.jsx` uses existing project/task/note writers; creation dialogs load on demand.
 - Employee links follow the main sidebar groups after a separator, above the pinned-page dock.
   `/employees/:id` opens a saved profile with name, role, provider, color and instructions.
@@ -266,7 +266,7 @@
 > column or table, read the schema file — do not trust memory or old docs.
 
 ## Identity
-- App name: CTRLpanel · Tagline: by cwmccann.pro · Owner: Cameron McCann
+- App name: CTRLpanel · Tagline: by ONYX · Owner: Cameron McCann
 - Purpose: private, personal Life OS for the owner. Authentication and RLS stay
   in place for data safety, but there are no cross-user collaboration features.
 - Local dev: frontend http://localhost:5173 (Vite) + API http://localhost:3001 (Express)

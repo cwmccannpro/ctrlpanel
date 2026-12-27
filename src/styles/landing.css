@@ -52,6 +52,7 @@ html:has(.lp):not(:has(:focus-visible)) { scroll-behavior: smooth; }
 .lp-header .lp-width { min-height: 88px; }
 .lp-brand { min-height: 44px; font: 710 27px/1 var(--display); letter-spacing: -.04em; }
 .lp-brand span span { font-weight: 430; }
+.lp-brand small { display: block; margin-top: 2px; font: 500 11px/1 var(--font); letter-spacing: .06em; color: var(--soft); }
 .lp-brand img { transition: transform var(--motion); }
 .lp-brand:hover img { transform: translateX(3px) skew(-6deg); }
 .lp-header nav { display: flex; gap: clamp(22px, 3vw, 56px); position: absolute; left: 50%; transform: translateX(-50%); }
