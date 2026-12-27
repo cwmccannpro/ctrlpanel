@@ -25,6 +25,7 @@ import { handleSocialRequest } from '../backend/socials.js';
 import { getSheetsStatus, handleSheetsRequest } from '../backend/sheets.js';
 import { icalEvents } from '../backend/ical.js';
 import { handleCaldavRequest } from '../backend/caldav.js';
+import { handleWidgetRequest } from '../backend/widget.js';
 import { handleCalendarRequest } from '../backend/calendar.js';
 import { verifyUserToken } from '../backend/google.js';
 
@@ -70,6 +71,7 @@ export default {
       if (pathname.startsWith('/api/business/') || pathname.startsWith('/api/public/')) return handleBusinessRequest(request);
       if (pathname.startsWith('/api/room/')) return handleRoomRequest(request, { cameraBinding: env.ROOM_CAMERA });
       if (pathname.startsWith('/api/caldav/')) return handleCaldavRequest(request);
+      if (pathname.startsWith('/api/widget/')) return handleWidgetRequest(request);
       if (pathname === '/api/knowledge/notes') {
         try {
           const raw = method === 'POST' ? await request.text() : '';

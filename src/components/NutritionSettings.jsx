@@ -12,12 +12,14 @@ import { nutritionOpenApi, publicNutritionOrigin, NUTRITION_GPT_INSTRUCTIONS } f
 import { formatDate } from '../lib/helpers.js';
 import { copyNutritionText } from '../lib/nutritionClipboard.js';
 import LocalAiSetup from './LocalAiSetup.jsx';
+import { isWidgetKey } from '../lib/widgetKeys.js';
 import '../styles/nutrition.css';
 
 export default function NutritionSettings() {
   const { settings, updateUiPreferences } = useAuth();
   const toast = useToast();
   const keys = useNutritionRows('api_keys', 'id,name,key_prefix,created_at,last_used_at', 'created_at');
+  const nutritionKeys = keys.rows.filter((key) => !isWidgetKey(key));
   const section = useRef(null);
   const setupText = useRef(null);
   const [status, setStatus] = useState(null);
@@ -164,8 +166,8 @@ export default function NutritionSettings() {
         <h3>Nutrition keys</h3>
         {keys.loading && <p className="body-text">Loading keys…</p>}
         {keys.error && <p role="alert" className="text-red body-text">Could not load keys: {keys.error}</p>}
-        {!keys.loading && !keys.error && !keys.rows.length && <p className="body-text">No nutrition keys yet. Generate one above to connect your GPT.</p>}
-        {keys.rows.map((key) => <div className="list-row nutrition-key-row" key={key.id}>
+        {!keys.loading && !keys.error && !nutritionKeys.length && <p className="body-text">No nutrition keys yet. Generate one above to connect your GPT.</p>}
+        {nutritionKeys.map((key) => <div className="list-row nutrition-key-row" key={key.id}>
           <i className="ti ti-key" aria-hidden="true" />
           <div><strong>{key.name}</strong><p className="list-row-meta">{key.key_prefix}… · {key.last_used_at ? `Last used ${formatDate(key.last_used_at)}` : 'Never used'}</p></div>
           <button className="btn btn--ghost btn--icon" onClick={() => setRevoke(key)} aria-label={`Revoke ${key.name}`} disabled={Boolean(busy)}><i className="ti ti-trash" aria-hidden="true" /></button>

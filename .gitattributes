@@ -1,0 +1,3 @@
+# Downloaded and run on a Mac, so never check it out with Windows line endings.
+public/widgets/*.sh text eol=lf
+public/widgets/*.swift text eol=lf

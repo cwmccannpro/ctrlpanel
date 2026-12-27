@@ -67,3 +67,7 @@
 .settings-content .social-section .grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
 .settings-content .social-connect-options { flex-wrap: wrap; }
 .settings-content .social-sections { gap: 16px; }
+.widget-steps { list-style: decimal; display: grid; gap: 14px; margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+.widget-steps .btn { margin-left: 6px; vertical-align: middle; }
+.widget-steps code { display: block; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-elevated); color: var(--text-primary); overflow-wrap: anywhere; }
+.widget-steps code + .btn { margin-left: 0; }
