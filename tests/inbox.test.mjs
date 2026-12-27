@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createInboxHandler, signInboxState, verifyInboxState, inboxRedirect, renewInboxConnections } from '../backend/inbox.js';
 import { gmailMessage, gmailText, outlookMessage, mailList, mailDetail, htmlText, providerClient, providerJson } from '../backend/inboxProviders.js';
 import { exchangeMetaCode, refreshInstagram, metaList, metaDetail, connectTwilio, smsList, smsDetail, messagingJson } from '../backend/inboxMessaging.js';
@@ -220,7 +220,7 @@ test('Meta sign-in uses our browser-bound state and dedicated DM scopes', async 
 test('Instagram obtains long-lived tokens and verifies messaging permission before saving', async () => {
   const visited = [];
   const rows = await exchangeMetaCode('instagram', 'code', 'https://ctrl.test/api/inbox/instagram/callback', async (url, options) => {
-    visited.push(String(url)); assert.equal(options.redirect, 'error');
+    visited.push(String(url)); assert.equal(options.redirect, 'manual');
     if (String(url).includes('api.instagram.com/oauth/')) { assert.ok(options.body instanceof FormData); return response({ data: [{ access_token: 'short' }] }); }
     if (String(url).includes('/access_token?')) return response({ access_token: 'long', expires_in: 5184000 });
     if (String(url).includes('/me?')) return response({ user_id: '123', username: 'studio' });
@@ -267,7 +267,7 @@ test('Instagram renewal job works without an open browser and excludes expired g
 const smsCredentials = { accountSid: `AC${'a'.repeat(32)}`, apiKeySid: `SK${'b'.repeat(32)}`, apiKeySecret: 'test-api-secret-12345', phone: '+14155550123' };
 test('Twilio validates credentials and number ownership before connecting', async () => {
   const row = await connectTwilio(smsCredentials, async (url, options) => {
-    assert.equal(new URL(url).hostname, 'api.twilio.com'); assert.equal(options.redirect, 'error');
+    assert.equal(new URL(url).hostname, 'api.twilio.com'); assert.equal(options.redirect, 'manual');
     assert.equal(options.headers.Authorization, `Basic ${Buffer.from(`${smsCredentials.apiKeySid}:${smsCredentials.apiKeySecret}`).toString('base64')}`);
     return response(String(url).includes('IncomingPhoneNumbers') ? { incoming_phone_numbers: [{ phone_number: smsCredentials.phone, capabilities: { sms: true } }] } : { messages: [] });
   });
@@ -359,4 +359,13 @@ test('a dedicated Gmail client is used only when complete', () => {
     process.env.INBOX_GOOGLE_CLIENT_SECRET = 'mail-secret';
     assert.deepEqual(providerClient(p), { id: 'mail-client', secret: 'mail-secret' });
   } finally { delete process.env.INBOX_GOOGLE_CLIENT_ID; delete process.env.INBOX_GOOGLE_CLIENT_SECRET; }
+});
+test('Worker code avoids redirect: error, which Cloudflare refuses, and still rejects redirects', async () => {
+  const dir = new URL('../backend/', import.meta.url);
+  for (const file of readdirSync(dir, { recursive: true }).filter(name => name.endsWith('.js'))) {
+    assert.doesNotMatch(readFileSync(new URL(file.replaceAll('\\', '/'), dir), 'utf8'), /redirect:\s*['"]error['"](?!\.)/, file);
+  }
+  const moved = async () => new Response(null, { status: 302, headers: { location: 'https://elsewhere.test' } });
+  await assert.rejects(providerJson('https://api.test', 'token', {}, moved), error => error.code === 'provider_unavailable');
+  await assert.rejects(messagingJson('https://api.test', {}, moved), error => error.code === 'provider_unavailable');
 });

@@ -15,7 +15,8 @@ export function providerClient(p) {
   return own ? { id: process.env[p.ownClient], secret: process.env[p.ownSecret] } : { id: process.env[p.client], secret: process.env[p.secret] };
 }
 export async function providerJson(url, token, options = {}, fetcher = fetch) {
-  const res = await fetcher(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(15000),
+  // Workers reject redirect: 'error'. 'manual' never follows either, and a 3xx fails the ok check.
+  const res = await fetcher(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(15000),
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers } });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

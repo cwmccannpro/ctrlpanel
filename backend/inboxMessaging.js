@@ -15,7 +15,8 @@ function version() {
 }
 const graphBase = provider => `https://${provider === 'instagram' ? 'graph.instagram.com' : 'graph.facebook.com'}/${version()}`;
 export async function messagingJson(url, options = {}, fetcher = fetch) {
-  const response = await fetcher(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(15000) });
+  // Workers reject redirect: 'error'. 'manual' never follows either, and a 3xx fails the ok check.
+  const response = await fetcher(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(15000) });
   const body = await response.json().catch(() => ({}));
   if (!response.ok || body.error) {
     const code = Number(body.error?.code);
