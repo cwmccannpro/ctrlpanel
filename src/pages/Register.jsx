@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../components/AuthProvider.jsx';
+import AuthBrand from '../components/AuthBrand.jsx';
 import Spinner from '../components/shared/Spinner.jsx';
 
 export default function Register() {
@@ -36,13 +37,7 @@ export default function Register() {
   return (
     <div className="auth-wrap">
       <form className="auth-card fade-in" onSubmit={submit}>
-        <Link className="auth-brand" to="/" aria-label="CTRLpanel home">
-          <img src="/favicon.svg" width="42" height="42" alt="" />
-          <div>
-            <div className="sidebar-brand-name" style={{ fontSize: 18 }}>CTRLpanel</div>
-            <div className="sidebar-brand-tag">by cwmccann.pro</div>
-          </div>
-        </Link>
+        <AuthBrand />
 
         <h1 className="auth-title">Create your account</h1>
         <p className="auth-sub">Your own private Life OS — start fresh.</p>

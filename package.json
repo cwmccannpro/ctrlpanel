@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "CTRLpanel — Personal Life OS by cwmccann.pro",
+  "description": "CTRLpanel by ONYX — Personal Life OS",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

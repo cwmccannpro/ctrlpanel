@@ -104,6 +104,18 @@
 .topbar-date time {
   border-left: 1px solid var(--border-bright); padding-left: 10px; letter-spacing: .02em;
 }
+.sidebar-brand .topbar-identity { flex: 1; container: identity / inline-size; }
+.sidebar-brand .topbar-name { font-size: clamp(16px, 12cqi, 23px); }
+.sidebar-brand .topbar-date { gap: 6px; font-size: 14px; }
+.sidebar-brand .topbar-date time { padding-left: 6px; }
+@container identity (max-width: 265px) {
+  .topbar-date .date-full { display: none; }
+  .topbar-date .date-short { display: inline; }
+}
+@container identity (max-width: 138px) {
+  .sidebar-brand .topbar-date { flex-direction: column; align-items: start; gap: 1px; font-size: 13px; white-space: normal; }
+  .sidebar-brand .topbar-date time { border: 0; padding: 0; }
+}
 .app-topbar .topbar-search {
   width: 168px; height: 34px; padding: 0 8px 0 12px; margin: 0; gap: 10px;
   border-radius: 999px; border: 1px solid var(--border-bright);

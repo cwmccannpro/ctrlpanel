@@ -12,8 +12,6 @@ import { SIDEBAR_PINNED, SOCIAL_FOLDER_PREFIX, orderedSidebarEntries, sidebarNav
 
 const SidebarVisibility = lazy(() => import('./SidebarVisibility.jsx'));
 
-const brandMark = <span className="sidebar-brand-mark" aria-hidden="true" />;
-
 const MIN_WIDTH = 120;
 const MAX_WIDTH = 400;
 const DEFAULT_WIDTH = 204;
@@ -141,7 +139,7 @@ function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
   );
 }
 
-export default function Sidebar({ collapsed = false, drawer = false, open = false, onClose }) {
+export default function Sidebar({ collapsed = false, drawer = false, open = false, identity, onClose }) {
   const { projects, socials } = useWorkspace();
   const { settings, updateUiPreferences } = useAuth();
   const [customizing, setCustomizing] = useState(false);
@@ -255,13 +253,7 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
         {drawer && (
           <button className="nav-close" onClick={onClose} aria-label="Close menu"><i className="ti ti-x" /></button>
         )}
-        {brandMark}
-        {collapsed ? <span className="sr-only">CTRLpanel</span> : (
-          <div className="sidebar-brand-wordmark">
-            <div className="sidebar-brand-name">CTRL<span>panel</span></div>
-            <a className="sidebar-brand-tag" href="https://cwmccann.pro/" target="_blank" rel="noopener noreferrer">by cwmccann.pro</a>
-          </div>
-        )}
+        {identity}
         <SidebarCreate />
       </div>
 

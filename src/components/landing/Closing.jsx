@@ -41,7 +41,7 @@ export default function Closing() {
         <footer className="closing">
           <div ref={word} className="lp-word mo-lt__type" data-moment="liquid-type" aria-hidden="true">CTRLpanel</div>
           <div className="lp-foot">
-            <span>CTRLpanel by <a href="https://cwmccann.pro/">cwmccann.pro</a></span>
+            <span>CTRLpanel by ONYX</span>
             <a href="#overview">Back to top <Arrow direction="up" /></a>
           </div>
         </footer>

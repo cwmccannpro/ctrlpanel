@@ -41,18 +41,19 @@ function DateClock() {
     };
   }, []);
   const time = now.toTimeString().slice(0, 8);
+  const fullDate = formatLongDate(now);
   const name = profileHeading(displayName === 'there' ? '' : displayName);
   return <div className="topbar-identity">
     {name && <div className="topbar-name" title={name}>{name}</div>}
-    <div className="topbar-date">
-      <span className="date-full">{formatLongDate(now)}</span>
+    <div className="topbar-date" title={fullDate}>
+      <span className="date-full">{fullDate}</span>
       <span className="date-short">{now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
       <time dateTime={time}>{time}</time>
     </div>
   </div>;
 }
 
-function Topbar({ showMenu, navOpen, onMenu }) {
+function Topbar({ showMenu, navOpen, onMenu, showIdentity }) {
 
   const palette = useCommandPalette();
   return (
@@ -63,7 +64,7 @@ function Topbar({ showMenu, navOpen, onMenu }) {
           <i className={`ti ${navOpen ? 'ti-x' : 'ti-menu-2'}`} />
         </button>
       )}
-      <DateClock />
+      {showIdentity && <DateClock />}
       <button className="topbar-search" onClick={palette.open} aria-label="Search or jump to anything" title={`Search & quick add (${palette.modKey}+K)`}>
         <i className="ti ti-search" />
         <span className="topbar-search-label">Search</span>
@@ -84,6 +85,7 @@ export default function App() {
   // Phones: the sidebar is an off-canvas drawer opened from the topbar.
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const [navOpen, setNavOpen] = useState(false);
+  const identityInSidebar = !bubbles && (isMobile ? navOpen : !collapsed);
   const { pathname, search, hash } = useLocation();
   const content = useRef(null);
   const taskView = pathname === '/calendar' && new URLSearchParams(search).get('view') === 'tasks';
@@ -111,11 +113,12 @@ export default function App() {
             <div onClickCapture={acknowledgeAction} onPointerMove={glass ? trackGlassLight : undefined}
               className={`app-shell${glass ? ' has-glass' : ''}`}
               data-wallpaper={glass ? glassBackground(settings?.ui_preferences?.appearance) : undefined}>
-              {!bubbles && <Sidebar collapsed={collapsed && !isMobile} drawer={isMobile} open={navOpen} onClose={() => setNavOpen(false)} />}
+              {!bubbles && <Sidebar collapsed={collapsed && !isMobile} drawer={isMobile} open={navOpen}
+                identity={identityInSidebar && <DateClock />} onClose={() => setNavOpen(false)} />}
               {!bubbles && isMobile && navOpen && <div className="nav-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
               <main className="app-main">
                 <OfflineBanner />
-                <Topbar showMenu={isMobile && !bubbles} navOpen={navOpen} onMenu={() => setNavOpen((v) => !v)} />
+                <Topbar showIdentity={!identityInSidebar} showMenu={isMobile && !bubbles} navOpen={navOpen} onMenu={() => setNavOpen((v) => !v)} />
                 {bubbles && <BubbleNavigation />}
                 <div className="app-content" ref={content}>
                   {/* A page that crashes or is still loading never takes the sidebar/topbar down. */}
