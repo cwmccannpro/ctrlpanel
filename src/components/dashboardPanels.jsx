@@ -1,4 +1,5 @@
 import { CodexUsage, ClaudeUsage } from './AgentUsage.jsx';
+import AgencyPanel from './business/AgencyPanel.jsx';
 // ============================================================
 // CTRLpanel — Dashboard panel registry
 //
@@ -10,7 +11,7 @@ import { CodexUsage, ClaudeUsage } from './AgentUsage.jsx';
 // Add a panel here and it automatically appears in the "Add panel" picker.
 // ============================================================
 import { createContext, useContext, useState, useEffect, useId, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import KnowledgePanel from './KnowledgePanel.jsx';
 import DayPlanPanel from './DayPlanPanel.jsx';
 import { useTaskPlannerFor } from '../lib/useTaskPlanner.js';
@@ -173,7 +174,6 @@ function HighPriorityPanel() {
     <>
       <div className="dash2-panel-head">
         <PanelTitle to={board ? `/calendar/board/${board.id}` : '/calendar/board'}>High Priority</PanelTitle>
-        <span className="dash2-count">{items.length}</span>
       </div>
       <div className="dash2-tasks">
         {!board ? (
@@ -504,7 +504,6 @@ function ProjectsPanel() {
     <>
       <div className="dash2-panel-head">
         <PanelTitle to="/projects">Projects</PanelTitle>
-        <span className="dash2-count">{active.length}</span>
       </div>
       <div className="dash2-tasks">
         {active.length === 0 ? (
@@ -542,7 +541,6 @@ function CrmPanel() {
     <>
       <div className="dash2-panel-head">
         <PanelTitle to="/crm">Pipeline</PanelTitle>
-        <span className="dash2-count">{contacts.length}</span>
       </div>
       {contacts.length === 0 ? (
         <Empty>No contacts yet.</Empty>
@@ -696,8 +694,6 @@ function TodayTasksPanel() {
         String(a.due_date).localeCompare(String(b.due_date)) ||
         byPriority(a, b)
     );
-  const overdue = focus.filter((t) => t.due_date < today).length;
-
   const complete = (t) => {
     const from = t.column_name;
     tasks.patch(t.id, { column_name: doneColumn(boardById[t.board_id]) });
@@ -725,12 +721,6 @@ function TodayTasksPanel() {
     <>
       <div className="dash2-panel-head">
         <PanelTitle to="/calendar?view=tasks">Today</PanelTitle>
-        <span className="dash2-count">
-          {focus.length > 0 && (overdue === focus.length ? `${overdue} overdue` : `${focus.length} left${overdue ? ` · ${overdue} overdue` : ''}`)}
-        </span>
-        <button className="dash2-ai" onClick={() => send(planMyDayPrompt())} title="Plan my day with the Master Controller" aria-label="Plan my day">
-          <i className="ti ti-sparkles" />
-        </button>
       </div>
       <div className="dash2-capture">
         <i className="ti ti-plus" aria-hidden="true" />
@@ -743,6 +733,9 @@ function TodayTasksPanel() {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => !e.nativeEvent.isComposing && e.key === 'Enter' && submit()}
         />
+        <button className="dash2-ai dash2-capture-ai" onClick={() => send(planMyDayPrompt())} title="Plan my day with the Master Controller" aria-label="Plan my day">
+          <i className="ti ti-sparkles" />
+        </button>
       </div>
       <div className="dash2-tasks dash2-tasks--tall">
         {focus.length === 0 ? (
@@ -804,7 +797,6 @@ function TodayHabitsPanel() {
     <>
       <div className="dash2-panel-head">
         <PanelTitle to="/health#habits">Habits</PanelTitle>
-        {!!rows.length && <span className="dash2-count">{doneCount}/{rows.length}</span>}
       </div>
       {rows.length === 0 ? (
         <Empty>No habits yet.</Empty>
@@ -864,6 +856,7 @@ export const PANELS = [
   { id: 'quick_add', title: 'Quick Add', description: 'Capture a task without leaving the dashboard.', icon: 'ti-plus', group: 'Work', usesTasks: true, Component: QuickAddPanel },
   { id: 'schedule', title: 'Day Plan', description: 'Calendar events and draggable task time blocks.', icon: 'ti-timeline-event', group: 'Work', usesTasks: true, Component: SchedulePanel },
   { id: 'projects', title: 'Projects', description: 'Active projects, progress, and linked work.', icon: 'ti-folder', group: 'Work', usesTasks: true, Component: ProjectsPanel },
+  { id: 'agency', title: 'Business needs', description: 'What each business needs from you: new leads, reviews to answer, unhappy customers and stuck deals.', icon: 'ti-building-store', group: 'Work', Component: AgencyPanel },
   { id: 'crm', title: 'CRM Pipeline', description: 'A snapshot of contacts in your CRM pages.', icon: 'ti-users', group: 'Work', Component: CrmPanel },
   { id: 'todays_calls', title: 'Today’s Calls', description: 'Log outcomes for the five highest-priority calls across linked lead sheets.', icon: 'ti-phone', group: 'Work', Component: DashboardCalls },
   // Finance

@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { verifyUserToken } from './google.js';
-import { MAIL_PROVIDERS, providerJson, mailIdentity, mailList, mailDetail } from './inboxProviders.js';
+import { MAIL_PROVIDERS, providerClient, providerJson, mailIdentity, mailList, mailDetail } from './inboxProviders.js';
 import { META_PROVIDERS, MESSAGING_PROVIDERS, metaAuthUrl, exchangeMetaCode, refreshInstagram, metaList, metaDetail, connectTwilio, smsList, smsDetail } from './inboxMessaging.js';
 
 const OAUTH_PROVIDERS = { ...MAIL_PROVIDERS, ...META_PROVIDERS };
@@ -40,11 +40,8 @@ const cookie = (state, value, provider, clear = false) => `${cookieName(state)}=
 const publicAccount = ({ id, provider, address }) => ({ id, provider, address });
 function connectionStatus(accounts = [], storageError = '') {
   return { accounts: accounts.map(publicAccount), providers: Object.entries(OAUTH_PROVIDERS).map(([id, config]) => {
-    const missing = [config.client, config.secret].filter(key => !process.env[key]);
-    const redirectUri = inboxRedirect(id);
-    if (!redirectUri) missing.push(config.redirect);
-    if (storageError) missing.push('Inbox database setup');
-    return { id, name: config.name, ready: !missing.length };
+    const client = providerClient(config);
+    return { id, name: config.name, ready: Boolean(client.id && client.secret && inboxRedirect(id) && !storageError) };
   }) };
 }
 
@@ -73,7 +70,7 @@ export function createInboxHandler({ verify = verifyUserToken, database, fetcher
     if (account.expires_at > Date.now() + 60000) return account.access_token;
     const p = MAIL_PROVIDERS[account.provider];
     const tokens = await providerJson(p.token, null, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: process.env[p.client], client_secret: process.env[p.secret], grant_type: 'refresh_token', refresh_token: account.refresh_token }) }, fetcher);
+      body: new URLSearchParams({ client_id: providerClient(p).id, client_secret: providerClient(p).secret, grant_type: 'refresh_token', refresh_token: account.refresh_token }) }, fetcher);
     if (!tokens.access_token) throw Object.assign(fail('Sign in again to restore this connection.', 502), { code: 'reconnect_required' });
     const { error } = await db().from('inbox_accounts').update({ access_token: tokens.access_token, refresh_token: tokens.refresh_token || account.refresh_token,
       expires_at: Date.now() + Number(tokens.expires_in || 3600) * 1000 }).eq('user_id', account.user_id).eq('id', account.id).eq('refresh_token', account.refresh_token);
@@ -99,7 +96,7 @@ export function createInboxHandler({ verify = verifyUserToken, database, fetcher
         if (Object.hasOwn(META_PROVIDERS, provider)) connections = await exchangeMetaCode(provider, url.searchParams.get('code'), inboxRedirect(provider), fetcher);
         else {
           const tokens = await providerJson(p.token, null, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({ client_id: process.env[p.client], client_secret: process.env[p.secret], code: url.searchParams.get('code'),
+            body: new URLSearchParams({ client_id: providerClient(p).id, client_secret: providerClient(p).secret, code: url.searchParams.get('code'),
               grant_type: 'authorization_code', redirect_uri: inboxRedirect(provider), code_verifier: verifier }) }, fetcher);
           if (!tokens.access_token || !tokens.refresh_token) throw fail('Approve offline mail access, then connect again.');
           const identity = await mailIdentity(provider, tokens.access_token, fetcher);
@@ -130,14 +127,18 @@ export function createInboxHandler({ verify = verifyUserToken, database, fetcher
         const raw = await request.text();
         if (raw.length > 8192) throw fail('Request too large.', 413);
         let body; try { body = JSON.parse(raw); } catch { throw fail('Invalid JSON.'); }
-        await rows(user.id);
+        if (body?.account !== undefined && (typeof body.account !== 'string' || !body.account || body.account.length > 100)) throw fail('Invalid account.');
+        const saved = await rows(user.id);
+        const target = body?.account ? saved.find(row => row.id === body.account && row.provider === 'twilio') : null;
+        if (body?.account && !target) throw fail('Account not found.', 404);
         const account = await connectTwilio(body, fetcher);
+        if (target && target.provider_id !== account.provider_id) throw fail(`Use the Twilio account and number for ${target.address} to reconnect it.`);
         const { error } = await db().from('inbox_accounts').upsert({ user_id: user.id, provider: 'twilio', ...account }, { onConflict: 'user_id,provider,provider_id' });
         if (error) throw fail('Could not save the messaging connection.', 503);
         return json({ ok: true });
       }
       if (p && action === 'connect' && request.method === 'POST') {
-        if (!inboxRedirect(provider) || !process.env[p.client] || !process.env[p.secret]) throw fail('This connection is not available yet. Please try again later.', 503);
+        if (!inboxRedirect(provider) || !providerClient(p).id || !providerClient(p).secret) throw fail('This connection is not available yet. Please try again later.', 503);
         if (new URL(inboxRedirect(provider)).hostname !== url.hostname) throw fail('Please open CTRLpanel at its main address to connect an account.');
         const raw = await request.text();
         if (raw.length > 4096) throw fail('Request too large.', 413);
@@ -151,7 +152,7 @@ export function createInboxHandler({ verify = verifyUserToken, database, fetcher
         const challenge = createHash('sha256').update(verifier).digest('base64url');
         const state = signInboxState({ user: user.id, provider, challenge, exp: Date.now() + 600000, nonce: randomBytes(16).toString('hex'),
           ...(target ? { reconnect: { id: target.id, providerId: target.provider_id } } : {}) });
-        const query = new URLSearchParams({ client_id: process.env[p.client], redirect_uri: inboxRedirect(provider), response_type: 'code',
+        const query = new URLSearchParams({ client_id: providerClient(p).id, redirect_uri: inboxRedirect(provider), response_type: 'code',
           scope: p.scope, state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'consent' });
         if (provider === 'gmail') query.set('access_type', 'offline');
         if (target && ['gmail', 'outlook'].includes(provider)) query.set('login_hint', target.address);

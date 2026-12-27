@@ -1,5 +1,5 @@
 import { socialSections } from './socialPlatforms.js';
-import { crmPath, projectPath } from './projectRoutes.js';
+import { workspacePath } from './projectRoutes.js';
 
 // Stable route/folder IDs keep visibility choices intact after a rename.
 // `dock: true` links start at the bottom until the user changes their placement.
@@ -40,6 +40,11 @@ export function orderedSidebarEntries(navigation, order) {
     const drive = saved.indexOf('/drive');
     saved = [...saved.slice(0, drive), '/read', ...saved.slice(drive)];
   }
+  // Businesses split off from Projects on 2026-12-27; a saved order keeps them together.
+  if (Array.isArray(saved) && saved.includes('folder:projects') && !saved.includes('folder:businesses')) {
+    const at = saved.indexOf('folder:projects');
+    saved = [...saved.slice(0, at), 'folder:businesses', ...saved.slice(at)];
+  }
   const dividerIndex = Array.isArray(saved) ? saved.indexOf(SIDEBAR_PINNED) : -1;
   const orderedIds = new Set(dividerIndex < 0 ? [] : saved);
   const aboveDivider = new Set(dividerIndex < 0 ? [] : saved.slice(0, dividerIndex));
@@ -74,7 +79,8 @@ export function socialSidebarFolders(preferences) {
     .map(([id, label]) => ({ id, label, icon: 'ti-folder', emptyLabel: 'No accounts in this folder', items: [] }));
 }
 
-export function sidebarNavigation({ projects = [], crmBoards = [], socials, socialFolders } = {}) {
+// CRM sheets are not a nav entry: each one lives in its project's Contacts section.
+export function sidebarNavigation({ projects = [], socials, socialFolders } = {}) {
   const folders = socialSidebarFolders(socialFolders);
   const folderItems = new Map(folders.map((folder) => [folder.id, folder.items]));
   const socialItems = [...folders];
@@ -82,18 +88,18 @@ export function sidebarNavigation({ projects = [], crmBoards = [], socials, soci
     const items = folderItems.get(socialFolders?.[to]) || socialItems;
     items.push({ label, to });
   }
+  const pages = (list) => list.map((p) => ({ label: p.name || 'Untitled', to: workspacePath(p), contextTo: workspacePath(p, 'context') }));
   return {
     links: TOP_LINKS,
     folders: [
       {
-        id: 'folder:crm', label: 'CRM', icon: 'ti-users', indexTo: crmPath(), emptyLabel: 'No CRM pages yet',
-        items: crmBoards.map((board) => ({ label: board.name || 'Untitled', to: crmPath(board.id) })),
+        id: 'folder:businesses', label: 'Businesses', icon: 'ti-building-store', indexTo: '/businesses', emptyLabel: 'No businesses yet',
+        items: pages(projects.filter((p) => p.kind === 'business')),
       },
       {
-        id: 'folder:projects', label: 'Projects', icon: 'ti-folder', indexTo: '/projects', emptyLabel: 'No projects yet',
-        items: projects.map((p) => ({
-          label: p.name || 'Untitled', to: projectPath(p.id), contextTo: projectPath(p.id, 'context'),
-        })),
+        // Plain projects and channels.
+        id: 'folder:projects', label: 'Projects', icon: 'ti-briefcase', indexTo: '/projects', emptyLabel: 'No projects yet',
+        items: pages(projects.filter((p) => p.kind !== 'business')),
       },
       {
         id: 'folder:socials', label: 'Socials', icon: 'ti-share', indexTo: '/socials', emptyLabel: 'No accounts yet',

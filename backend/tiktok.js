@@ -57,11 +57,12 @@ function apiError(status, code) {
   return new Error('TikTok could not complete the request. Try again or reconnect the account.');
 }
 
+// Workers reject redirect: 'error'. 'manual' never follows either, and a 3xx fails the ok check.
 function oauthRequest(action, params) {
   return fetch(`${API}/oauth/${action}/`, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_key: process.env.TIKTOK_CLIENT_KEY, client_secret: process.env.TIKTOK_CLIENT_SECRET, ...params }),
-    redirect: 'error', signal: AbortSignal.timeout(15000),
+    redirect: 'manual', signal: AbortSignal.timeout(15000),
   });
 }
 
@@ -76,7 +77,7 @@ async function display(path, token, fields, body) {
   const res = await fetch(`${API}/${path}/?${new URLSearchParams({ fields })}`, {
     headers: { Authorization: `Bearer ${token}`, ...(body && { 'Content-Type': 'application/json' }) },
     ...(body && { method: 'POST', body: JSON.stringify(body) }),
-    redirect: 'error', signal: AbortSignal.timeout(15000),
+    redirect: 'manual', signal: AbortSignal.timeout(15000),
   });
   const result = await res.json().catch(() => ({}));
   if (!res.ok || result.error?.code !== 'ok' || !result.data) throw apiError(res.status, result.error?.code);

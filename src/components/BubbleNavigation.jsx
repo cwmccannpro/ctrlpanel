@@ -16,7 +16,8 @@ const shortcuts = {
   '/': [event, task, note],
   '/calendar': [event, task, { label: 'Task lists', to: '/calendar?view=tasks', icon: 'ti-list-check' },
     { label: 'Task board', to: '/calendar/board', icon: 'ti-layout-kanban' }],
-  '/projects': [{ label: 'New project', dialog: 'project' }],
+  '/businesses': [{ label: 'New business', dialog: 'business' }],
+  '/projects': [{ label: 'New project', dialog: 'project' }, { label: 'New channel', dialog: 'channel' }],
   '/health': [
     { label: 'Habits', to: '/health#habits', icon: 'ti-repeat' },
     { label: 'Log a meal', to: '/health?log=text' },
@@ -32,7 +33,7 @@ function Pages({ items }) {
 }
 
 export default function BubbleNavigation() {
-  const { projects, crmBoards, socials } = useWorkspace();
+  const { projects, socials } = useWorkspace();
   const prefs = useAuth().settings?.ui_preferences;
   const location = useLocation();
 
@@ -40,7 +41,7 @@ export default function BubbleNavigation() {
   const timer = useRef();
   const [menu, setMenu] = useState(null);
   const [edges, setEdges] = useState({ left: false, right: false });
-  const tree = sidebarNavigation({ projects: projects.rows, crmBoards: crmBoards.rows, socials, socialFolders: prefs?.socialFolders });
+  const tree = sidebarNavigation({ projects: projects.rows, socials, socialFolders: prefs?.socialFolders });
   const ordered = orderedSidebarEntries(visibleSidebarNavigation(tree, prefs?.sidebarVisibility), prefs?.sidebarOrder);
   const mobile = useMediaQuery(MOBILE_QUERY);
   const graph = ordered.find(entry => entry.to === '/context');
@@ -169,7 +170,10 @@ export default function BubbleNavigation() {
       aria-current={location.pathname === graph.to ? 'page' : undefined}>
       <i className={'ti ' + graph.icon} aria-hidden="true" />
     </Link>}
-    {tools.map(entry => renderEntry(entry))}
+    {tools.map(entry => <Link key={entry.to} to={entry.to} aria-label={entry.label} title={entry.label}
+      aria-current={location.pathname === entry.to || location.pathname.startsWith(entry.to + '/') ? 'page' : undefined}>
+      <i className={'ti ' + entry.icon} aria-hidden="true" />
+    </Link>)}
     <Link to="/settings" aria-label="Settings" title="Settings"><i className="ti ti-settings" /></Link>
   </nav>;
 }

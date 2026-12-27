@@ -1,6 +1,6 @@
 import useSectionSettings from '../lib/useSectionSettings.js';
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Spinner from '../components/shared/Spinner.jsx';
 import ProjectSettings from '../components/ProjectSettings.jsx';
 import { useAuth } from '../components/AuthProvider.jsx';
@@ -9,7 +9,12 @@ import { useToast } from '../components/Toaster.jsx';
 import ProjectGlance from '../components/projects/ProjectGlance.jsx';
 import ProjectHealthDot from '../components/projects/ProjectHealthDot.jsx';
 import ProjectStepper from '../components/projects/ProjectStepper.jsx';
-import { projectPath } from '../lib/projectRoutes.js';
+import { projectPath, workspacePath } from '../lib/projectRoutes.js';
+import { saveRow } from '../lib/businessStore.js';
+import { notifyDataChanged } from '../lib/useData.js';
+import { PROJECT_TABS, businessRedirect, projectSections, sectionsVertical } from '../lib/projectSections.js';
+import { MOBILE_QUERY, useMediaQuery } from '../lib/useMediaQuery.js';
+import { BusinessScope, useBusinessScope } from '../components/business/BusinessScope.jsx';
 import { PROJECT_STATUSES, projectColor, projectsPreferences, signalOf, statusOf, togglePinned } from '../lib/projectsOverview.js';
 import { useProjectSignals } from '../lib/useProjectSignals.js';
 import '../styles/projects.css';
@@ -20,33 +25,43 @@ const ProjectResources = lazy(() => import('../components/ProjectResources.jsx')
 const ExcalidrawBoard = lazy(() => import('../components/ExcalidrawBoard.jsx'));
 const KnowledgeBase = lazy(() => import('./KnowledgeBase.jsx'));
 const ProjectCrm = lazy(() => import('../components/ProjectCrm.jsx'));
-
-const TABS = [
-  { id: '', label: 'Project Dashboard', icon: 'ti-layout-dashboard' },
-  { id: 'crm', label: 'CRM', icon: 'ti-address-book' },
-  { id: 'excalidraw', label: 'Excalidraw', icon: 'ti-pencil' },
-  { id: 'context', label: 'Context', icon: 'ti-notebook' },
-];
+const BusinessTab = lazy(() => import('../components/business/BusinessTab.jsx'));
+const ChannelTab = lazy(() => import('../components/business/ChannelTab.jsx'));
 
 export default function ProjectDetail() {
   const { id, tab = '' } = useParams();
+  const { pathname, search, hash } = useLocation();
+  const [params] = useSearchParams();
   const { projects } = useWorkspace();
   const project = projects.rows.find((row) => row.id === id);
+  const inBusinesses = pathname.startsWith('/businesses');
 
   if (!project) {
     return (
       <div className="placeholder fade-in">
         <i className="ti ti-folder-off" />
         <h2>{projects.loading ? 'Loading project…' : projects.error ? 'Could not load this project' : 'Project not found'}</h2>
-        {!projects.loading && <Link className="btn" to="/projects">Back to Projects</Link>}
+        {!projects.loading && <Link className="btn" to={inBusinesses ? '/businesses' : '/projects'}>Back to {inBusinesses ? 'Businesses' : 'Projects'}</Link>}
       </div>
     );
   }
-  if (!TABS.some((item) => item.id === tab)) return <Navigate replace to={projectPath(id)} />;
-  return <ProjectWorkspace key={id} project={project} tab={tab} />;
+  const isBusiness = project.kind === 'business';
+  if (isBusiness) {
+    // Old links: businesses used to live under /projects, with pipeline and contacts as sections.
+    const moved = businessRedirect(tab, params.get('view'));
+    if (moved !== null) return <Navigate replace to={workspacePath(project, moved)} />;
+  } else if (!PROJECT_TABS.has(tab)) return <Navigate replace to={projectPath(id)} />;
+  if (isBusiness !== inBusinesses) return <Navigate replace to={{ pathname: workspacePath(project, tab), search, hash }} />;
+  // A business page loads its rows once for every tab and dashboard widget.
+  const page = <ProjectWorkspace key={id} project={project} tab={tab} />;
+  return isBusiness || tab === 'business' ? <BusinessScope key={id} project={project}>{page}</BusinessScope> : page;
 }
 
-function ProjectWorkspace({ project, tab }) {
+function ProjectWorkspace({ project: row, tab }) {
+  const scope = useBusinessScope();
+  const tabs = row.kind === 'business' ? scope?.tabs || null : undefined;
+  // The dashboard hides widgets for tabs this business doesn't use.
+  const project = useMemo(() => (tabs ? { ...row, tabs: tabs.map((t) => t.id) } : row), [row, tabs]);
   const navigate = useNavigate();
   const { projects } = useWorkspace();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -60,8 +75,13 @@ function ProjectWorkspace({ project, tab }) {
   const signal = signalOf(signals, id);
   const prefs = projectsPreferences(settings?.ui_preferences?.projects);
   const pinned = prefs.pinned.includes(id);
-  const crmEnabled = Boolean(project.crm_board_id);
-  const activeTab = tab === 'crm' && !crmEnabled ? '' : tab;
+  const activeTab = tab;
+  const mobile = useMediaQuery(MOBILE_QUERY);
+  const vertical = sectionsVertical(settings?.ui_preferences?.navigation, mobile);
+  const sections = projectSections(project, tabs);
+  const isBusiness = project.kind === 'business';
+  const area = isBusiness ? { label: 'Businesses', to: '/businesses', icon: 'ti-building-store' } : { label: 'Projects', to: '/projects', icon: 'ti-briefcase' };
+  const businessTab = tab === 'business' || (isBusiness && ['crm', 'tasks', 'reviews', 'automations', 'setup'].includes(tab));
   const updateProject = projects.patch;
   const patch = useCallback(async (changes) => {
     const result = await updateProject(id, changes);
@@ -84,13 +104,17 @@ function ProjectWorkspace({ project, tab }) {
 
   async function saveSettings(changes) {
     await patch(changes);
-    if (changes.crm_board_id === null && tab === 'crm') navigate(projectPath(id), { replace: true });
+    // Customers see the business's own name (texts, emails, lead form), so a rename covers both.
+    if (changes.name && scope?.data.business) {
+      await saveRow('businesses', scope.data.business.id, { name: changes.name.slice(0, 120) });
+      notifyDataChanged('businesses');
+    }
   }
 
   async function deleteProject() {
     const { error } = await projects.remove(id);
     if (error) throw new Error(error.message);
-    navigate('/projects');
+    navigate(area.to);
   }
 
   async function setStatus(next) {
@@ -105,24 +129,58 @@ function ProjectWorkspace({ project, tab }) {
       .catch(() => toast({ tone: 'error', message: 'Could not save the pin.' }));
   }
 
+  // A plain project's CRM sheet lives in Contacts.
+  if (tab === 'crm' && !isBusiness) return <Navigate replace to={projectPath(id, 'contacts')} />;
+  const crm = <ProjectCrm project={project} onBoardChange={(boardId) => saveSettings({ crm_board_id: boardId })} />;
+
+  const sectionNav = (
+    <nav className={`tabs project-tabs${vertical ? ' project-tabs--vertical' : ''}`} aria-label="Project sections">
+      {sections.map(({ id: section, label, icon, href }) => href ? (
+        <a key={section} className="tab" href={href} target="_blank" rel="noopener noreferrer" title={href}>
+          <i className={`ti ${icon}`} aria-hidden="true" />{label}
+        </a>
+      ) : (
+        <Link key={section} className={`tab${section === activeTab ? ' active' : ''}`} aria-current={section === activeTab ? 'page' : undefined} to={workspacePath(project, section)}>
+          <i className={`ti ${icon}`} aria-hidden="true" />{label}
+        </Link>
+      ))}
+      {isBusiness && scope?.data.business && (
+        <button type="button" className="tab project-tabs-edit" onClick={scope.editTabs} title="Add, remove or reorder tabs" aria-label="Edit tabs">
+          <i className="ti ti-adjustments-horizontal" aria-hidden="true" />{vertical && 'Edit tabs'}
+        </button>
+      )}
+    </nav>
+  );
+  const content = (
+    <div className="project-tab-content">
+      <Suspense fallback={<div className="placeholder project-loading"><Spinner large /></div>}>
+        {activeTab === '' && <ProjectDashboard project={project} patch={patch} />}
+        {businessTab && <BusinessTab project={project} view={activeTab} sheet={crm} />}
+        {activeTab === 'contacts' && crm}
+        {activeTab === 'channel' && <ChannelTab project={project} patch={patch} />}
+        {activeTab === 'excalidraw' && <ExcalidrawBoard initialScene={project.excalidraw || null} onPersist={persistScene} />}
+        {activeTab === 'context' && <div className="project-context">
+          <KnowledgeBase projectId={id} />
+          <ProjectResources project={project} patch={patch} />
+        </div>}
+      </Suspense>
+    </div>
+  );
+  const body = vertical ? <div className="project-body project-body--side">{sectionNav}{content}</div> : content;
+
   return (
     <div className="project-workspace fade-in" style={{ '--pcolor': projectColor(project.color) }}>
       <header className="project-heading">
-        <nav className="project-crumbs" aria-label="Breadcrumb">
-          <Link to="/projects"><i className="ti ti-folders" aria-hidden="true" /> Projects</Link>
-          <i className="ti ti-chevron-right" aria-hidden="true" />
-          <span aria-current="page">{project.name}</span>
-          <span className="project-crumbs-nav">
-            <ProjectStepper id={id} />
-          </span>
-        </nav>
-        <div className="project-title-row">
-          <div className="project-identity">
+        <div className="project-topline">
+          <nav className="project-crumbs" aria-label="Breadcrumb">
+            <Link to={area.to}><i className={`ti ${area.icon}`} aria-hidden="true" /> {area.label}</Link>
+            <i className="ti ti-chevron-right" aria-hidden="true" />
             <span className="project-color-dot" aria-hidden="true" />
-            <h1 className="page-title">{project.name}</h1>
+            <h1 className="project-crumbs-name" aria-current="page" title={project.description || undefined}>{project.name}</h1>
             <ProjectHealthDot signal={signal} />
-          </div>
+          </nav>
           <div className="project-title-actions">
+            <ProjectStepper id={id} />
             <div className="segmented project-status-switch" role="radiogroup" aria-label="Project status">
               {PROJECT_STATUSES.map((value) => (
                 <button key={value} type="button" role="radio" aria-checked={statusOf(project) === value}
@@ -131,38 +189,16 @@ function ProjectWorkspace({ project, tab }) {
               ))}
             </div>
             <button className={`btn btn--ghost btn--icon${pinned ? ' is-pinned' : ''}`} type="button" aria-pressed={pinned}
-              title={pinned ? 'Unpin from the top of Projects' : 'Pin to the top of Projects'} aria-label={pinned ? 'Unpin project' : 'Pin project'} onClick={togglePin}>
+              title={pinned ? `Unpin from the top of ${area.label}` : `Pin to the top of ${area.label}`} aria-label={pinned ? 'Unpin' : 'Pin'} onClick={togglePin}>
               <i className={`ti ${pinned ? 'ti-pin-filled' : 'ti-pin'}`} aria-hidden="true" />
             </button>
           </div>
         </div>
-        {(project.description || project.goal) && (
-          <p className="project-summary">
-            {project.description}
-            {project.goal && <span className="project-goal"><i className="ti ti-target-arrow" aria-hidden="true" /> {project.goal}</span>}
-          </p>
-        )}
-        <ProjectGlance project={project} signal={signal} onLink={openSettings} />
-        <nav className="tabs project-tabs" aria-label="Project sections">
-          {TABS.filter(({ id: section }) => section !== 'crm' || crmEnabled).map(({ id: section, label, icon }) => (
-            <Link key={section} className={`tab${section === activeTab ? ' active' : ''}`} aria-current={section === activeTab ? 'page' : undefined} to={projectPath(id, section)}>
-              <i className={`ti ${icon}`} aria-hidden="true" />{label}
-            </Link>
-          ))}
-        </nav>
+        {!isBusiness && <ProjectGlance project={project} signal={signal} onLink={openSettings} />}
+        {!vertical && sectionNav}
       </header>
 
-      <div className="project-tab-content">
-        <Suspense fallback={<div className="placeholder project-loading"><Spinner large /></div>}>
-          {activeTab === '' && <ProjectDashboard project={project} patch={patch} />}
-          {activeTab === 'crm' && <ProjectCrm project={project} onBoardChange={(boardId) => saveSettings({ crm_board_id: boardId })} />}
-          {activeTab === 'excalidraw' && <ExcalidrawBoard initialScene={project.excalidraw || null} onPersist={persistScene} />}
-          {activeTab === 'context' && <div className="project-context">
-            <KnowledgeBase projectId={id} />
-            <ProjectResources project={project} patch={patch} />
-          </div>}
-        </Suspense>
-      </div>
+      {body}
       {settingsOpen && <ProjectSettings project={project} onSave={saveSettings} onDelete={deleteProject} onClose={closeSettings} />}
     </div>
   );

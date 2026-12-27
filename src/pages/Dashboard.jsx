@@ -26,6 +26,7 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, arrayMove, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import '../styles/widgets.css';
+import '../styles/dashboardMinimal.css';
 import WidgetLibrary from '../components/WidgetLibrary.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import DashboardLayouts from '../components/DashboardLayouts.jsx';

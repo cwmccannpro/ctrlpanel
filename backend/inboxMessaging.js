@@ -15,7 +15,8 @@ function version() {
 }
 const graphBase = provider => `https://${provider === 'instagram' ? 'graph.instagram.com' : 'graph.facebook.com'}/${version()}`;
 export async function messagingJson(url, options = {}, fetcher = fetch) {
-  const response = await fetcher(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(15000) });
+  // Workers reject redirect: 'error'. 'manual' never follows either, and a 3xx fails the ok check.
+  const response = await fetcher(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(15000) });
   const body = await response.json().catch(() => ({}));
   if (!response.ok || body.error) {
     const code = Number(body.error?.code);
@@ -23,7 +24,7 @@ export async function messagingJson(url, options = {}, fetcher = fetch) {
     throw Object.assign(fail(response.status === 401 || code === 190 ? 'Messaging access expired or was revoked. Reconnect this account.'
       : response.status === 403 || code === 10 || (code >= 200 && code < 300) ? 'Messaging access was denied. Check app permissions and reconnect.'
         : response.status === 429 || [4, 17, 32, 613].includes(code) ? 'The provider is limiting requests. Try again later.'
-          : 'The messaging provider could not complete the request. Try again.'), { code: reconnect ? 'reconnect_required' : 'provider_unavailable' });
+          : 'The messaging provider could not complete the request. Try again.'), { providerCode: code || response.status, code: reconnect ? 'reconnect_required' : 'provider_unavailable' });
   }
   return body;
 }
@@ -85,10 +86,14 @@ export async function refreshInstagram(account, fetcher) {
   return { access_token: tokens.access_token, expires_at: Date.now() + Number(tokens.expires_in) * 1000 };
 }
 const textTime = date => Number.isFinite(new Date(date).getTime()) ? new Date(date).toISOString() : new Date(0).toISOString();
+// Meta documents only from/to on Instagram messages, so participants can be missing.
+const isOwn = (person, account) => Boolean(person) && (String(person.id) === account.provider_id ||
+  (account.provider === 'instagram' && Boolean(person.username) && `@${person.username}`.toLowerCase() === String(account.address || '').toLowerCase()));
+const messagePeople = message => [message?.from, ...(message?.to?.data || [])].filter(Boolean);
 export function metaConversation(conversation, account) {
   const recent = conversation.messages?.data?.[0];
-  const participants = conversation.participants?.data || [];
-  const other = participants.find(p => String(p.id) !== account.provider_id) || recent?.from;
+  const people = conversation.participants?.data?.length ? conversation.participants.data : messagePeople(recent);
+  const other = people.find(p => !isOwn(p, account));
   return { id: String(conversation.id), sender: other?.name || other?.username || 'Conversation',
     subject: account.provider === 'instagram' ? 'Instagram conversation' : 'Messenger conversation',
     preview: recent?.message || conversation.snippet || 'Open conversation to read recent messages.',
@@ -99,17 +104,26 @@ export function metaConversation(conversation, account) {
 }
 export async function metaList(account, token, fetcher) {
   if (!identity(account.provider_id)) throw fail('Reconnect this messaging account.');
-  const fields = account.provider === 'facebook' ? 'id,updated_time,participants,snippet,unread_count' : 'id,updated_time,participants';
-  const data = await graph(account.provider, `${account.provider_id}/conversations`, token,
+  const load = fields => graph(account.provider, `${account.provider_id}/conversations`, token,
     { platform: account.provider === 'instagram' ? 'instagram' : 'messenger', fields, limit: '20' }, fetcher);
+  let data;
+  if (account.provider === 'facebook') data = await load('id,updated_time,participants,snippet,unread_count');
+  else {
+    // Names and previews need expanded fields. If Meta rejects them (code 100), still list the conversations.
+    try { data = await load('id,updated_time,participants,messages.limit(1){from,to,message,created_time}'); }
+    catch (e) { if (e.providerCode !== 100) throw e; data = await load('id,updated_time'); }
+  }
   return (data.data || []).map(c => metaConversation(c, account));
 }
 export async function metaDetail(account, token, id, fetcher) {
   if (!/^[\w=:-]{1,1024}$/.test(id)) throw fail('Invalid conversation ID.', 400);
   // First verify the conversation includes this connected account, so a Page token
   // can never be used as an arbitrary Graph object reader through this endpoint.
-  const conversation = await graph(account.provider, encodeURIComponent(id), token, { fields: 'id,participants' }, fetcher);
-  if (!conversation.participants?.data?.some(p => String(p.id) === account.provider_id)) throw fail('Conversation not found for this account.', 404);
+  let participants = [];
+  try { participants = (await graph(account.provider, encodeURIComponent(id), token, { fields: 'id,participants' }, fetcher)).participants?.data || []; }
+  catch (e) { if (account.provider !== 'instagram' || e.providerCode !== 100) throw e; }
+  const missing = () => fail('Conversation not found for this account.', 404);
+  if (participants.length ? !participants.some(p => isOwn(p, account)) : account.provider !== 'instagram') throw missing();
   const list = await graph(account.provider, encodeURIComponent(id), token, { fields: 'messages.limit(20){id,created_time}' }, fetcher);
   const messages = [];
   const ids = (list.messages?.data || []).slice(0, 20);
@@ -117,6 +131,8 @@ export async function metaDetail(account, token, id, fetcher) {
     messages.push(...await Promise.all(ids.slice(index, index + 5).map(message => graph(account.provider, encodeURIComponent(message.id), token,
       { fields: 'id,created_time,from,to,message' }, fetcher))));
   }
+  // Without participants, every message must itself name the connected account.
+  if (!participants.length && !(messages.length && messages.every(m => messagePeople(m).some(p => isOwn(p, account))))) throw missing();
   messages.sort((a, b) => new Date(a.created_time) - new Date(b.created_time));
   return { body: messages.map(m => `${m.from?.name || m.from?.username || (String(m.from?.id) === account.provider_id ? 'You' : 'Contact')}\n${m.message || '[Attachment — open in the original app]'}`).join('\n\n') || 'This conversation has no accessible text messages.' };
 }
@@ -139,9 +155,18 @@ export async function connectTwilio(body, fetcher) {
   }
   const account = { provider_id: `${body.accountSid}:${body.phone}`, address: body.phone,
     access_token: body.apiKeySid, refresh_token: body.apiKeySecret, expires_at: 0 };
-  const data = await twilio(account, 'IncomingPhoneNumbers', { PhoneNumber: body.phone, PageSize: '1' }, fetcher);
-  if (!data.incoming_phone_numbers?.some(number => number.phone_number === body.phone && number.capabilities?.sms)) throw fail('This number is not an SMS-capable number owned by this Twilio account.', 400);
-  await twilio(account, 'Messages', { To: body.phone, PageSize: '1' }, fetcher);
+  try { return await verifyTwilio(account, fetcher); }
+  catch (e) {
+    if (e.code !== 'reconnect_required') throw e;
+    // Nothing is connected yet, so explain the key rather than asking to reconnect. Not a 401: that means a CTRLpanel sign-in.
+    throw fail('Twilio did not accept this key. Check the Account SID, key SID and secret, and that the key can read Messages and Phone Numbers.', 400);
+  }
+}
+async function verifyTwilio(account, fetcher) {
+  const phone = account.address;
+  const data = await twilio(account, 'IncomingPhoneNumbers', { PhoneNumber: phone, PageSize: '1' }, fetcher);
+  if (!data.incoming_phone_numbers?.some(number => number.phone_number === phone && number.capabilities?.sms)) throw fail('This number is not an SMS-capable number owned by this Twilio account.', 400);
+  await twilio(account, 'Messages', { To: phone, PageSize: '1' }, fetcher);
   return account;
 }
 export function smsMessage(message, account) {

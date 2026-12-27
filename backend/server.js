@@ -20,6 +20,7 @@ import sheetsRoutes from './routes/sheets.js';
 import knowledgeRoutes from './routes/knowledge.js';
 import roomRoutes from './routes/room.js';
 import inboxRoutes from './routes/inbox.js';
+import businessRoutes from './routes/business.js';
 
 const app = express();
 
@@ -32,6 +33,8 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/api/knowledge', knowledgeRoutes);
 app.use('/api/room', roomRoutes);
 app.use('/api/inbox', inboxRoutes);
+app.use('/api/business', businessRoutes); // business workspaces (agency mode)
+app.use('/api/public', businessRoutes); // public lead forms + review requests
 
 // Health check
 app.get('/api/health', (req, res) => {

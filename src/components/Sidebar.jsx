@@ -142,7 +142,7 @@ function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
 }
 
 export default function Sidebar({ collapsed = false, drawer = false, open = false, onClose }) {
-  const { projects, crmBoards, socials } = useWorkspace();
+  const { projects, socials } = useWorkspace();
   const { settings, updateUiPreferences } = useAuth();
   const [customizing, setCustomizing] = useState(false);
   const customizeButtonRef = useRef(null);
@@ -233,7 +233,7 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
   const preferences = settings?.ui_preferences;
   const location = useLocation();
   const employees = employeeProfiles(preferences?.employees);
-  const navigation = sidebarNavigation({ projects: projects.rows, crmBoards: crmBoards.rows, socials, socialFolders: preferences?.socialFolders });
+  const navigation = sidebarNavigation({ projects: projects.rows, socials, socialFolders: preferences?.socialFolders });
   const visible = visibleSidebarNavigation(navigation, preferences?.sidebarVisibility);
   const entries = orderedSidebarEntries(visible, preferences?.sidebarOrder);
   const pinnedAt = entries.findIndex((entry) => entry.id === SIDEBAR_PINNED);

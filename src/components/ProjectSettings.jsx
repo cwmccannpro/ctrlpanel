@@ -5,7 +5,8 @@ import { useWorkspace } from './WorkspaceProvider.jsx';
 import Modal from './shared/Modal.jsx';
 import { columnsOf } from '../lib/boards.js';
 import { KANBAN_COLUMNS } from '../lib/mockData.js';
-import { crmPath, projectPath } from '../lib/projectRoutes.js';
+import { crmPath, workspacePath } from '../lib/projectRoutes.js';
+import { KINDS } from '../lib/projectKinds.js';
 import { projectColor } from '../lib/projectsOverview.js';
 import ProjectColorPicker from './projects/ProjectColorPicker.jsx';
 
@@ -67,12 +68,13 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
   }
 
   const close = () => { if (!pending) onClose(); };
+  const noun = KINDS[project.kind]?.label || 'Project';
 
   return (
-    <Modal title="Project settings" className="project-settings" onClose={close} footer={<>
+    <Modal title={`${noun} details`} className="project-settings" onClose={close} footer={<>
       <button type="button" className="btn btn--danger project-delete" disabled={!!pending} onClick={() => {
-        if (window.confirm(`Delete project “${project.name}”?`)) run('delete', onDelete);
-      }}>{pending === 'delete' ? 'Deleting…' : 'Delete project'}</button>
+        if (window.confirm(`Delete ${noun.toLowerCase()} “${project.name}”?${project.kind === 'business' ? ' Its contacts, deals, reviews and automations are deleted too. Notes and tasks stay.' : ''}`)) run('delete', onDelete);
+      }}>{pending === 'delete' ? 'Deleting…' : `Delete ${noun.toLowerCase()}`}</button>
       <button type="button" className="btn btn--ghost" disabled={!!pending} onClick={close}>Cancel</button>
       <button type="submit" form={formId} className="btn btn--accent" disabled={!canSave}>
         {pending === 'save' ? 'Saving…' : 'Save changes'}
@@ -82,11 +84,11 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
         event.preventDefault();
         if (canSave) run('save', () => onSave(changes));
       }}>
-        {!pending && !Object.keys(changes).length && <Link className="btn btn--sm" onClick={close} to={projectPath(project.id) + '?settings=layout'}>
+        {!pending && !Object.keys(changes).length && <Link className="btn btn--sm" onClick={close} to={workspacePath(project) + '?settings=layout'}>
           <i className="ti ti-layout-grid" /> Customize dashboard
         </Link>}
         <div className="project-settings-details">
-          <label className="field"><span className="field-label">Project name</span>
+          <label className="field"><span className="field-label">{noun} name</span>
             <input className="input" value={draft.name} disabled={!!pending} onChange={(event) => change({ name: event.target.value })} required autoFocus />
           </label>
           <label className="field"><span className="field-label">Status</span>

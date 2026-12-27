@@ -16,7 +16,6 @@ test('each top-level tab has a distinct settings destination', () => {
 test('settings retain the selected workspace and discard unrelated page parameters', () => {
   assert.equal(settingsPath(byKey('projects'), { pathname: '/projects/a/context', search: '?note=42' }),
     '/projects/a/context?note=42&settings=project');
-  assert.equal(settingsPath(byKey('crm'), { pathname: '/crm/123' }), '/crm/123?settings=crm');
   assert.equal(settingsPath(byKey('calendar'), { pathname: '/calendar/board/b', hash: '#tasks' }), '/calendar/board/b?settings=todo#tasks');
   assert.equal(settingsPath(byKey('calendar'), { pathname: '/context', search: '?note=42' }), '/calendar?settings=calendar');
   assert.equal(settingsPath(byKey('projects'), { pathname: '/projects/' }), '/settings#projects');

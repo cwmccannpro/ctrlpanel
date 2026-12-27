@@ -4,6 +4,7 @@ import ProjectHealthDot from './ProjectHealthDot.jsx';
 import ProjectMenu from './ProjectMenu.jsx';
 import ProjectNextTask from './ProjectNextTask.jsx';
 import ProjectSignalChips from './ProjectSignalChips.jsx';
+import { KINDS } from '../../lib/projectKinds.js';
 
 /** Table view: one row per project with inline status, task signals, next task and last activity. */
 export default function ProjectsList({ projects, signals, pinned, drag, onOpen, onStatus, menuItems }) {
@@ -31,6 +32,7 @@ export default function ProjectsList({ projects, signals, pinned, drag, onOpen, 
               <span className="plist-name-text">
                 <span className="plist-title">
                   {pinned.includes(project.id) && <i className="ti ti-pin-filled plist-pin" aria-label="Pinned" />}
+                  {KINDS[project.kind] && project.kind !== 'project' && <i className={`ti ${KINDS[project.kind].icon} plist-kind`} aria-label={KINDS[project.kind].label} title={KINDS[project.kind].label} />}
                   {project.name}
                 </span>
                 {(project.description || project.goal) && <span className="plist-desc">{project.description || project.goal}</span>}

@@ -8,7 +8,7 @@ import { useWorkspace } from './WorkspaceProvider.jsx';
 import { update, insert, remove, linkProjectCrm } from '../lib/supabase.js';
 import { clearSheetCache } from '../lib/sheetsCache.js';
 import { useProjectContacts } from '../lib/useProjectContacts.js';
-import { crmPath, projectPath } from '../lib/projectRoutes.js';
+import { crmPath, sheetPath } from '../lib/projectRoutes.js';
 import Modal from './shared/Modal.jsx';
 import '../styles/crm.css';
 
@@ -70,7 +70,7 @@ export default function ProjectCrm({ showTitle, project, boardId = project?.crm_
   return (
     <div className="crm-page">
       <div className="toolbar crm-page-toolbar">
-        {showTitle && <h1 className="page-title">CRM</h1>}
+        {showTitle && <h1 className="page-title">CRM sheets</h1>}
         <select className="select" aria-label={project ? 'Project CRM page' : 'CRM page'} value={boardId || ''} disabled={busy || crmBoards.loading} onChange={(e) => {
           const next = e.target.value || null;
           run(() => onBoardChange(next));
@@ -94,9 +94,7 @@ export default function ProjectCrm({ showTitle, project, boardId = project?.crm_
               </div>
               {error && <p role="alert">{error}</p>}
             </Modal>}
-            {project
-              ? <Link className="btn btn--ghost" to={crmPath(board.id)}><i className="ti ti-address-book" aria-hidden="true" /> Open in CRM</Link>
-              : <button type="button" className="btn btn--ghost" ref={projectsTrigger} aria-haspopup="dialog" onClick={() => setShowProjects(true)}>
+            {!project && <button type="button" className="btn btn--ghost" ref={projectsTrigger} aria-haspopup="dialog" onClick={() => setShowProjects(true)}>
                 <i className="ti ti-link" aria-hidden="true" /> {linkedProjects.length ? 'Linked projects' : 'Link to project'}
               </button>}
           </>
@@ -164,7 +162,7 @@ function CrmProjectLinks({ board, projects, linkedProjects, onClose }) {
         throw new Error('This project is no longer available to link. Choose another project.');
       }
       projects.setRows((rows) => rows.map((project) => project.id === projectId ? { ...project, crm_board_id: board.id } : project));
-      navigate(projectPath(projectId, 'crm'));
+      navigate(sheetPath(projects.rows.find((project) => project.id === projectId) || { id: projectId }));
     } catch (failure) {
       setError(failure.message || 'Could not link this project.');
       setSaving(false);
@@ -174,7 +172,7 @@ function CrmProjectLinks({ board, projects, linkedProjects, onClose }) {
   return (
     <Modal title={linkedProjects.length ? 'Linked projects' : 'Link to project'} onClose={() => { if (!saving) onClose(); }}>
       {linkedProjects.map((project) => (
-        <Link className="list-row" key={project.id} to={projectPath(project.id, 'crm')}>
+        <Link className="list-row" key={project.id} to={sheetPath(project)}>
           <span className="list-row-title">{project.name}</span><i className="ti ti-arrow-right" aria-hidden="true" />
         </Link>
       ))}

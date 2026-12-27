@@ -5,6 +5,7 @@ export const inboxApi = {
   messages: account => authApi.get(`/inbox/messages?account=${encodeURIComponent(account)}`),
   detail: (account, id, signal) => authApi.get(`/inbox/message?account=${encodeURIComponent(account)}&id=${encodeURIComponent(id)}`, { signal }),
   connect: (provider, account) => authApi.post(`/inbox/${provider}/connect`, account ? { account } : {}),
+  connectPhone: details => authApi.post('/inbox/twilio/connect', details),
   disconnect: id => authApi.post('/inbox/disconnect', { id }),
 };
 export const messageKey = message => `${message.account_id}:${message.id}`;

@@ -15,7 +15,7 @@ import Spinner from './components/shared/Spinner.jsx';
 import App from './App.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
-import { appChildren, Landing } from './routes.jsx';
+import { appChildren, Landing, PublicForm, PublicReview } from './routes.jsx';
 import { RouteError } from './components/ErrorBoundary.jsx';
 
 // Installable app + offline shell (production only; never in dev).
@@ -44,8 +44,12 @@ function RequireAuth({ children }) {
   return children;
 }
 
+const publicPage = (element) => <React.Suspense fallback={<div className="auth-wrap"><Spinner large /></div>}>{element}</React.Suspense>;
+
 const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
+  { path: '/f/:slug', element: publicPage(<PublicForm />) },
+  { path: '/r/:token', element: publicPage(<PublicReview />) },
   { path: '/register', element: <Register /> },
   {
     path: '/',

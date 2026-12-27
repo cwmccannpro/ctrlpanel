@@ -1,0 +1,91 @@
+/* Minimal widgets: no headings. What a widget is for comes from its content.
+   The heading text stays in the DOM for screen readers; a link heading becomes a
+   small "open" arrow in the corner, shown on hover (always on touch screens). */
+.dash2-page .dash2 .dash2-panel .dash2-panel-title:not(.dash2-link) {
+  position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.dash2-page .dash2 .dash2-panel .dash2-panel-title.dash2-link {
+  position: absolute; top: 4px; right: 34px; z-index: 2;
+  width: 26px; height: 26px; min-height: 0; padding: 0; margin: 0;
+  display: grid; place-items: center; border-radius: 8px;
+  font-size: 0; color: var(--text-secondary); overflow: hidden;
+}
+.dash2-page .dash2 .dash2-panel .dash2-panel-title.dash2-link > * { display: none; }
+.dash2-page .dash2 .dash2-panel .dash2-panel-title.dash2-link::before {
+  content: "\ea24"; font-family: "tabler-icons"; font-size: 15px; line-height: 1;
+}
+.dash2-page .dash2 .dash2-panel .dash2-panel-title.dash2-link::after { content: none; }
+.dash2-page .dash2 .dash2-panel .dash2-panel-title.dash2-link:is(:hover, :focus-visible) {
+  color: var(--text-primary); background: var(--hover-fill);
+}
+
+/* Fold control: a chevron in the top-right corner instead of an icon beside a heading. */
+.dash2-page .dash2 .dash2-panel .widget-fold[aria-expanded=true] {
+  top: 4px; left: auto; right: 4px; width: 26px; height: 26px; font-size: 15px; z-index: 2;
+}
+.dash2-page .dash2 .dash2-panel .widget-fold[aria-expanded=true] > i:first-child { display: none; }
+.dash2-page .dash2 .dash2-panel .widget-fold[aria-expanded=true] .ti-chevron-down { opacity: 1; }
+
+@media (hover: hover) {
+  .dash2-page .dash2 .dash2-panel :is(.widget-fold[aria-expanded=true], .dash2-panel-title.dash2-link) {
+    opacity: 0; transition: opacity .15s ease;
+  }
+  .dash2-page .dash2 .dash2-panel:is(:hover, :focus-within) :is(.widget-fold[aria-expanded=true], .dash2-panel-title.dash2-link),
+  .dash2-page .dash2 .dash2-panel :is(.widget-fold, .dash2-panel-title.dash2-link):focus-visible { opacity: 1; }
+}
+@media (hover: none) {
+  .dash2-page .dash2 .dash2-panel :is(.widget-fold[aria-expanded=true], .dash2-panel-title.dash2-link) { opacity: .55; }
+}
+
+/* Content starts at the edge: no indent for the old heading icon. */
+.dash2-page .dash2.is-seamless .dash2-panel-body > :first-child,
+.dash2-page .dash2.is-seamless .dash2-panel-body > :first-child > :first-child { margin-left: 0; }
+
+/* A head row left with nothing but its hidden heading takes no space. */
+.dash2-page .dash2 .dash2-panel .dash2-panel-head:not(:has(> :not(.dash2-panel-title))) {
+  min-height: 0; margin: 0;
+}
+/* Heads that keep controls (ranges, pickers, date nav) sit quietly on the right. */
+.dash2-page .dash2 .dash2-panel .dash2-panel-head { justify-content: flex-end; min-height: 0; margin-bottom: 8px; }
+.dash2-page .dash2 .dash2-panel .dash2-panel-head--task { justify-content: stretch; }
+.dash2-page .dash2 .dash2-panel .dash2-train-head { min-height: 0; }
+
+/* Brand marks identify the agent usage widgets on their own. */
+.dash2-page .dash2.is-seamless .dash2-panel-body > .agent-usage .agent-usage-icon { display: inline-flex; }
+
+/* Today: the plan-my-day action lives inside the capture field. */
+.dash2-page .dash2 .dash2-panel .dash2-capture .dash2-capture-ai {
+  position: absolute; top: 50%; right: 6px; translate: 0 -50%;
+}
+.dash2-page .dash2 .dash2-panel .dash2-capture:has(.dash2-capture-ai) .input { padding-right: 40px; }
+
+/* With a mouse, a widget's controls (ranges, date nav, counts) float in its top
+   corner on hover instead of taking a row of their own. Touch keeps them in flow. */
+@media (hover: hover) {
+  .dash2-page .dash2 .dash2-panel .dash2-panel-head:not(.dash2-panel-head--task, .agent-usage .dash2-panel-head) {
+    position: absolute; top: 2px; right: 62px; z-index: 2; margin: 0; padding: 2px 4px;
+    flex-wrap: nowrap; gap: 4px; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+    box-shadow: 0 0 0 1px var(--subtle-line);
+    opacity: 0; pointer-events: none; transition: opacity .15s ease;
+  }
+  .dash2-page .dash2 .dash2-panel:is(:hover, :focus-within) .dash2-panel-head:not(.dash2-panel-head--task, .agent-usage .dash2-panel-head) {
+    opacity: 1; pointer-events: auto;
+  }
+  /* The open arrow is a child of the head there, so it stays put beside the fold chevron. */
+  .dash2-page .dash2 .dash2-panel .dash2-panel-head:not(.dash2-panel-head--task) > .dash2-panel-title.dash2-link {
+    position: absolute; top: 0; right: -30px; opacity: 1;
+  }
+  .dash2-page .dash2 .dash2-panel .dash2-panel-head:not(:has(> :not(.dash2-panel-title))) {
+    background: none; box-shadow: none; padding: 0;
+  }
+  .dash2-page .dash2 .dash2-panel .dash2-panel-head > .segmented { margin: 0; }
+  .dash2-page .dash2 .dash2-panel .dash2-panel-head > .dash2-count { margin: 0 4px; }
+}
+
+/* Agent usage keeps its brand mark in flow, left-aligned. */
+.dash2-page .dash2 .dash2-panel .agent-usage .dash2-panel-head.dash2-panel-head {
+  position: static; opacity: 1; pointer-events: auto; background: none; box-shadow: none; padding: 0;
+  justify-content: flex-start; margin-bottom: 6px;
+}

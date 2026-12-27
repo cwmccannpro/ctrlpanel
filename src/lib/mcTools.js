@@ -52,10 +52,17 @@ export const TABLE_META = {
   dividends: { search: [], order: 'paid_date' },
   habits: { search: ['name'], order: 'created_at' },
   habit_logs: { search: [], order: 'log_date' },
+  businesses: { search: ['name', 'email', 'phone'], order: 'created_at' },
+  business_contacts: { search: ['name', 'email', 'phone', 'notes', 'source'], order: 'created_at' },
+  business_deals: { search: ['title', 'stage', 'source'], order: 'created_at' },
+  business_activities: { search: ['summary', 'body'], order: 'at' },
+  business_reviews: { search: ['author', 'body', 'reply'], order: 'reviewed_at' },
 };
 
 const isAllowed = (table) => Object.prototype.hasOwnProperty.call(TABLE_META, table);
-const READ_ONLY = new Set(['knowledge_notes']); // Knowledge writes use version-checked save_context.
+// Knowledge writes use version-checked save_context. Business setup, the timeline and Google reviews
+// change only through the Business tab, so automations and replies stay consistent.
+const READ_ONLY = new Set(['knowledge_notes', 'businesses', 'business_activities', 'business_reviews']);
 // Meal micronutrients come only from photo/text analysis (or the nutrition GPT), never from chat.
 const MICROS_ERROR = 'Error: meal micronutrients are imported automatically from a meal photo or description and cannot be set here.';
 const writesMealMicros = (table, values) => table === 'nutrition_logs' && values && Object.prototype.hasOwnProperty.call(values, 'micros');
@@ -153,7 +160,7 @@ export async function executeTool(name, input = {}, { navigate, confirm } = {}) 
       case 'navigate_to': {
         const routes = {
           dashboard: '/', calendar: '/calendar', todo: '/calendar/board', habits: '/health#habits',
-          projects: '/projects', crm: '/crm',
+          projects: '/projects', businesses: '/businesses', crm: '/crm',
           health: '/health', nutrition: '/health#nutrition', supplements: '/health#supplements', fitness: '/health#fitness', weight: '/health#weight',
           networth: '/finance#assets', budget: '/finance#cashflow', investing: '/finance#investing',
           finance: '/finance', debt: '/finance',

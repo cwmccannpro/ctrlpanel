@@ -34,15 +34,13 @@ test('all existing sections and newly added pages are visible by default', () =>
   assert.equal(sidebarItemVisible({ '/todo': null }, '/todo'), true);
 });
 
-test('CRM lists linked and standalone pages with stable sidebar URLs', () => {
+test('CRM sheets are not in the main navigation; they live in each project', () => {
   const navigation = sidebarNavigation({
     projects: [{ id: 'project-1', name: 'Launch', crm_board_id: 'crm-1' }],
     crmBoards: [...workspace.crmBoards, { id: 'crm-2', name: 'Referrals' }],
   });
-  const crm = navigation.folders.find((folder) => folder.id === 'folder:crm');
-  assert.equal(crm.indexTo, '/crm');
-  assert.deepEqual(crm.items.map(sidebarEntryId), ['/crm/crm-1', '/crm/crm-2']);
-  assert.ok(paths(all).includes('/crm/crm-1'));
+  assert.ok(!navigation.folders.some((folder) => folder.id === 'folder:crm'));
+  assert.ok(!paths(navigation).some((path) => path.startsWith('/crm')));
 });
 
 test('every top-level link and folder can be hidden independently', () => {
@@ -133,7 +131,8 @@ test('saved sidebar order can move folders and devices across the pinned divider
   const order = { root: ['folder:projects', '/drive', '/settings', '/todo', 'sidebar:pinned', '/calendar', '/room'] };
   const visible = visibleSidebarNavigation(all, { '/todo': false, '/settings': false });
   const entries = orderedSidebarEntries(visible, order).map(sidebarEntryId);
-  assert.deepEqual(entries.slice(0, 3), ['folder:projects', '/read', '/drive']);
+  // Businesses joins a saved order beside Projects, where businesses used to be.
+  assert.deepEqual(entries.slice(0, 4), ['folder:businesses', 'folder:projects', '/read', '/drive']);
   assert.deepEqual(entries.slice(-4), ['sidebar:pinned', '/calendar', '/room', '/context']);
   assert.equal(entries.includes('/todo'), false);
   assert.equal(entries.includes('/settings'), false);

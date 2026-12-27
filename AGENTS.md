@@ -1,5 +1,58 @@
 # CTRLpanel — Project Context for Agents
 
+## Businesses area (2026-12-27)
+- **Businesses are their own section again**, apart from projects and channels (replaces the merged "Business" section
+  below): `/businesses` (`pages/Businesses.jsx`, sidebar folder `folder:businesses`) and `/businesses/:id/:tab?`. A
+  business is still a `projects` row with `kind = 'business'` plus one `businesses` row; `ProjectDetail.jsx` renders both
+  areas and redirects to the right one. Build links with `workspacePath(project, tab)` from `lib/projectRoutes.js`, never
+  by hand. Old `/projects/:id/...`, `/agency`, `/business` and `/projects?kind=business` links redirect.
+- **Tabs per business** (`lib/businessTabs.js`): CRM, Task board, Reviews, Automations, Notes, Canvas and web links, in
+  any order and with any name. Stored in `businesses.settings.tabs`; a business without it shows every tab. Dashboard and
+  Business setup are always there. Removing a tab only hides it: data stays, its link still opens, automations keep
+  running. Edit with `BusinessTabsEditor`; defaults for new businesses are in `ui_preferences.businesses.tabs`.
+- **New business** needs only a name and tabs. `createBusiness` sets up only what the tabs need (starter automations,
+  own board), and setup tasks are opt-in.
+- **Deleting**: `BusinessDelete` (row trash button, tick several, row menu, Business setup) confirms and calls
+  `deleteBusinesses`. Notes and tasks stay unless "Also delete its task board" is ticked; only a business's own board
+  (`ownBoard`) is ever offered, never a shared one.
+- **Task board tab**: a business has its own board (`boards.project_id`) or, if older, its column on the shared Clients
+  board until "Move them to its own board" is pressed. `ownBoard` / `tasksOfProject` in `lib/links.js` handle both.
+- To add a tab type: add it to `TAB_TYPES`, render it in `BusinessTab.jsx` or `ProjectDetail.jsx`, and give related
+  dashboard widgets a `tabs` filter in `lib/projectDashboard.js`. Tests: `tests/businessTabs.test.mjs`.
+
+## Business workspaces / agency mode (2026-12-21)
+- **One Business section** (superseded 2026-12-27, see above; `/projects` now holds projects and channels): `/projects` (sidebar folder "Business", id still `folder:projects`) lists projects, businesses
+  and channels, filtered by `?kind=project|business|channel`. `projects.kind` + `projects.channel` jsonb (same migration);
+  `lib/projectKinds.js` (`kindOf` also treats a project with a businesses row as a business). The Businesses filter is the
+  old Agency view (numbers, needs, per-business table); `/agency` and `/business` redirect. "New" offers New project /
+  business / channel (also `?new=<kind>`, the palette and the sidebar + menu); `ProjectCreate` takes `kind`.
+- **Channels** = Shorts channels made with Content Factory (desktop-only folders + `publisher.mjs` CLI, no API). The Channel
+  tab (`ChannelTab.jsx`) holds slug/engine/platforms/cadence, links Socials accounts, and copies a setup prompt for Claude
+  in the Content Factory folder; setup tasks land on a **Channels** board column. A desktop bridge for status is future work.
+- **Project page sections** (`lib/projectSections.js`): one flat list, no nested nav. Dashboard, then for a business
+  Pipeline / Contacts / Reviews / Automations, then Channel / CRM when they apply, Excalidraw, Context, and Business setup
+  last. URLs are `/projects/:id/<section>`; old `/business?view=x` links redirect. The list runs **vertically beside the
+  content when the main nav is the top bubble bar** and **horizontally under the header when the main nav is the sidebar**
+  (phones: horizontal). Businesses hide the open-tasks glance bar. The header is one slim line (breadcrumb with the
+  name, stepper, status, pin); there is no big title or description line.
+- **CRM sheets live in projects** (2026-12-21): no CRM folder in the main nav. Every project has a Contacts section: for a
+  business, its contacts with the linked CRM sheet underneath; for other kinds, the linked sheet (`ProjectCrm`).
+  `/projects/:id/crm` and `/crm/:id` of a linked sheet redirect to that Contacts section; `/crm` (palette "CRM sheets")
+  remains for sheets not linked yet, which the Business page also lists. `BusinessScope` loads business data once per page.
+- **Project dashboard v2** (`lib/projectDashboard.js`, `components/ProjectDashboard.jsx`): Customize like the main
+  dashboard: 1–4 columns with widths, add/remove/drag/resize widgets, any main-dashboard panel (`main:<id>`, via
+  `ProjectMainWidget.jsx`), plus project, business and channel widgets filtered by kind. Saved per project in
+  `ui_preferences['projectDashboard-<id>']`; "Use for every <kind>" saves `projectDashboard-default-<kind>`, which
+  projects without their own layout use. v1 layouts (`columns` of ids, `sideWidth`, `heights`) migrate on read.
+- A business's tools live in `components/business/`. Data: `businesses` + `business_*` tables (owner RLS,
+  same-owner triggers; `business_google_tokens` service-role only), migration `20261221-business-workspaces.sql`.
+- Pure rules shared by browser and backend: `lib/business.js`. Browser data layer: `lib/businessStore.js`.
+  Engine + public routes + Google Business Profile: `backend/business.js` (`/api/business/*` Bearer,
+  `/api/public/forms|reviews/*` no auth). Worker cron now ticks every 5 minutes; older jobs keep 15-minute cadence.
+- Task connection: business tasks land in the project's linked column (a **Clients** board column is created
+  and linked when missing). Customers never sign in; no team seats or sharing (owner-only rule still holds).
+- Setup and behaviour: `docs/business-workspaces.md`. Tests: `tests/business.test.mjs`.
+
 ## Calendar and project task lists (2026-12-18)
 - Calendar is the single navigation item. Day (phone default), Week (desktop default) and Month share the task tray. Full view uses `/calendar?view=tasks`. The Kanban editor lives at `/calendar/board/:boardId?`, with redirects preserving old `/todo` board, column and task links.
 - `TaskTray.jsx` uses a local Customize draft. Done saves `ui_preferences.calendar.taskLayout` through the existing merge RPC. Each widget stores its project ID and optional dimensions. Other tasks collects open work outside the selected lists. See `lib/calendarTasks.js` and `tests/calendarTasks.test.mjs`.
@@ -19,8 +72,10 @@
   Personal Facebook chats and existing phone SMS need separate device/provider integrations.
 - Latest 20 items/account, loaded on entry or Refresh. Per-account failures preserve other feeds;
   unknown unread status stays null. Setup: `docs/combined-inbox.md`; tests: `tests/inbox.test.mjs`.
-- User onboarding is provider sign-in buttons only (`InboxConnections.jsx`): no developer settings
-  or API-key fields. Operator preflight: `node tools/inbox-setup-check.mjs`. HTTPS callbacks default
+- User onboarding is provider sign-in buttons (`InboxConnections.jsx`), with no developer settings. The one
+  exception is texting: `InboxPhoneForm.jsx` takes the owner's own Twilio key, since Twilio has no sign-in page.
+  Never offer the server's `TWILIO_*` numbers there (registration is open). Reading needs no A2P; sending does.
+  Gmail prefers the optional `INBOX_GOOGLE_CLIENT_*` pair (`providerClient`). Operator preflight: `node tools/inbox-setup-check.mjs`. HTTPS callbacks default
   from `FRONTEND_URL`; apps/permissions still need one-time registration with each provider.
   `reconnect_required` errors show Reconnect; temporary errors show Retry. Reconnect signs and
   verifies the existing account identity, preserving credentials when a different account is selected.
@@ -47,6 +102,13 @@
 - Project page header: breadcrumb + stepper, colour, status switch, pin, description/goal and a "glance" strip.
   New `activity` project widget (in the default side column). Settings/new-project dialogs edit description, goal, colour.
 - Local preview without sign-in: launch config `projects-fixture` (`.android-tools/`, gitignored, fake in-memory Supabase).
+
+## Dashboard: minimal widgets (2026-12-21)
+- Widgets show no headings: what each is for comes from its content (`styles/dashboardMinimal.css`).
+  `.dash2-panel-title` stays in the DOM for screen readers; a link title becomes a small ↗ in the
+  top-right corner beside the fold chevron, both shown on hover (always, faintly, on touch). With a
+  mouse, a widget's head controls (ranges, date nav, counts) float in that corner on hover instead of
+  taking a row. New panels: keep using `PanelTitle` / `.dash2-panel-head`, don't add visible labels.
 
 ## Dashboard: seamless view + saved layouts (2026-11-21)
 - Outside Customize the row is `.dash2.is-seamless`: the columns fuse into ONE surface (no per-column card,
