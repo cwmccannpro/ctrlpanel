@@ -210,5 +210,6 @@ export const PAGES = [
   { label: 'Investing', to: '/finance#investing', icon: 'ti-coin', keywords: 'finance portfolio stocks holdings' },
   { label: 'Goals', to: '/finance#goals', icon: 'ti-coin', keywords: 'finance savings targets' },
   { label: 'Socials', to: '/socials', icon: 'ti-share', keywords: 'youtube instagram x accounts channels analytics' },
+  { label: 'Widgets', to: '/settings#widgets', icon: 'ti-app-window', keywords: 'desktop phone iphone mac windows quick capture ideas settings' },
   { label: 'Settings', to: '/settings', icon: 'ti-settings', keywords: 'accent profile connectors api keys' },
 ];

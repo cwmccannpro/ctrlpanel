@@ -104,6 +104,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     if (url.pathname.startsWith('/api/')) return; // never cache the API
+    if (/^\/widget(\.html)?$/.test(url.pathname)) return; // its own page: caching it would replace the app shell
     if (request.mode === 'navigate') return event.respondWith(navigate(request));
     if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest' || url.pathname === '/mark.svg' || url.pathname === '/favicon.svg') {
       return event.respondWith(cacheFirst(request, ASSETS));

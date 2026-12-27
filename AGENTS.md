@@ -1,5 +1,16 @@
 # CTRLpanel — Project Context for Agents
 
+## Quick-capture widgets (2026-12-27)
+- Windows, iPhone, Mac and a plain page (`/widget`) add ideas to the owner's main board (`primaryBoard`), first list by
+  default. One dispatcher, `backend/widget.js` (`/api/widget/tasks|move`), serves Express and the Worker.
+- Auth is a per-device `ctpw_` key, hashed in `api_keys` beside nutrition's `ctp_` keys; each API refuses the other's prefix
+  (`lib/widgetKeys.js` tells them apart). Keys are made in Settings → Widgets (`WidgetSettings.jsx`). No migration.
+- Clients live in `public/widgets/` and are served as they are: `windows.cs` (WPF, C# 5, compiled by `install-windows.ps1`),
+  `iphone.js` (Scriptable), `mac.swift` + `install-mac.sh` (desktop panel around `/widget`), `widget.js` (that page).
+  Each keeps the typed text and its task UUID until the save is confirmed, so a retry never adds it twice.
+- `sw.js` must skip `/widget`: caching it would replace the app shell. Tests: `widget.test.mjs`, `widgetClients.test.mjs`;
+  try one by hand with `node tests/helpers/widgetFixture.mjs 3199`. Setup: `docs/widgets.md`.
+
 ## Business workspaces / agency mode (2026-12-21)
 - **One Business section**: `/projects` (sidebar folder "Business", id still `folder:projects`) lists projects, businesses
   and channels, filtered by `?kind=project|business|channel`. `projects.kind` + `projects.channel` jsonb (same migration);

@@ -16,6 +16,8 @@ import { ACCENT_OPTIONS, getSavedAccent, resolveAccent, saveAccent, FONT_SIZES }
 import { THEMES, getSavedTheme, saveTheme } from '../lib/themes.js';
 import { GLASS_BACKGROUNDS, glassBackground } from '../lib/glass.js';
 
+const WidgetSettings = lazy(() => import('../components/WidgetSettings.jsx'));
+
 function applyFontSize(size) {
   document.documentElement.style.setProperty('--font-scale', FONT_SIZES[size] || '16px');
 }
@@ -34,6 +36,7 @@ const categories = [
   ['appearance', 'Appearance', 'palette', 'Choose your finish, background, theme and accent.'],
   ['navigation', 'Navigation', 'layout-sidebar', 'Choose a layout and arrange your tabs.'],
   ['connectors', 'Connectors', 'plug', 'Manage integrations and personal API keys.'],
+  ['widgets', 'Widgets', 'app-window', 'Capture ideas from your desktop and phone.'],
   ['usage', 'AI usage', 'sparkles', 'Review your daily usage and limits.'],
   ['data', 'Local data', 'database', 'Transfer or reset preferences stored in this browser.'],
 ];
@@ -343,6 +346,7 @@ export default function Settings() {
               <SidebarVisibility />
             </Card>
           </>}
+          {key === 'widgets' && <Suspense fallback={<p className="body-text">Loading widgets…</p>}><WidgetSettings /></Suspense>}
           {key === 'connectors' && <>
             <Card className="card-section" static>
               <div className="card-section-title">
