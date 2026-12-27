@@ -53,8 +53,6 @@ html:has(.lp):not(:has(:focus-visible)) { scroll-behavior: smooth; }
 .lp-brand { min-height: 44px; font: 710 27px/1 var(--display); letter-spacing: -.04em; }
 .lp-brand span span { font-weight: 430; }
 .lp-brand small { display: block; margin-top: 2px; font: 500 11px/1 var(--font); letter-spacing: .06em; color: var(--soft); }
-.lp-brand img { transition: transform var(--motion); }
-.lp-brand:hover img { transform: translateX(3px) skew(-6deg); }
 .lp-header nav { display: flex; gap: clamp(22px, 3vw, 56px); position: absolute; left: 50%; transform: translateX(-50%); }
 .lp-header nav a, .lp-login, .lp-action { font-size: 14px; font-weight: 500; min-height: 44px; }
 .lp-header nav a { position: relative; color: var(--soft); }
@@ -247,7 +245,6 @@ html:has(.lp):not(:has(:focus-visible)) { scroll-behavior: smooth; }
 @media (max-width: 700px) {
   .lp-header .lp-width { min-height: 74px; }
   .lp .lp-brand { font-size: 22px; gap: 6px; }
-  .lp-brand img { width: 31px; height: 25px; }
   .lp-account { gap: 16px; }
   .lp-login, .lp-account .lp-action { font-size: 13px; }
   .lp-account .lp-action { padding-inline: 13px; min-height: 38px; }
@@ -290,7 +287,6 @@ html:has(.lp):not(:has(:focus-visible)) { scroll-behavior: smooth; }
 }
 @media (max-width: 389px) {
   .lp .lp-brand { font-size: 19px; }
-  .lp-brand img { width: 25px; }
   .lp-account { gap: 10px; }
   .lp-account .lp-action { padding-inline: 9px; }
   .lp-views button { gap: 4px; padding-inline: 8px; font-size: 12px; }
