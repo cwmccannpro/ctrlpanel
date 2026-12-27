@@ -748,6 +748,10 @@ hardcode `#f52229` in components; use `var(--accent)`. Shared styles live in
 - CRM pages need an attached Google Sheet; the CRM overview lists pages. Auth is a Google **service
   account** (no OAuth — see `backend/sheets.js` header for why). Credentials: `GOOGLE_SERVICE_ACCOUNT_JSON`
   (whole key file, raw or base64) or `GOOGLE_SERVICE_ACCOUNT_EMAIL` + `GOOGLE_SERVICE_ACCOUNT_KEY`.
+  Set `CRM_SHEETS_OWNER_ID` to the single owner's Supabase Auth UUID in Express and Worker before release.
+  All CRM Sheets actions require this verified owner, including setup and scheduled workspace reads.
+  The dedicated account's Google shares define the owner's workbook set. Only share intended files.
+  CRM board records and user-supplied IDs do not grant access. Finance keeps its own owner checks.
   `LinkSheetModal` shows step-by-step setup when unconfigured and a **live connection check**
   (`GET /api/sheets/check`: signs in, then probes the API, so a bad key / disabled API / not-shared
   each give their own message). Recommend sharing as **Viewer** (read-only) or **Editor** (edit here).

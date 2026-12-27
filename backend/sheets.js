@@ -13,6 +13,8 @@
 // that the user shares each spreadsheet with the service account's email
 // (Viewer to read, Editor to also edit from CTRLpanel).
 //
+// CRM_SHEETS_OWNER_ID binds the dedicated service account to one Supabase
+// identity. Only share workbooks intended for that owner with this account.
 // Credentials: GOOGLE_SERVICE_ACCOUNT_JSON (the whole downloaded key file, raw
 // or base64 — one value, easiest) or GOOGLE_SERVICE_ACCOUNT_EMAIL +
 // GOOGLE_SERVICE_ACCOUNT_KEY.
@@ -517,9 +519,18 @@ async function logCall(id, { sheet, row, version, outcome }) {
  */
 export async function handleSheetsRequest(method, action, query = {}, body = {}, { user, maxRows, excludeFinance = false } = {}) {
   try {
+    // Board links are user-editable and cannot grant access to the service account.
+    // Check before metadata, connection probes and scheduled workspace reads.
+    if (!user?.id) throw new SheetsError('unauthenticated', 'Sign in to access CRM sheets.', 401);
+    const ownerId = process.env.CRM_SHEETS_OWNER_ID?.trim();
+    if (!ownerId) throw new SheetsError('owner_required', 'The server needs a CRM Sheets owner before connecting.', 503);
+    if (user.id !== ownerId) throw new SheetsError('owner', 'CRM Sheets is restricted to the workspace owner.', 403);
+    if (method === 'GET' && action === 'status') return { status: 200, json: getSheetsStatus() };
     const id = method === 'GET' ? query.id : body.id;
     let sheet = query.sheet;
-    if (id && ['meta', 'values', 'cell', 'append', 'delete-rows', 'call-outcome'].includes(action)) {
+    const read = method === 'GET' && ['meta', 'values'].includes(action);
+    const write = method === 'POST' && ['cell', 'append', 'delete-rows', 'call-outcome'].includes(action);
+    if (read || write) {
       // The generic CRM surface must not bypass Finance's owner checks.
       const meta = await getSpreadsheet(id);
       if (meta.sheets.some((s) => s.title === '_CTRLpanel')) {
@@ -532,9 +543,9 @@ export async function handleSheetsRequest(method, action, query = {}, body = {},
       if (excludeFinance && action === 'values' && !meta.sheets.some((tab) => tab.title === sheet)) {
         sheet = meta.sheets[0]?.title;
       }
+      if (method === 'GET' && action === 'meta') return { status: 200, json: meta };
     }
     if (method === 'GET') {
-      if (action === 'meta') return { status: 200, json: await getSpreadsheet(query.id) };
       if (action === 'values') return { status: 200, json: await readSheet(query.id, sheet, { maxRows }) };
       if (action === 'check') return { status: 200, json: await checkSheetsConnection() };
     }

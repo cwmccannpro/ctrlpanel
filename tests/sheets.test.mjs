@@ -90,11 +90,14 @@ before(async () => {
 
 after(() => new Promise((r) => server.close(r)));
 
-const ENV_KEYS = ['GOOGLE_SERVICE_ACCOUNT_JSON', 'GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_SERVICE_ACCOUNT_KEY', 'GOOGLE_TOKEN_URL', 'GOOGLE_SHEETS_API_BASE'];
+const owner = { id: 'fixture-owner', email: 'owner@example.test' };
+const asOwner = (method, action, query, body) => handleSheetsRequest(method, action, query, body, { user: owner });
+const ENV_KEYS = ['CRM_SHEETS_OWNER_ID', 'GOOGLE_SERVICE_ACCOUNT_JSON', 'GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_SERVICE_ACCOUNT_KEY', 'GOOGLE_TOKEN_URL', 'GOOGLE_SHEETS_API_BASE'];
 beforeEach(() => {
   reset();
   resetSheetsCache();
   for (const k of ENV_KEYS) delete process.env[k];
+  process.env.CRM_SHEETS_OWNER_ID = owner.id;
   process.env.GOOGLE_TOKEN_URL = `${base}/token`;
   process.env.GOOGLE_SHEETS_API_BASE = `${base}/sheets`;
   process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL = EMAIL;
@@ -323,31 +326,53 @@ test('checkSheetsConnection: healthy, API disabled, bad key, not configured', as
 
 /* ---------------- shared dispatcher (Express + Worker) ---------------- */
 
+test('only the configured owner can use the CRM service account, including workspace reads', async () => {
+  const other = { ...owner, id: 'second-user' };
+  const input = { id: ID, sheet: 'Contacts', user: owner, user_id: owner.id };
+  for (const [method, actions] of [
+    ['GET', ['status', 'check', 'meta', 'values']],
+    ['POST', ['cell', 'append', 'delete-rows', 'call-outcome']],
+  ]) {
+    for (const action of actions) {
+      assert.equal((await handleSheetsRequest(method, action, input, input)).status, 401);
+      const denied = await handleSheetsRequest(method, action, input, input, { user: other });
+      assert.equal(denied.status, 403);
+      assert.equal(denied.json.serviceEmail, undefined);
+    }
+  }
+  const scheduled = await handleSheetsRequest('GET', 'values', input, {}, { user: other, excludeFinance: true });
+  assert.equal(scheduled.status, 403);
+  assert.equal((await asOwner('GET', 'status')).json.serviceEmail, EMAIL);
+  delete process.env.CRM_SHEETS_OWNER_ID;
+  assert.equal((await asOwner('GET', 'meta', input)).status, 503);
+  assert.deepEqual(log, []);
+});
+
 test('handleSheetsRequest routes every action and maps errors to HTTP', async () => {
   mode.values = [['A'], ['1']];
-  assert.equal((await handleSheetsRequest('GET', 'meta', { id: ID })).json.title, 'Clients');
-  assert.equal((await handleSheetsRequest('GET', 'values', { id: ID, sheet: 'Contacts' })).json.rows.length, 1);
-  assert.equal((await handleSheetsRequest('GET', 'check')).json.ok, true);
-  assert.equal((await handleSheetsRequest('POST', 'cell', {}, { id: ID, sheet: 'Contacts', row: 2, col: 0, value: 'x' })).status, 200);
-  assert.equal((await handleSheetsRequest('POST', 'append', {}, { id: ID, sheet: 'Contacts', values: ['x'] })).json.row, 12);
-  assert.equal((await handleSheetsRequest('POST', 'delete-rows', {}, { id: ID, sheetId: 0, rows: [2] })).json.deleted, 1);
+  assert.equal((await asOwner('GET', 'meta', { id: ID })).json.title, 'Clients');
+  assert.equal((await asOwner('GET', 'values', { id: ID, sheet: 'Contacts' })).json.rows.length, 1);
+  assert.equal((await asOwner('GET', 'check')).json.ok, true);
+  assert.equal((await asOwner('POST', 'cell', {}, { id: ID, sheet: 'Contacts', row: 2, col: 0, value: 'x' })).status, 200);
+  assert.equal((await asOwner('POST', 'append', {}, { id: ID, sheet: 'Contacts', values: ['x'] })).json.row, 12);
+  assert.equal((await asOwner('POST', 'delete-rows', {}, { id: ID, sheetId: 0, rows: [2] })).json.deleted, 1);
 
-  assert.equal(await handleSheetsRequest('GET', 'nope'), null);
-  assert.equal(await handleSheetsRequest('DELETE', 'meta'), null);
+  assert.equal(await asOwner('GET', 'nope'), null);
+  assert.equal(await asOwner('DELETE', 'meta'), null);
 
-  const bad = await handleSheetsRequest('GET', 'meta', { id: 'x' });
+  const bad = await asOwner('GET', 'meta', { id: 'x' });
   assert.equal(bad.status, 400);
   assert.equal(bad.json.code, 'bad_request');
 
   mode.readOnly = true;
-  const ro = await handleSheetsRequest('POST', 'cell', {}, { id: ID, sheet: 'Contacts', row: 2, col: 0, value: 'x' });
+  const ro = await asOwner('POST', 'cell', {}, { id: ID, sheet: 'Contacts', row: 2, col: 0, value: 'x' });
   assert.equal(ro.status, 403);
   assert.equal(ro.json.code, 'read_only');
 
   delete process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
   delete process.env.GOOGLE_SERVICE_ACCOUNT_KEY;
   resetSheetsCache();
-  assert.equal((await handleSheetsRequest('GET', 'meta', { id: ID })).status, 503);
+  assert.equal((await asOwner('GET', 'meta', { id: ID })).status, 503);
 });
 
 /* ---------------- native Google tables (Onyx headers start on row 6) ---------------- */
@@ -401,7 +426,7 @@ test('call outcomes add tracking headers and update the native table row in one 
   mode.meta.sheets[0].properties.gridProperties = { rowCount: 30, columnCount: 3 };
   mode.values = [['Business', 'Phone', 'Do not contact'], ['Ada', '212-555-0123', false]];
   const { headers, rows: [lead] } = await readSheet(ID, 'Contacts');
-  const result = await handleSheetsRequest('POST', 'call-outcome', {}, {
+  const result = await asOwner('POST', 'call-outcome', {}, {
     id: ID, sheet: 'Contacts', row: lead.row, version: await callRowVersion(headers, lead), outcome: 'Voicemail',
   });
   assert.equal(result.status, 200);
@@ -423,12 +448,12 @@ test('call outcomes stop before writing if the row moved or the lead opted out',
   const { headers, rows: [lead] } = await readSheet(ID, 'Contacts');
   const body = { id: ID, sheet: 'Contacts', row: lead.row, version: await callRowVersion(headers, lead), outcome: 'Booked' };
   mode.values[1][0] = 'Bert';
-  const moved = await handleSheetsRequest('POST', 'call-outcome', {}, body);
+  const moved = await asOwner('POST', 'call-outcome', {}, body);
   assert.equal(moved.status, 409);
   assert.equal(moved.json.code, 'stale_call');
   mode.values[1][2] = 'TRUE';
   const { rows: [optedOut] } = await readSheet(ID, 'Contacts');
-  const optOut = await handleSheetsRequest('POST', 'call-outcome', {}, { ...body, version: await callRowVersion(headers, optedOut) });
+  const optOut = await asOwner('POST', 'call-outcome', {}, { ...body, version: await callRowVersion(headers, optedOut) });
   assert.equal(optOut.status, 409);
   assert.equal(sheetsCalls().some((call) => call.method === 'POST'), false);
 });

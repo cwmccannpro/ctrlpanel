@@ -22,7 +22,7 @@ import { getPrices, getHistory, getPortfolioHistory } from '../backend/finance.j
 import { handleFinanceSheetsRequest } from '../backend/financeSheets.js';
 import { handleNutritionRequest, MAX_NUTRITION_BODY } from '../backend/nutritionApi.js';
 import { handleSocialRequest } from '../backend/socials.js';
-import { getSheetsStatus, handleSheetsRequest } from '../backend/sheets.js';
+import { handleSheetsRequest } from '../backend/sheets.js';
 import { icalEvents } from '../backend/ical.js';
 import { handleCaldavRequest } from '../backend/caldav.js';
 import { handleWidgetRequest } from '../backend/widget.js';
@@ -147,11 +147,9 @@ export default {
       }
 
       /* ---- Google Sheets (CRM backing, service-account auth) ---- */
-      if (pathname.startsWith('/api/sheets')) {
-        if (pathname === '/api/sheets/status' && method === 'GET') {
-          return json(getSheetsStatus());
-        }
-        const user = await userFrom(request, url);
+      if (pathname.startsWith('/api/sheets/')) {
+        const header = request.headers.get('authorization') || '';
+        const user = await verifyUserToken(header.startsWith('Bearer ') ? header.slice(7) : '');
         if (!user) return json({ error: 'Not authenticated' }, 401);
         const body = method === 'GET' ? {} : await request.json().catch(() => ({}));
         // Same dispatcher as Express (backend/routes/sheets.js) so the surfaces match.

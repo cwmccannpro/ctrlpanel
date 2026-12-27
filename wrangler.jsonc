@@ -6,6 +6,7 @@
   //   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
   //   MOONSHOT_API_KEY, KIMI_REVIEW_OWNER_ID, ANTHROPIC_API_KEY (optional),
   //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+  //   CRM_SHEETS_OWNER_ID (Supabase Auth user UUID), GOOGLE_SERVICE_ACCOUNT_JSON,
   //   GOOGLE_REDIRECT_URI (https://<your-domain>/api/calendar/callback),
   //   YOUTUBE_REDIRECT_URI (https://<your-domain>/api/youtube/callback),
   //   INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET,

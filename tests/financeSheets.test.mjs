@@ -57,12 +57,13 @@ test('validation rejects invalid dates, Infinity, gross-plan double counting and
 });
 
 const originalFetch = globalThis.fetch;
-const keys = ['GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_SERVICE_ACCOUNT_KEY', 'GOOGLE_TOKEN_URL', 'GOOGLE_SHEETS_API_BASE', 'SUPABASE_URL', 'SUPABASE_ANON_KEY'];
+const keys = ['CRM_SHEETS_OWNER_ID', 'GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_SERVICE_ACCOUNT_KEY', 'GOOGLE_TOKEN_URL', 'GOOGLE_SHEETS_API_BASE', 'SUPABASE_URL', 'SUPABASE_ANON_KEY'];
 const originalEnv = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
 const privateKey = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { format: 'pem', type: 'pkcs8' }, publicKeyEncoding: { format: 'pem', type: 'spki' } }).privateKey;
 const owner = { id: 'user1', email: 'owner@example.com' };
 let calls, workbook, financePreferences;
 beforeEach(() => {
+  process.env.CRM_SHEETS_OWNER_ID = owner.id;
   financePreferences = { spreadsheetId: 'sheet12345' };
   calls = []; workbook = Object.fromEntries(Object.keys(FINANCE_TABLES).map((key) => [key, grid(key, key === 'accounts' ? [account] : [])]));
   process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL = 'service@example.com'; process.env.GOOGLE_SERVICE_ACCOUNT_KEY = privateKey;
@@ -173,7 +174,7 @@ test('finance dispatcher requires a session, uses only saved sheet, and writes p
   assert.equal(write.status, 200); assert.equal(calls.some((c) => c.url.includes('other-sheet')), false);
 });
 test('generic CRM endpoints cannot bypass finance ownership or safe writes', async () => {
-  const denied = await handleSheetsRequest('GET', 'meta', { id: 'sheet12345' }, {}, { user: { email: 'other@example.com' } });
+  const denied = await handleSheetsRequest('GET', 'meta', { id: 'sheet12345' }, {}, { user: { ...owner, email: 'other@example.com' } });
   assert.equal(denied.status, 403); assert.equal(denied.json.code, 'owner');
   const write = await handleSheetsRequest('POST', 'cell', {}, { id: 'sheet12345', sheet: 'Accounts', row: 2, col: 3, value: 0 }, { user: owner });
   assert.equal(write.status, 403); assert.equal(write.json.code, 'finance_managed');
