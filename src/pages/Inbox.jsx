@@ -1,6 +1,6 @@
 import useSectionSettings from '../lib/useSectionSettings.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import InboxConnections from '../components/InboxConnections.jsx';
 import { inboxApi, filterInbox, messageKey } from '../lib/inbox.js';
 import '../styles/inbox.css';
@@ -45,7 +45,7 @@ export default function Inbox() {
   const [updated, setUpdated] = useState(null);
   const [connections, setConnections] = useState(false);
   useSectionSettings('inbox', setConnections);
-  const [phoneAccount, setPhoneAccount] = useState('');
+  const navigate = useNavigate();
   const [connecting, setConnecting] = useState('');
   const [connectionError, setConnectionError] = useState('');
   const connectingRef = useRef(false);
@@ -58,8 +58,7 @@ export default function Inbox() {
   const generation = useRef(0);
   const connect = async (provider, accountId) => {
     if (connectingRef.current) return;
-    // Texting has no provider sign-in page; its key is entered in the connections dialog.
-    if (provider === 'twilio') { setPhoneAccount(accountId || 'new'); setConnections(true); return; }
+    if (provider === 'twilio') return navigate('/settings#inbox', { state: { reconnectPhone: accountId } });
     connectingRef.current = true;
     setConnecting(accountId || provider); setConnectionError('');
     try {
@@ -139,6 +138,6 @@ export default function Inbox() {
         {active ? <MessageReader key={messageKey(active)} message={active} onBack={() => setSelected(null)} onReconnect={connect} /> : <div className="inbox-reader inbox-reader-empty"><i className="ti ti-mail-opened" /><h2>A little space to read</h2><p>Select a message to read it here.</p><span className="inbox-muted">Replies and attachments open in the original app.</span></div>}
       </div>
     </div>
-    {connections && <InboxConnections status={status} problems={errors} checking={loading} checked={!!updated && !error} connecting={connecting} error={connectionError} onConnect={connect} phoneAccount={phoneAccount} onPhone={setPhoneAccount} onClose={() => { setConnections(false); setPhoneAccount(''); }} onChanged={refresh} />}
+    {connections && <InboxConnections status={status} problems={errors} checking={loading} checked={!!updated && !error} connecting={connecting} error={connectionError} onConnect={connect} onClose={() => setConnections(false)} onChanged={refresh} />}
   </div>;
 }

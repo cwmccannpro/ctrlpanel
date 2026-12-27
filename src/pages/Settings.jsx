@@ -16,6 +16,8 @@ import { ACCENT_OPTIONS, getSavedAccent, resolveAccent, saveAccent, FONT_SIZES }
 import { THEMES, getSavedTheme, saveTheme } from '../lib/themes.js';
 import { GLASS_BACKGROUNDS, glassBackground } from '../lib/glass.js';
 
+const InboxPhoneSettings = lazy(() => import('../components/InboxPhoneSettings.jsx'));
+
 function applyFontSize(size) {
   document.documentElement.style.setProperty('--font-scale', FONT_SIZES[size] || '16px');
 }
@@ -423,6 +425,7 @@ export default function Settings() {
             </label>}
           </Card>}
           {key === 'health' && <NutritionSettings />}
+          {key === 'inbox' && <Suspense fallback={<p role="status">Loading phone settings…</p>}><InboxPhoneSettings key={user.id} /></Suspense>}
           {key === 'socials' && <Suspense fallback={<p role="status">Loading accounts…</p>}><Socials manage /></Suspense>}
           {['businesses', 'projects', 'crm', 'employees'].includes(key) && <Card className="card-section" static>
             <div className="card-section-title">{key === 'businesses' ? 'Business details' : key === 'projects' ? 'Project details' : key === 'crm' ? 'CRM pages' : 'Employee profiles'}</div>

@@ -6,7 +6,7 @@ CTRLpanel owns the Inbox UI and provider adapters. Each account connects directl
 
 ## Supported connections
 
-Users open **Inbox → Connections**, choose **Connect Google/Microsoft/Instagram/Facebook**, sign in and approve access. Developer app configuration is done once by the installation owner. Client IDs, secrets and callbacks never appear in the user connection dialog. Text messages are the one exception to sign-in buttons: Twilio has no sign-in page, so **Connect phone number** asks for the owner's own Twilio key. `/api/inbox/status` exposes only provider names, IDs and availability.
+Users open **Inbox → Connections**, choose **Connect Google/Microsoft/Instagram/Facebook**, sign in and approve access. Developer app configuration is done once by the installation owner. Client IDs, secrets and callbacks never appear in the user connection dialog. Twilio provisioning is separate under **Settings → Inbox**. `/api/inbox/status` exposes only provider names, IDs and availability.
 
 Revoked/expired account grants show **Reconnect** in the Inbox alert and account list. Reconnect signs the target account into the OAuth state, supplies a mail login hint where supported, and verifies the returned account identity before replacing credentials. Choosing a different account leaves the original credential untouched. Temporary failures show **Retry** instead. Saved connections are labeled Connected only after the feed was successfully checked.
 
@@ -71,7 +71,7 @@ Choose the Pages you authorize during Facebook sign-in. CTRLpanel exchanges the 
 
 ### SMS through Twilio
 
-Open **Inbox → Connections → Connect phone number** and enter the number, Account SID (`AC…`) and an API key SID and secret (`SK…`). In the Twilio Console, the key is created under API keys & tokens. A Standard key works; a Restricted key needs read access to Messages and Incoming Phone Numbers. The form posts to `POST /api/inbox/twilio/connect` (`accountSid`, `apiKeySid`, `apiKeySecret`, `phone`, plus `account` when replacing the key of a saved number, which must be the same number). CTRLpanel validates the key, number ownership/capability and message access before saving anything, and never returns the key. It reads both incoming and outgoing message logs and limits detail reads to the connected number. The server's own `TWILIO_*` settings (business texting) are deliberately not offered here, because registration is open and any account could then read those texts.
+Open **Settings → Inbox → Connect phone number** and enter the number, Account SID (`AC…`) and an API key SID and secret (`SK…`). In the Twilio Console, the key is created under API keys & tokens. A Standard key works; a Restricted key needs read access to Messages and Incoming Phone Numbers. The form posts to `POST /api/inbox/twilio/connect` (`accountSid`, `apiKeySid`, `apiKeySecret`, `phone`, plus `account` when replacing the key of a saved number, which must be the same number). CTRLpanel validates the key, number ownership/capability and message access before saving anything, and never returns the key. It reads both incoming and outgoing message logs and limits detail reads to the connected number. The server's own `TWILIO_*` settings (business texting) are deliberately not offered here, because registration is open and any account could then read those texts.
 
 #### A2P 10DLC (checked December 2026)
 

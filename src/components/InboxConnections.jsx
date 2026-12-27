@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import Modal from './shared/Modal.jsx';
-import InboxPhoneForm from './InboxPhoneForm.jsx';
 import { inboxApi } from '../lib/inbox.js';
 
 export const INBOX_SIGN_INS = [
@@ -11,7 +10,7 @@ export const INBOX_SIGN_INS = [
 ];
 export const inboxProviderName = provider => INBOX_SIGN_INS.find(p => p.id === provider)?.name || 'SMS';
 
-export default function InboxConnections({ status, problems, checking, checked, connecting, error, onConnect, onClose, onChanged, phoneAccount, onPhone }) {
+export default function InboxConnections({ status, problems, checking, checked, connecting, error, onConnect, onClose, onChanged }) {
   const [busy, setBusy] = useState('');
   const [localError, setLocalError] = useState('');
   const [removing, setRemoving] = useState(null);
@@ -20,7 +19,7 @@ export default function InboxConnections({ status, problems, checking, checked, 
     const previous = document.activeElement;
     const modal = contentRef.current?.closest('[role="dialog"]');
     const controls = () => [...modal.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled)')].filter(el => el.getClientRects().length);
-    (modal.querySelector('.inbox-phone-form input:not([readonly])') || controls()[0])?.focus();
+    controls()[0]?.focus();
     const trap = event => {
       if (event.key !== 'Tab') return;
       const elements = controls(), first = elements[0], last = elements.at(-1);
@@ -54,15 +53,6 @@ export default function InboxConnections({ status, problems, checking, checked, 
           {!available && <p className="inbox-availability">{!status && checking ? 'Checking availability…' : 'This connection is not available yet. Please try again later.'}</p>}
         </div>;
       })}
-      <div className="inbox-provider">
-        <div className="inbox-connection-row">
-          <i className="ti ti-message-2 inbox-provider-icon" aria-hidden="true" />
-          <div><strong>Text messages</strong><span>Texts on a Twilio phone number</span></div>
-          {!phoneAccount && <button className="btn" disabled={disabled || !status} onClick={() => onPhone('new')}>Connect phone number</button>}
-        </div>
-        {phoneAccount && <InboxPhoneForm key={phoneAccount} account={status?.accounts?.find(a => a.id === phoneAccount)} disabled={disabled}
-          onCancel={() => onPhone('')} onConnected={async () => { onPhone(''); await onChanged(); }} />}
-      </div>
     </div>
     <p className="inbox-sign-in-note">Connections renew automatically whenever possible. If access expires or is revoked, we’ll ask you to sign in again.</p>
     <h4>Your accounts</h4>
@@ -90,6 +80,6 @@ export default function InboxConnections({ status, problems, checking, checked, 
         </div>}
       </div>;
     })}
-    <p className="inbox-sign-in-note">Texts on your personal phone and personal Facebook chats can’t be shown here.</p>
+    <p className="inbox-sign-in-note">Manage Twilio numbers in Settings → Inbox. Personal phone texts and personal Facebook chats aren’t available here.</p>
   </Modal>;
 }
