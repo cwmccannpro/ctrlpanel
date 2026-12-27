@@ -54,6 +54,10 @@
 .inbox-availability { color: var(--text-secondary); font-size: 12px; padding: 8px 0; }
 .inbox-sign-in-note { color: var(--text-secondary); font-size: 12px; margin: 18px 0 4px; }
 .inbox-disconnect-confirm { display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--bg-elevated); border-radius: var(--radius-sm); }
+.inbox-phone-form { display: flex; flex-direction: column; gap: 12px; padding: 14px; margin-top: 12px; background: var(--bg-elevated); border-radius: var(--radius-sm); }
+.inbox-phone-form > p:first-child { color: var(--text-secondary); font-size: 12px; }
+.inbox-phone-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 0 14px; }
+.inbox-phone-form .input { width: 100%; }
 .inbox-connections button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .inbox-connections a { text-decoration: underline; text-underline-offset: 3px; }
 .inbox-page button:focus-visible, .inbox-page a:focus-visible, .inbox-page select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

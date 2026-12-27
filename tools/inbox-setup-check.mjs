@@ -1,6 +1,6 @@
 // Operator-only configuration check. Prints names/callback URLs, never credentials.
 import 'dotenv/config';
-import { MAIL_PROVIDERS } from '../backend/inboxProviders.js';
+import { MAIL_PROVIDERS, providerClient } from '../backend/inboxProviders.js';
 import { META_PROVIDERS } from '../backend/inboxMessaging.js';
 import { inboxRedirect } from '../backend/inbox.js';
 
@@ -10,7 +10,8 @@ if (!(process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY)) miss
 if (!process.env.SUPABASE_SERVICE_ROLE_KEY) missingBackend.push('SUPABASE_SERVICE_ROLE_KEY');
 if (!process.env.FRONTEND_URL) missingBackend.push('FRONTEND_URL');
 const providers = Object.entries({ ...MAIL_PROVIDERS, ...META_PROVIDERS }).map(([id, provider]) => {
-  const missing = [provider.client, provider.secret].filter(key => !process.env[key]);
+  const client = providerClient(provider);
+  const missing = [!client.id && provider.client, !client.secret && provider.secret].filter(Boolean);
   const callback = inboxRedirect(id);
   if (!callback) missing.push(provider.redirect);
   return { id, callback, ready: !missing.length && !missingBackend.length, missing };

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createInboxHandler, signInboxState, verifyInboxState, inboxRedirect, renewInboxConnections } from '../backend/inbox.js';
-import { gmailMessage, gmailText, outlookMessage, mailList, providerJson } from '../backend/inboxProviders.js';
+import { gmailMessage, gmailText, outlookMessage, mailList, mailDetail, htmlText, providerClient, providerJson } from '../backend/inboxProviders.js';
 import { exchangeMetaCode, refreshInstagram, metaList, metaDetail, connectTwilio, smsList, smsDetail, messagingJson } from '../backend/inboxMessaging.js';
 
 process.env.INBOX_OAUTH_SECRET = 'inbox-test-signing-key';
@@ -301,4 +301,62 @@ test('migration keeps credentials inaccessible to browser roles', () => {
   assert.match(migration, /revoke all on table/);
   assert.ok(!/create policy/i.test(migration));
   assert.ok(readFileSync(new URL('../supabase-schema.sql', import.meta.url), 'utf8').replace(/\r\n/g, '\n').includes(migration.replace(/\r\n/g, '\n').trim()));
+});
+test('a refused Twilio key explains itself and never reads as an expired CTRLpanel session', async () => {
+  const handler = createInboxHandler({ verify, database: database(), fetcher: async () => new Response('', { status: 401 }) });
+  const res = await handler(request('twilio/connect', { method: 'POST', body: JSON.stringify(smsCredentials) }));
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.match(body.error, /did not accept this key/); assert.ok(!JSON.stringify(body).includes(smsCredentials.apiKeySecret));
+});
+test('reconnecting a phone number is owner scoped and must match the saved number', async () => {
+  const provider_id = `${smsCredentials.accountSid}:${smsCredentials.phone}`;
+  const sms = { ...account, provider: 'twilio', provider_id, address: smsCredentials.phone };
+  const db = database([sms, { ...sms, id: 'foreign', user_id: 'stranger' }]);
+  const fetcher = async url => response(String(url).includes('IncomingPhoneNumbers')
+    ? { incoming_phone_numbers: [{ phone_number: new URL(url).searchParams.get('PhoneNumber'), capabilities: { sms: true } }] } : { messages: [] });
+  const handler = createInboxHandler({ verify, database: db, fetcher });
+  const connect = body => handler(request('twilio/connect', { method: 'POST', body: JSON.stringify({ ...smsCredentials, ...body }) }));
+  assert.equal((await connect({ account: 'foreign' })).status, 404);
+  assert.equal((await connect({ account: 'one', phone: '+14155550199' })).status, 400);
+  assert.equal(db.rows.length, 2); assert.equal(db.rows[0].access_token, 'private-access');
+  assert.equal((await connect({ account: 'one' })).status, 200);
+  assert.equal(db.rows.length, 2); assert.equal(db.rows[0].access_token, smsCredentials.apiKeySid);
+  assert.equal(db.rows[1].access_token, 'private-access');
+});
+test('Instagram works when Meta omits or rejects participants', async () => {
+  const ig = { provider: 'instagram', provider_id: '123', address: '@studio' };
+  const own = { id: '123', username: 'studio' }, friend = { id: '456', username: 'friend' };
+  const [row] = await metaList(ig, 'token', async () => response({ data: [{ id: 'thread', updated_time: '2026-12-09T10:00:00Z', messages: { data: [{ from: own, to: { data: [friend] }, message: 'See you then' }] } }] }));
+  assert.equal(row.sender, 'friend'); assert.equal(row.preview, 'See you then');
+  const rejected = () => new Response(JSON.stringify({ error: { code: 100 } }), { status: 400 });
+  const basic = await metaList(ig, 'token', async url => new URL(url).searchParams.get('fields').includes('participants') ? rejected() : response({ data: [{ id: 'thread', updated_time: '2026-12-09T10:00:00Z' }] }));
+  assert.equal(basic.length, 1);
+  const read = people => metaDetail(ig, 'token', 'thread', async url => {
+    const fields = new URL(url).searchParams.get('fields');
+    if (fields === 'id,participants') return rejected();
+    if (fields.startsWith('messages.')) return response({ messages: { data: people.map((_, i) => ({ id: String(i) })) } });
+    return response({ ...people[Number(new URL(url).pathname.split('/').at(-1))], message: 'Hi', created_time: '2026-12-09T10:00:00Z' });
+  });
+  assert.match((await read([{ from: friend, to: { data: [own] } }, { from: own, to: { data: [friend] } }])).body, /friend\nHi/);
+  await assert.rejects(read([{ from: friend, to: { data: [{ id: '789', username: 'other' }] } }]), /not found/);
+  await assert.rejects(read([]), /not found/);
+  await assert.rejects(metaList(ig, 'token', async () => new Response(JSON.stringify({ error: { code: 190 } }), { status: 400 })), error => error.code === 'reconnect_required');
+});
+test('HTML-only Gmail messages become readable text while plain text still wins', async () => {
+  const encode = text => Buffer.from(text).toString('base64url');
+  const html = '<head><style>p{color:red}</style></head><p>Hi&nbsp;Cam &amp; team</p><ul><li>One</li><li>Two</li></ul><script>alert(1)</script><a href="https://x.test">Pay&#8217;s due</a>';
+  const read = payload => mailDetail({ provider: 'gmail' }, 'token', 'm1', async () => response({ payload, snippet: 'snippet' }));
+  assert.equal((await read({ mimeType: 'text/html', body: { data: encode(html) } })).body, 'Hi Cam & team\n\n• One\n\n• Two\n\nPay’s due');
+  assert.equal((await read({ parts: [{ mimeType: 'text/plain', body: { data: encode('Plain') } }, { mimeType: 'text/html', body: { data: encode(html) } }] })).body, 'Plain');
+  assert.equal(htmlText('&#0;&#x110000;&bogus; ok'), '&bogus; ok');
+});
+test('a dedicated Gmail client is used only when complete', () => {
+  const p = { client: 'GOOGLE_CLIENT_ID', secret: 'GOOGLE_CLIENT_SECRET', ownClient: 'INBOX_GOOGLE_CLIENT_ID', ownSecret: 'INBOX_GOOGLE_CLIENT_SECRET' };
+  try {
+    process.env.INBOX_GOOGLE_CLIENT_ID = 'mail-client';
+    assert.deepEqual(providerClient(p), { id: 'test-client', secret: 'test-secret' });
+    process.env.INBOX_GOOGLE_CLIENT_SECRET = 'mail-secret';
+    assert.deepEqual(providerClient(p), { id: 'mail-client', secret: 'mail-secret' });
+  } finally { delete process.env.INBOX_GOOGLE_CLIENT_ID; delete process.env.INBOX_GOOGLE_CLIENT_SECRET; }
 });

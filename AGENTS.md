@@ -52,8 +52,10 @@
   Personal Facebook chats and existing phone SMS need separate device/provider integrations.
 - Latest 20 items/account, loaded on entry or Refresh. Per-account failures preserve other feeds;
   unknown unread status stays null. Setup: `docs/combined-inbox.md`; tests: `tests/inbox.test.mjs`.
-- User onboarding is provider sign-in buttons only (`InboxConnections.jsx`): no developer settings
-  or API-key fields. Operator preflight: `node tools/inbox-setup-check.mjs`. HTTPS callbacks default
+- User onboarding is provider sign-in buttons (`InboxConnections.jsx`), with no developer settings. The one
+  exception is texting: `InboxPhoneForm.jsx` takes the owner's own Twilio key, since Twilio has no sign-in page.
+  Never offer the server's `TWILIO_*` numbers there (registration is open). Reading needs no A2P; sending does.
+  Gmail prefers the optional `INBOX_GOOGLE_CLIENT_*` pair (`providerClient`). Operator preflight: `node tools/inbox-setup-check.mjs`. HTTPS callbacks default
   from `FRONTEND_URL`; apps/permissions still need one-time registration with each provider.
   `reconnect_required` errors show Reconnect; temporary errors show Retry. Reconnect signs and
   verifies the existing account identity, preserving credentials when a different account is selected.

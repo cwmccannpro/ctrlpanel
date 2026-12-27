@@ -30,7 +30,7 @@ function MessageReader({ message, onBack, onReconnect }) {
     <div className="inbox-reader-head"><span className="inbox-muted">{message.channel || providerName[message.provider]} · {message.address}</span>
       <h2>{message.subject}</h2><strong>{message.sender}</strong><time dateTime={message.date}>{new Date(message.date).toLocaleString()}</time>
     </div>
-    {error ? <div className="inbox-notice" role="alert">{error.code === 'reconnect_required' ? 'Sign in again to restore this connection.' : 'This message could not load. Please try again.'}<button className="btn" onClick={() => error.code === 'reconnect_required' && message.provider !== 'twilio' ? onReconnect(message.provider, message.account_id) : setRetry(n => n + 1)}>{error.code === 'reconnect_required' && message.provider !== 'twilio' ? 'Reconnect' : 'Retry'}</button></div>
+    {error ? <div className="inbox-notice" role="alert">{error.code === 'reconnect_required' ? 'Sign in again to restore this connection.' : 'This message could not load. Please try again.'}<button className="btn" onClick={() => error.code === 'reconnect_required' ? onReconnect(message.provider, message.account_id) : setRetry(n => n + 1)}>{error.code === 'reconnect_required' ? 'Reconnect' : 'Retry'}</button></div>
       : detail ? <div className="inbox-message-body">{detail.body}</div> : <p className="inbox-reader-loading" role="status">Loading message…</p>}
     <p className="inbox-reader-footer">Reading here leaves the provider’s read status unchanged. Reply, view attachments, or manage the conversation in the original app. SMS and Instagram may not provide an unread status.</p>
   </article>;
@@ -45,6 +45,7 @@ export default function Inbox() {
   const [updated, setUpdated] = useState(null);
   const [connections, setConnections] = useState(false);
   useSectionSettings('inbox', setConnections);
+  const [phoneAccount, setPhoneAccount] = useState('');
   const [connecting, setConnecting] = useState('');
   const [connectionError, setConnectionError] = useState('');
   const connectingRef = useRef(false);
@@ -57,6 +58,8 @@ export default function Inbox() {
   const generation = useRef(0);
   const connect = async (provider, accountId) => {
     if (connectingRef.current) return;
+    // Texting has no provider sign-in page; its key is entered in the connections dialog.
+    if (provider === 'twilio') { setPhoneAccount(accountId || 'new'); setConnections(true); return; }
     connectingRef.current = true;
     setConnecting(accountId || provider); setConnectionError('');
     try {
@@ -107,7 +110,7 @@ export default function Inbox() {
     {error && <div className="inbox-notice" role="alert"><span>{error}</span><button className="btn" disabled={loading} onClick={refresh}>Retry</button></div>}
     {errors.map(problem => {
       const affected = accounts.find(a => a.id === problem.account);
-      const reconnect = problem.code === 'reconnect_required' && affected?.provider !== 'twilio';
+      const reconnect = problem.code === 'reconnect_required';
       return <div className="inbox-notice" role="alert" key={problem.account}><span><strong>{affected?.address}</strong> · {reconnect ? 'Sign in again to keep receiving messages.' : 'Messages could not refresh. Please try again shortly.'} Previously loaded messages may be out of date.</span>
         <button className="btn" disabled={loading || !!connecting} onClick={() => reconnect && affected ? connect(affected.provider, affected.id) : refresh()}>{connecting === problem.account ? 'Connecting…' : reconnect ? 'Reconnect' : 'Retry'}</button></div>;
     })}
@@ -136,6 +139,6 @@ export default function Inbox() {
         {active ? <MessageReader key={messageKey(active)} message={active} onBack={() => setSelected(null)} onReconnect={connect} /> : <div className="inbox-reader inbox-reader-empty"><i className="ti ti-mail-opened" /><h2>A little space to read</h2><p>Select a message to read it here.</p><span className="inbox-muted">Replies and attachments open in the original app.</span></div>}
       </div>
     </div>
-    {connections && <InboxConnections status={status} problems={errors} checking={loading} checked={!!updated && !error} connecting={connecting} error={connectionError} onConnect={connect} onClose={() => setConnections(false)} onChanged={refresh} />}
+    {connections && <InboxConnections status={status} problems={errors} checking={loading} checked={!!updated && !error} connecting={connecting} error={connectionError} onConnect={connect} phoneAccount={phoneAccount} onPhone={setPhoneAccount} onClose={() => { setConnections(false); setPhoneAccount(''); }} onChanged={refresh} />}
   </div>;
 }
