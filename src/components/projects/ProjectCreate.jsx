@@ -8,6 +8,7 @@ import { CHANNEL_ENGINES, CHANNEL_PLATFORMS, KINDS, channelDefaults, channelSlug
 import { projectPath } from '../../lib/projectRoutes.js';
 import Modal from '../shared/Modal.jsx';
 import ProjectColorPicker from './ProjectColorPicker.jsx';
+import ProjectIconPicker from './ProjectIconPicker.jsx';
 import { columnsOf } from '../../lib/boards.js';
 import { KANBAN_COLUMNS } from '../../lib/mockData.js';
 import { PROJECT_COLORS, PROJECT_STATUSES } from '../../lib/projectsOverview.js';
@@ -20,7 +21,7 @@ import '../../styles/business.css';
  */
 export default function ProjectCreate({ initialStatus = 'Active', kind: initialKind = 'project', onCreate, onClose }) {
   const formId = useId();
-  const { user } = useAuth();
+  const { user, updateUiPreferences } = useAuth();
   const { todoBoards } = useWorkspace();
   const navigate = useNavigate();
   const toast = useToast();
@@ -32,6 +33,7 @@ export default function ProjectCreate({ initialStatus = 'Active', kind: initialK
     name: '', status: PROJECT_STATUSES.includes(initialStatus) ? initialStatus : 'Active', description: '', goal: '',
     color: PROJECT_COLORS[0], todo_board_id: '', todo_column_name: '',
   });
+  const [icon, setIcon] = useState(KINDS[kind].icon);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const boards = todoBoards.rows.filter((board) => board.user_id === user?.id && !String(board.id).startsWith('tmp-'));
@@ -56,6 +58,10 @@ export default function ProjectCreate({ initialStatus = 'Active', kind: initialK
       };
       const created = await onCreate(row);
       if (!created) throw new Error(`Could not create the ${noun}. Try again.`);
+      if (icon !== KINDS[kind].icon) {
+        updateUiPreferences('projectIcons', { [created.id]: icon })
+          .catch(() => toast({ tone: 'error', message: 'Created, but its icon could not be saved.' }));
+      }
       // Content Factory setup tasks land in the channel's list (a new column on the Channels
       // board when none is linked).
       const setup = kind === 'channel' ? createChannel(created, { boards: todoBoards.rows }) : null;
@@ -132,6 +138,7 @@ export default function ProjectCreate({ initialStatus = 'Active', kind: initialK
             <input className="input" value={draft.goal} onChange={(event) => change({ goal: event.target.value })} placeholder="What does done look like?" />
           </label>
         )}
+        <ProjectIconPicker value={icon} kind={kind} color={draft.color} disabled={saving} onChange={setIcon} />
         <ProjectColorPicker value={draft.color} onChange={(color) => change({ color })} />
         <fieldset className="project-settings-section">
           <legend>Link Calendar tasks <span className="field-optional">optional</span></legend>

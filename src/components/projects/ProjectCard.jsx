@@ -5,12 +5,12 @@ import ProjectHealthDot from './ProjectHealthDot.jsx';
 import ProjectMenu from './ProjectMenu.jsx';
 import ProjectNextTask from './ProjectNextTask.jsx';
 import ProjectSignalChips from './ProjectSignalChips.jsx';
-import { KINDS } from '../../lib/projectKinds.js';
+import ProjectIcon from './ProjectIcon.jsx';
 
 const STATUS_VARIANT = { Active: 'green', Paused: 'warm', Complete: 'accent' };
 
 /** A project as a card — used by both the Board (compact) and Grid views. */
-export default function ProjectCard({ project, signals, pinned, drag, onOpen, menuItems, compact = false }) {
+export default function ProjectCard({ project, signals, pinned, drag, onOpen, onDelete, menuItems, compact = false }) {
   const signal = signalOf(signals, project.id);
   const status = statusOf(project);
   return (
@@ -19,14 +19,20 @@ export default function ProjectCard({ project, signals, pinned, drag, onOpen, me
       style={{ '--pcolor': projectColor(project.color) }}
       {...drag.source(project.id)} data-drag-label={project.name}
       onClick={() => onOpen(project.id)}
-      onKeyDown={(event) => { if (event.key === 'Enter' && event.target === event.currentTarget) onOpen(project.id); }}>
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter') onOpen(project.id);
+        else if (event.key === 'Delete') onDelete(project);
+      }}>
       <header className="pcard-head">
-        <ProjectHealthDot signal={signal} />
+        <ProjectIcon project={project} />
         <h3 className="pcard-title">
           {pinned.includes(project.id) && <i className="ti ti-pin-filled plist-pin" aria-label="Pinned" />}
-          {KINDS[project.kind] && project.kind !== 'project' && <i className={`ti ${KINDS[project.kind].icon} plist-kind`} aria-label={KINDS[project.kind].label} title={KINDS[project.kind].label} />}
           {project.name}
         </h3>
+        <ProjectHealthDot signal={signal} />
+        <button type="button" className="btn btn--ghost btn--icon row-delete" title="Delete" aria-label={`Delete ${project.name}`}
+          onClick={(event) => { event.stopPropagation(); onDelete(project); }}><i className="ti ti-trash" aria-hidden="true" /></button>
         <ProjectMenu items={menuItems(project)} label={`Actions for ${project.name}`} />
       </header>
       {!compact && <p className="pcard-desc">{project.description || project.goal || 'No description yet.'}</p>}

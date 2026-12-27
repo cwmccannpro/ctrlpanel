@@ -4,6 +4,7 @@ import { saveUserSettings } from '../lib/supabase.js';
 import { useCrud } from '../lib/useData.js';
 import { socialApi } from '../lib/api.js';
 import { useAuth } from './AuthProvider.jsx';
+import { iconOf } from '../lib/projectKinds.js';
 
 // Shared per-user projects, CRM pages, boards + socials so the sidebar
 // sub-pages and their pages read/write the same state (stay in sync live).
@@ -75,9 +76,13 @@ function useSocials() {
     instagram: actions.instagram, x: actions.x, tiktok: actions.tiktok };
 }
 export function WorkspaceProvider({ children }) {
-  const { user } = useAuth();
+  const { user, settings } = useAuth();
   const dashboard = useMemo(() => dashboardWriter(user?.id, saveUserSettings), [user?.id]);
-  const projects = useCrud('projects', 'created_at');
+  const projectData = useCrud('projects', 'created_at');
+  // Every project carries the icon to show. Choices are saved per project id in preferences.
+  const icons = settings?.ui_preferences?.projectIcons;
+  const projectRows = useMemo(() => projectData.rows.map((row) => ({ ...row, icon: iconOf(row, icons?.[row.id]) })), [projectData.rows, icons]);
+  const projects = { ...projectData, rows: projectRows };
   const crmBoards = useCrud('crm_boards', 'created_at');
   const todoBoards = useCrud('boards', 'created_at');
   const socials = useSocials();

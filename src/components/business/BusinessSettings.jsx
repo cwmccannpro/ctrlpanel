@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../WorkspaceProvider.jsx';
 import { useToast } from '../Toaster.jsx';
-import BusinessDelete from './BusinessDelete.jsx';
+import ProjectDelete from '../projects/ProjectDelete.jsx';
 import { businessApi, embedSnippet, publicFormUrl, removeBusiness, saveRow } from '../../lib/businessStore.js';
 import { DEFAULT_STAGES, LOST, WON, OUTBOUND_PAUSED, isEmail, normalizePhone, stagesOf } from '../../lib/business.js';
 
@@ -96,7 +96,7 @@ export default function BusinessSettings({ business, project, data, onEditTabs }
             <button className="btn btn--sm btn--danger" type="button" onClick={turnOff}>Delete and turn back</button>
             <button className="btn btn--sm btn--ghost" type="button" onClick={() => setConfirmOff(false)}>Cancel</button></>}
       </div>
-      {deleting && <BusinessDelete projects={[project]} onClose={() => setDeleting(false)} onDeleted={() => navigate('/businesses')} />}
+      {deleting && <ProjectDelete projects={[project]} onClose={() => setDeleting(false)} onDeleted={() => navigate('/businesses')} />}
     </section>
   );
 }

@@ -201,6 +201,7 @@
 .project-nav-item > a { min-width: 0; overflow-wrap: anywhere; }
 .project-nav-item > a:last-child { grid-column: 1 / -1; padding-inline-start: 24px; }
 .project-nav-item > a[aria-current] { color: var(--accent); }
+.project-nav-icon { margin-right: 8px; font-size: 15px; vertical-align: -2px; color: color-mix(in srgb, var(--pcolor) 62%, var(--text-primary)); }
 .project-nav-item > button {
   display: grid; place-items: center; width: 36px; min-height: 36px;
   color: var(--text-secondary); border-radius: 10px;

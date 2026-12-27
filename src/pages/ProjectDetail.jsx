@@ -7,7 +7,10 @@ import { useAuth } from '../components/AuthProvider.jsx';
 import { useWorkspace } from '../components/WorkspaceProvider.jsx';
 import { useToast } from '../components/Toaster.jsx';
 import ProjectGlance from '../components/projects/ProjectGlance.jsx';
+import ProjectDelete from '../components/projects/ProjectDelete.jsx';
 import ProjectHealthDot from '../components/projects/ProjectHealthDot.jsx';
+import ProjectIcon from '../components/projects/ProjectIcon.jsx';
+import ProjectMenu from '../components/projects/ProjectMenu.jsx';
 import ProjectStepper from '../components/projects/ProjectStepper.jsx';
 import { projectPath, workspacePath } from '../lib/projectRoutes.js';
 import { saveRow } from '../lib/businessStore.js';
@@ -65,6 +68,7 @@ function ProjectWorkspace({ project: row, tab }) {
   const navigate = useNavigate();
   const { projects } = useWorkspace();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   useSectionSettings('project', setSettingsOpen);
   const settingsTrigger = useRef(null);
   const { settings, updateUiPreferences } = useAuth();
@@ -109,12 +113,6 @@ function ProjectWorkspace({ project: row, tab }) {
       await saveRow('businesses', scope.data.business.id, { name: changes.name.slice(0, 120) });
       notifyDataChanged('businesses');
     }
-  }
-
-  async function deleteProject() {
-    const { error } = await projects.remove(id);
-    if (error) throw new Error(error.message);
-    navigate(area.to);
   }
 
   async function setStatus(next) {
@@ -175,7 +173,7 @@ function ProjectWorkspace({ project: row, tab }) {
           <nav className="project-crumbs" aria-label="Breadcrumb">
             <Link to={area.to}><i className={`ti ${area.icon}`} aria-hidden="true" /> {area.label}</Link>
             <i className="ti ti-chevron-right" aria-hidden="true" />
-            <span className="project-color-dot" aria-hidden="true" />
+            <button type="button" className="project-icon-button" title="Change icon and details" aria-label="Change icon and details" onClick={openSettings}><ProjectIcon project={project} /></button>
             <h1 className="project-crumbs-name" aria-current="page" title={project.description || undefined}>{project.name}</h1>
             <ProjectHealthDot signal={signal} />
           </nav>
@@ -192,6 +190,11 @@ function ProjectWorkspace({ project: row, tab }) {
               title={pinned ? `Unpin from the top of ${area.label}` : `Pin to the top of ${area.label}`} aria-label={pinned ? 'Unpin' : 'Pin'} onClick={togglePin}>
               <i className={`ti ${pinned ? 'ti-pin-filled' : 'ti-pin'}`} aria-hidden="true" />
             </button>
+            <ProjectMenu label={`Actions for ${project.name}`} items={[
+              { label: 'Edit details…', icon: 'ti-pencil', onClick: () => setSettingsOpen(true) },
+              'divider',
+              { label: 'Delete…', icon: 'ti-trash', danger: true, onClick: () => setDeleting(true) },
+            ]} />
           </div>
         </div>
         {!isBusiness && <ProjectGlance project={project} signal={signal} onLink={openSettings} />}
@@ -199,7 +202,8 @@ function ProjectWorkspace({ project: row, tab }) {
       </header>
 
       {body}
-      {settingsOpen && <ProjectSettings project={project} onSave={saveSettings} onDelete={deleteProject} onClose={closeSettings} />}
+      {settingsOpen && <ProjectSettings project={project} onSave={saveSettings} onDeleted={() => navigate(area.to)} onClose={closeSettings} />}
+      {deleting && <ProjectDelete projects={[project]} onClose={() => setDeleting(false)} onDeleted={() => navigate(area.to)} />}
     </div>
   );
 }

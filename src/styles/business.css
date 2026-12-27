@@ -140,7 +140,6 @@
 .biz-rollup { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 14px; }
 .biz-rollup .biz-needs { width: 100%; }
 .biz-new-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.plist-kind { color: var(--text-muted); font-size: 14px; margin-right: 6px; vertical-align: -2px; }
 .pmenu-detail { display: block; color: var(--text-muted); font-size: 11px; margin-top: 1px; }
 .segmented-count { margin-left: 5px; color: var(--text-muted); font-size: 11px; }
 
@@ -188,19 +187,8 @@
 
 /* Businesses page */
 .biz-list .plist-row { grid-template-columns: 18px minmax(200px, 2.6fr) 124px minmax(96px, 1fr) 64px 90px 70px 72px; }
-/* Visible, so a row's menu isn't cut off by a short list. */
-.plist.biz-list { overflow: visible; }
-.biz-list .plist-item:last-child { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .biz-list .plist-item { cursor: default; }
 .biz-list .plist-actions { display: flex; justify-content: flex-end; }
-.biz-list .plist-item.is-selected { background: var(--accent-dim); }
-.biz-list-check { display: flex; }
-.biz-list-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.biz-list-delete:hover, .biz-list-delete:focus-visible { color: var(--red); }
-.biz-selection { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
-.biz-selection > span { margin-right: auto; }
-.biz-delete-names { margin: 0 0 12px; padding-left: 18px; max-height: 200px; overflow-y: auto; font-size: 14px; }
-.biz-delete-modal .biz-check { margin-top: 12px; }
 .biz-list-title { text-decoration: none; }
 .biz-list-title:hover { color: var(--accent); }
 .biz-list-title .badge { margin-left: 6px; }
@@ -211,7 +199,6 @@
 @media (max-width: 1100px) { .biz-list .plist-row { grid-template-columns: 18px minmax(0, 1fr) 124px 110px 72px; } }
 @media (max-width: 760px) {
   .biz-list .plist-row { grid-template-columns: 18px minmax(0, 1fr) 100px 40px; gap: 10px; }
-  .biz-list-delete { display: none; } /* On phones: the row menu, or tick and Delete. */
 }
 
 /* Tabs: choosing them, editing them */

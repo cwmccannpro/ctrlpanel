@@ -38,6 +38,7 @@ import { useMasterController } from './MasterController.jsx';
 import { projectForTask, todoColumnPath } from '../lib/links.js';
 import { planMyDayPrompt } from '../lib/prompts.js';
 import { projectSignals } from '../lib/projectsOverview.js';
+import { iconOf } from '../lib/projectKinds.js';
 import { useWorkspace } from './WorkspaceProvider.jsx';
 import { useRows, useCrud } from '../lib/useData.js';
 import { useTaskDragSource } from '../lib/useTaskDragSource.js';
@@ -513,7 +514,7 @@ function ProjectsPanel() {
             const signal = signals[p.id];
             const linked = signal?.linked && p.status !== 'Paused';
             return <button className="dash2-task dash2-project" key={p.id} onClick={() => navigate(`/projects/${p.id}`)} title={p.name}>
-              <i className="ti ti-folder" style={{ color: p.color || 'var(--text-secondary)' }} aria-hidden="true" />
+              <i className={'ti ' + iconOf(p)} style={{ color: p.color || 'var(--text-secondary)' }} aria-hidden="true" />
               <span className="dash2-task-title">{p.name}</span>
               {linked && signal.overdue > 0 && <span className="dash2-late" title={signal.overdue + ' overdue'}>
                 <i className="ti ti-clock-exclamation" aria-hidden="true" />{signal.overdue}<span className="sr-only"> overdue</span>

@@ -63,19 +63,38 @@
 .plist-pin { color: var(--accent); font-size: 13px; margin-right: 4px; }
 
 /* List view */
-.plist { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-surface); overflow: hidden; }
+.plist { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-surface); } /* Not clipped, so a row's menu isn't cut off by a short list. */
 .plist-row {
   display: grid; align-items: center; gap: 12px; padding: 10px 14px;
-  grid-template-columns: minmax(200px, 2.4fr) 124px minmax(110px, 1fr) minmax(150px, 1.5fr) 82px 36px;
+  grid-template-columns: 18px minmax(200px, 2.4fr) 124px minmax(110px, 1fr) minmax(150px, 1.5fr) 82px 72px;
 }
 .plist-head { padding-block: 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
 .plist-item { border-bottom: 1px solid var(--border); cursor: pointer; transition: background var(--transition); }
-.plist-item:last-child { border-bottom: 0; }
+.plist-item:last-child { border-bottom: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .plist-item:hover, .plist-item:focus-visible { background: var(--bg-elevated); outline: none; }
 .plist-item.is-dragging, .pcard.is-dragging { opacity: .45; }
 .plist-item[draggable="true"] { cursor: grab; }
 .plist-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.pcolor-bar { flex: none; width: 4px; align-self: stretch; min-height: 30px; border-radius: 2px; background: var(--pcolor); }
+/* A project's icon on its own colour. Shown wherever projects are listed. */
+.picon {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; font-size: 17px;
+  color: color-mix(in srgb, var(--pcolor) 62%, var(--text-primary)); background: color-mix(in srgb, var(--pcolor) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pcolor) 34%, transparent);
+}
+.project-icon-button { display: flex; flex: none; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.project-icon-button .picon { width: 28px; height: 28px; font-size: 16px; }
+.project-icon-button:hover .picon { background: color-mix(in srgb, var(--pcolor) 34%, transparent); }
+/* Ticking rows and deleting */
+.plist-check { display: flex; }
+.plist-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.plist-item.is-selected { background: var(--accent-dim); }
+.row-delete { color: var(--text-muted); }
+.row-delete:hover, .row-delete:focus-visible { color: var(--red); }
+.pselection { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.pselection > span { margin-right: auto; }
+.pdelete-names { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; padding: 0; max-height: 220px; overflow-y: auto; list-style: none; font-size: 14px; }
+.pdelete-names li { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+.pdelete-check { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
 .plist-name-text { display: flex; flex-direction: column; min-width: 0; }
 .plist-title { font-size: 14px; font-weight: 500; color: var(--text-primary); overflow-wrap: anywhere; }
 .plist-desc { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -175,6 +194,17 @@
 .pcolor-swatch.is-on { border-color: var(--text-primary); }
 .pcolor-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+.picker-toggle { display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 5px; border: 1px solid var(--border); border-radius: 14px; background: none; color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
+.picker-toggle:hover { border-color: var(--border-bright); }
+.picker-toggle small { color: var(--text-secondary); font-size: 12px; }
+.picker-panel { margin-top: 8px; }
+.picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; max-height: 188px; margin-top: 8px; padding: 2px; overflow-y: auto; }
+.picker-grid button { display: grid; place-items: center; height: 40px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text-secondary); font-size: 19px; cursor: pointer; }
+.picker-grid button:hover { color: var(--text-primary); background: var(--tint); }
+.picker-grid button.is-on { color: var(--text-primary); border-color: var(--pcolor); background: color-mix(in srgb, var(--pcolor) 22%, transparent); }
+.picker-grid button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.picker-empty { margin: 10px 2px 0; font-size: 13px; color: var(--text-secondary); }
+
 /* Project detail header */
 .project-crumbs { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; color: var(--text-secondary); min-width: 0; }
 .project-crumbs a { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); text-decoration: none; }
@@ -184,7 +214,6 @@
 .pstepper { display: inline-flex; align-items: center; gap: 2px; }
 .pstepper .btn--icon { width: 28px; height: 28px; padding: 4px; }
 .pstepper-count { min-width: 44px; text-align: center; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.project-color-dot { flex: none; width: 12px; height: 12px; border-radius: 4px; background: var(--pcolor); }
 .project-title-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .project-title-row { flex-wrap: wrap; }
 .project-status-switch .pstatus-btn { font-size: 12px; padding: 4px 10px; }
@@ -225,7 +254,7 @@
 .pactivity-at { font-size: 11px; line-height: 24px; color: var(--text-secondary); white-space: nowrap; }
 
 @media (max-width: 1100px) {
-  .plist-row { grid-template-columns: minmax(180px, 2fr) 120px minmax(110px, 1fr) 36px; }
+  .plist-row { grid-template-columns: 18px minmax(180px, 2fr) 120px minmax(110px, 1fr) 72px; }
   .plist-hide-md { display: none; }
   .projects-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .projects-kpis > div:nth-child(n+4) { display: none; }
@@ -235,7 +264,8 @@
   .projects-search { flex: 1 1 100%; }
   .projects-search .input { width: 100%; }
   .projects-view-label { display: none; }
-  .plist-row { grid-template-columns: minmax(0, 1fr) 108px 36px; }
+  .plist-row { grid-template-columns: 18px minmax(0, 1fr) 100px 40px; gap: 10px; }
+  .plist .row-delete { display: none; } /* On phones: the row menu, or tick and Delete. */
   .plist-hide-sm { display: none; }
   .projects-kpis > div { padding: 10px 12px; }
   .projects-kpis dd { font-size: 20px; }

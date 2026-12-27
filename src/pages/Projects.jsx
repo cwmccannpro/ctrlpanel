@@ -5,6 +5,8 @@ import { useWorkspace } from '../components/WorkspaceProvider.jsx';
 import { useToast } from '../components/Toaster.jsx';
 import ProjectSettings from '../components/ProjectSettings.jsx';
 import ProjectCreate from '../components/projects/ProjectCreate.jsx';
+import ProjectDelete from '../components/projects/ProjectDelete.jsx';
+import SelectionBar from '../components/projects/SelectionBar.jsx';
 import ProjectStatusStrip from '../components/projects/ProjectStatusStrip.jsx';
 import ProjectsList from '../components/projects/ProjectsList.jsx';
 import ProjectsBoard from '../components/projects/ProjectsBoard.jsx';
@@ -52,6 +54,8 @@ function ProjectsOverview() {
   const [query, setQuery] = useState(params.get('q') || '');
   const [creating, setCreating] = useState(null); // { status, kind }
   const [editing, setEditing] = useState(null);
+  const [selected, setSelected] = useState([]); // project ids
+  const [deleting, setDeleting] = useState(null); // projects to confirm
   const search = useRef(null);
   const status = STATUS_FILTERS.includes(params.get('status')) ? params.get('status') : 'all';
   const kind = isProjectKind(params.get('kind')) ? params.get('kind') : 'all';
@@ -101,12 +105,6 @@ function ProjectsOverview() {
     return created;
   }
 
-  async function remove(project) {
-    if (!window.confirm(`Delete ${KINDS[project.kind || 'project'].label.toLowerCase()} “${project.name}”? Its notes and tasks stay where they are.`)) return;
-    const { error } = await projects.remove(project.id);
-    if (!error) toast(`Deleted “${project.name}”`);
-  }
-
   const open = (id) => { if (!drag.justDragged()) navigate(projectPath(id)); };
   const menuItems = (project) => [
     { label: 'Open', icon: 'ti-arrow-up-right', onClick: () => navigate(projectPath(project.id)) },
@@ -122,7 +120,7 @@ function ProjectsOverview() {
     { label: 'Canvas', icon: 'ti-pencil', onClick: () => navigate(projectPath(project.id, 'excalidraw')) },
     { label: 'Edit details…', icon: 'ti-settings', onClick: () => setEditing(project) },
     'divider',
-    { label: 'Delete', icon: 'ti-trash', danger: true, onClick: () => remove(project) },
+    { label: 'Delete…', icon: 'ti-trash', danger: true, onClick: () => setDeleting([project]) },
   ];
 
   // Keyboard: "/" focuses search, "n" starts a new project, 1/2/3 switch views.
@@ -146,7 +144,9 @@ function ProjectsOverview() {
     label: `New ${option.label.toLowerCase()}`, detail: option.blurb, icon: option.icon, onClick: () => startCreate(option.id),
   }));
   const noun = kind === 'all' ? 'projects' : KINDS[kind].plural.toLowerCase();
-  const viewProps = { projects: visible, signals, pinned: prefs.pinned, drag, onOpen: open, menuItems };
+  // Only ticked rows that are on screen can be deleted, so a filter never hides one of them.
+  const chosen = prefs.view === 'list' ? visible.filter((project) => selected.includes(project.id)) : [];
+  const viewProps = { projects: visible, signals, pinned: prefs.pinned, drag, onOpen: open, onDelete: (project) => setDeleting([project]), menuItems };
 
   return (
     <div className="projects-page fade-in">
@@ -220,15 +220,18 @@ function ProjectsOverview() {
           </div>
         ) : prefs.view === 'board' ? <ProjectsBoard {...viewProps} statusFilter={status} onAdd={(value) => setCreating({ status: value, kind: kind === 'all' ? 'project' : kind })} />
           : prefs.view === 'grid' ? <ProjectsGrid {...viewProps} />
-            : <ProjectsList {...viewProps} onStatus={changeStatus} />}
+            : <>
+              <SelectionBar count={chosen.length} onClear={() => setSelected([])} onDelete={() => setDeleting(chosen)} />
+              <ProjectsList {...viewProps} onStatus={changeStatus} selected={chosen.map((project) => project.id)} onSelect={setSelected} />
+            </>}
       <LooseCrmSheets projects={projects.rows} />
 
       {creating && <ProjectCreate key={creating.kind} initialStatus={creating.status} kind={creating.kind} onCreate={create} onClose={() => setCreating(null)} />}
       {editing && (
         <ProjectSettings project={editing} onClose={() => setEditing(null)}
-          onSave={async (changes) => { const { error } = await projects.patch(editing.id, changes); if (error) throw new Error(error.message); }}
-          onDelete={async () => { const { error } = await projects.remove(editing.id); if (error) throw new Error(error.message); }} />
+          onSave={async (changes) => { const { error } = await projects.patch(editing.id, changes); if (error) throw new Error(error.message); }} />
       )}
+      {deleting && <ProjectDelete projects={deleting} onClose={() => setDeleting(null)} onDeleted={() => setSelected([])} />}
     </div>
   );
 }

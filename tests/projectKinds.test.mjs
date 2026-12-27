@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { channelDefaults, channelSetupTasks, channelSlug, contentFactoryPrompt, kindCounts, kindOf } from '../src/lib/projectKinds.js';
+import { KINDS, KIND_LIST, PROJECT_ICONS, channelDefaults, channelSetupTasks, channelSlug, contentFactoryPrompt, iconOf, isProjectIcon, kindCounts, kindOf } from '../src/lib/projectKinds.js';
 import { PAGES } from '../src/lib/commandPalette.js';
 import { TOP_LINKS, sidebarNavigation } from '../src/lib/sidebarNavigation.js';
 
@@ -52,4 +52,19 @@ test('businesses have their own section, apart from projects and channels', () =
   assert.deepEqual(folder('folder:projects').items.map((i) => i.to), ['/projects/p', '/projects/c']);
   assert.ok(!PAGES.some((page) => page.to === '/agency'));
   for (const to of ['/businesses', '/businesses?new=1', '/projects?new=project', '/projects?new=channel']) assert.ok(PAGES.some((page) => page.to === to), to);
+});
+
+test('each kind has its own default icon, and a chosen icon wins only if it is a known one', () => {
+  assert.equal(new Set(KIND_LIST.map((kind) => kind.icon)).size, 3);
+  for (const kind of KIND_LIST) {
+    assert.ok(isProjectIcon(kind.icon), kind.id);
+    assert.equal(iconOf({ kind: kind.id }), kind.icon);
+  }
+  assert.equal(iconOf({ kind: 'business', icon: 'ti-rocket' }), 'ti-rocket');
+  assert.equal(iconOf({ kind: 'channel' }, 'ti-flame'), 'ti-flame');
+  for (const bad of [null, '', 'ti-nope', 'x" onload="', {}, 5]) assert.equal(iconOf({ kind: 'business' }, bad), KINDS.business.icon);
+  assert.equal(new Set(PROJECT_ICONS.map((icon) => icon.id)).size, PROJECT_ICONS.length);
+  const { folders } = sidebarNavigation({ projects: [{ id: 'b', name: 'Acme', kind: 'business', icon: 'ti-coffee' }, { id: 'p', name: 'Site' }] });
+  assert.equal(folders[0].items[0].icon, 'ti-coffee');
+  assert.equal(folders[1].items[0].icon, 'ti-folder');
 });

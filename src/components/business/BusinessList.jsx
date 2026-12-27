@@ -3,21 +3,18 @@ import { businessStats, money } from '../../lib/business.js';
 import { describeTab, tabsOf } from '../../lib/businessTabs.js';
 import { workspacePath } from '../../lib/projectRoutes.js';
 import { PROJECT_STATUSES, projectColor, signalOf, statusOf } from '../../lib/projectsOverview.js';
+import ProjectIcon from '../projects/ProjectIcon.jsx';
 import ProjectMenu from '../projects/ProjectMenu.jsx';
 import ProjectSignalChips from '../projects/ProjectSignalChips.jsx';
+import SelectBox, { SelectAll } from '../projects/SelectBox.jsx';
 
 /** One row per business: its tabs as shortcuts, status, tasks and the numbers to check first. */
 export default function BusinessList({ rows, data, signals, pinned, menuItems, onStatus, selected, onSelect, onDelete }) {
   const businessOf = new Map(data.businesses.map((b) => [b.project_id, b]));
-  const all = selected.length === rows.length;
-  const toggle = (id) => onSelect(selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id]);
   return (
     <div className="plist biz-list" role="table" aria-label="Businesses">
       <div className="plist-row plist-head" role="row">
-        <span role="columnheader" className="biz-list-check">
-          <input type="checkbox" checked={all} aria-label="Select all businesses" ref={(el) => { if (el) el.indeterminate = selected.length > 0 && !all; }}
-            onChange={() => onSelect(all ? [] : rows.map((project) => project.id))} />
-        </span>
+        <SelectAll rows={rows} selected={selected} onSelect={onSelect} label="Select all businesses" />
         <span role="columnheader">Business</span>
         <span role="columnheader">Status</span>
         <span role="columnheader" className="plist-hide-sm">Tasks</span>
@@ -33,9 +30,9 @@ export default function BusinessList({ rows, data, signals, pinned, menuItems, o
         const stats = business && businessStats(data, { businessId: business.id });
         return (
           <div key={project.id} role="row" className={`plist-row plist-item${selected.includes(project.id) ? ' is-selected' : ''}`} style={{ '--pcolor': projectColor(project.color) }}>
-            <span role="cell" className="biz-list-check"><input type="checkbox" checked={selected.includes(project.id)} aria-label={`Select ${project.name}`} onChange={() => toggle(project.id)} /></span>
+            <SelectBox project={project} selected={selected} onSelect={onSelect} />
             <span role="cell" className="plist-name">
-              <span className="pcolor-bar" aria-hidden="true" />
+              <ProjectIcon project={project} />
               <span className="plist-name-text">
                 <Link className="plist-title biz-list-title" to={workspacePath(project)}>
                   {pinned.includes(project.id) && <i className="ti ti-pin-filled plist-pin" aria-label="Pinned" />}
@@ -61,7 +58,7 @@ export default function BusinessList({ rows, data, signals, pinned, menuItems, o
             <span role="cell" className="plist-hide-md plist-muted">{uses('crm') ? money(stats.pipeline) : '—'}</span>
             <span role="cell" className="plist-hide-md plist-muted">{uses('reviews') && stats.rating ? `${stats.rating}★` : '—'}</span>
             <span role="cell" className="plist-actions">
-              <button type="button" className="btn btn--ghost btn--icon biz-list-delete" title="Delete" aria-label={`Delete ${project.name}`} onClick={() => onDelete(project)}><i className="ti ti-trash" aria-hidden="true" /></button>
+              <button type="button" className="btn btn--ghost btn--icon row-delete" title="Delete" aria-label={`Delete ${project.name}`} onClick={() => onDelete(project)}><i className="ti ti-trash" aria-hidden="true" /></button>
               <ProjectMenu items={menuItems(project, business)} label={`Actions for ${project.name}`} />
             </span>
           </div>

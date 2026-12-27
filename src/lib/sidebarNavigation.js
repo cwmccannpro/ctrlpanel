@@ -1,5 +1,7 @@
 import { socialSections } from './socialPlatforms.js';
 import { workspacePath } from './projectRoutes.js';
+import { iconOf } from './projectKinds.js';
+import { projectColor } from './projectsOverview.js';
 
 // Stable route/folder IDs keep visibility choices intact after a rename.
 // `dock: true` links start at the bottom until the user changes their placement.
@@ -88,7 +90,7 @@ export function sidebarNavigation({ projects = [], socials, socialFolders } = {}
     const items = folderItems.get(socialFolders?.[to]) || socialItems;
     items.push({ label, to });
   }
-  const pages = (list) => list.map((p) => ({ label: p.name || 'Untitled', to: workspacePath(p), contextTo: workspacePath(p, 'context') }));
+  const pages = (list) => list.map((p) => ({ label: p.name || 'Untitled', icon: iconOf(p), color: projectColor(p.color), to: workspacePath(p), contextTo: workspacePath(p, 'context') }));
   return {
     links: TOP_LINKS,
     folders: [

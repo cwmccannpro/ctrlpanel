@@ -179,7 +179,7 @@
 .app-shell .dash2-task:has(.dash2-chip) .dash2-task-title { grid-column: 3 / -1; }
 .app-shell .dash2-task:has(.dash2-chip) .dash2-chip { grid-column: 3; justify-self: start; max-width: 100%; order: 0; margin-left: 0; }
 .app-shell .dash2-task:has(.dash2-chip) .dash2-task-meta { grid-column: 5; max-width: none; }
-.sidebar .project-nav-item > a:first-child { padding-inline: 32px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar .project-nav-item > a:first-child { padding-inline: 20px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-shell .board-toolbar {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
 }

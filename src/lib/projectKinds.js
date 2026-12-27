@@ -25,6 +25,27 @@ export function kindCounts(projects, businessProjects) {
   return counts;
 }
 
+// ---------- icons ----------
+
+const icons = (names) => names.split(' ').map((entry) => {
+  const [id, label] = entry.split(':');
+  return { id: `ti-${id}`, label: (label || id).replaceAll('-', ' ') };
+});
+/** Icons to tell projects apart by. Every id exists in the Tabler webfont index.html loads. */
+export const PROJECT_ICONS = icons([
+  'folder briefcase building-store:store brand-youtube:youtube rocket target flag star flame bolt:lightning trophy diamond',
+  'code device-laptop:laptop world:website robot cpu:chip database cloud shield-check:security bulb:idea sparkles wand:magic',
+  'palette:art camera video movie microphone:podcast music book news pencil:writing brand-tiktok:tiktok brand-instagram:instagram brand-x:x device-gamepad-2:games ghost skull sword',
+  'building:office building-bank:bank building-skyscraper:city building-warehouse:warehouse building-factory-2:factory home tools hammer:construction scissors:barber shirt:clothing coffee pizza:food shopping-cart:shop package gift',
+  'car truck:delivery plane:travel barbell:gym apple:nutrition stethoscope:medical paw:pets leaf:garden plant-2:plant droplet:plumbing snowflake:cooling sun:solar moon',
+  'coin:money chart-line:growth scale:legal users:team school calendar-event:event mail phone',
+].join(' '));
+const ICON_IDS = new Set(PROJECT_ICONS.map((icon) => icon.id));
+export const isProjectIcon = (value) => ICON_IDS.has(value);
+
+/** The icon to show: the one chosen for this project, else the default for its kind. */
+export const iconOf = (project, chosen = project?.icon) => (isProjectIcon(chosen) ? chosen : KINDS[kindOf(project)].icon);
+
 /** What the Projects page lists and creates; businesses have their own page. */
 export const PROJECT_KINDS = [KINDS.project, KINDS.channel];
 

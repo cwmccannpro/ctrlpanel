@@ -147,10 +147,10 @@ export async function createChannel(project, { boards = [] } = {}) {
 }
 
 /**
- * Deletes businesses with everything in them. Notes stay, and so do tasks unless `boards` lists the
- * businesses' own task boards to delete too (a shared board is never passed here; see ownBoard).
+ * Deletes projects, channels or businesses with everything in them. Notes stay, and so do tasks unless
+ * `boards` lists their own task boards to delete too (a shared board is never passed here; see ownBoard).
  */
-export async function deleteBusinesses(projects, boards = []) {
+export async function deleteProjects(projects, boards = []) {
   must(await supabase.from('projects').delete().in('id', projects.map((p) => p.id)).select('id'), 'Could not delete. Nothing was changed.');
   const tables = ['projects', 'businesses', 'knowledge_notes'];
   try {

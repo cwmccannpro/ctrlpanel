@@ -5,10 +5,12 @@ import { useWorkspace } from '../WorkspaceProvider.jsx';
 import { useToast } from '../Toaster.jsx';
 import Modal from '../shared/Modal.jsx';
 import ProjectColorPicker from '../projects/ProjectColorPicker.jsx';
+import ProjectIconPicker from '../projects/ProjectIconPicker.jsx';
 import BusinessTabPicker from './BusinessTabPicker.jsx';
 import { NEW_BUSINESS_TABS, normalizeTabs } from '../../lib/businessTabs.js';
 import { createBusiness } from '../../lib/businessStore.js';
 import { isEmail, normalizePhone, setupTasks } from '../../lib/business.js';
+import { KINDS, iconOf } from '../../lib/projectKinds.js';
 import { businessPath } from '../../lib/projectRoutes.js';
 import { PROJECT_COLORS } from '../../lib/projectsOverview.js';
 import '../../styles/business.css';
@@ -22,11 +24,12 @@ const blank = (color) => ({ name: '', email: '', phone: '', description: '', col
 export default function BusinessCreate({ onClose }) {
   const formId = useId();
   const nameRef = useRef(null);
-  const { settings } = useAuth();
+  const { settings, updateUiPreferences } = useAuth();
   const { projects, todoBoards } = useWorkspace();
   const navigate = useNavigate();
   const toast = useToast();
   const [draft, setDraft] = useState(() => blank(PROJECT_COLORS[0]));
+  const [icon, setIcon] = useState(KINDS.business.icon);
   const [whose, setWhose] = useState('client');
   const [from, setFrom] = useState(''); // an existing project to turn into this business
   const [tabs, setTabs] = useState(() => normalizeTabs(settings?.ui_preferences?.businesses?.tabs, NEW_BUSINESS_TABS));
@@ -42,6 +45,8 @@ export default function BusinessCreate({ onClose }) {
   function pickProject(id) {
     setFrom(id);
     const project = plain.find((row) => row.id === id);
+    // Keep an icon that was chosen for the project; its plain default becomes the business one.
+    setIcon(project && iconOf(project) !== KINDS.project.icon ? iconOf(project) : KINDS.business.icon);
     if (project) change({ name: project.name || '', description: project.description || '', color: project.color || PROJECT_COLORS[0] });
   }
 
@@ -62,6 +67,10 @@ export default function BusinessCreate({ onClose }) {
       project = await projects.add({ ...fields, kind: 'business', status: 'Active', goal: '', notes: '', files: [] });
       if (!project) { setError('Could not create the business. Try again.'); setSaving(false); return; }
     }
+    if (icon !== KINDS.business.icon || from) {
+      updateUiPreferences('projectIcons', { [project.id]: icon === KINDS.business.icon ? null : icon })
+        .catch(() => toast({ tone: 'error', message: 'Created, but its icon could not be saved.' }));
+    }
     try {
       await createBusiness(project, {
         name, kind: whose, email: draft.email.trim().toLowerCase(), phone: normalizePhone(draft.phone), tabs,
@@ -75,6 +84,7 @@ export default function BusinessCreate({ onClose }) {
     if (another) {
       setDraft((current) => blank(current.color));
       setFrom('');
+      setIcon(KINDS.business.icon);
       setSaving(false);
       requestAnimationFrame(() => nameRef.current?.focus());
     } else {
@@ -102,6 +112,7 @@ export default function BusinessCreate({ onClose }) {
             ))}
           </div>
         </div>
+        <ProjectIconPicker value={icon} kind="business" color={draft.color} disabled={saving} onChange={setIcon} />
         <BusinessTabPicker tabs={tabs} onChange={setTabs} />
         <details className="biz-create-more">
           <summary>More details <span className="field-optional">optional</span></summary>

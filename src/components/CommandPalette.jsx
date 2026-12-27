@@ -9,7 +9,7 @@ import { saveNote } from '../lib/knowledge.js';
 import { notifyDataChanged } from '../lib/useData.js';
 import { projectForTask, todoColumnPath } from '../lib/links.js';
 import { notePath, projectCrmPath, workspacePath } from '../lib/projectRoutes.js';
-import { KINDS } from '../lib/projectKinds.js';
+import { iconOf } from '../lib/projectKinds.js';
 import { AI_ACTIONS } from '../lib/prompts.js';
 import {
   PAGES, dayKey, formatDue, parseCapture, rankItems, readCaptureBoard, writeCaptureBoard, taskRowFromCapture,
@@ -224,7 +224,7 @@ function Palette({ onClose, modKey, cacheRef }) {
     PAGES.forEach((p) => list.push(nav(`page:${p.to}`, 'Go to', p.label, p.to, p.icon, '', p.keywords)));
     projects.rows
       .filter((p) => !String(p.id).startsWith('tmp-'))
-      .forEach((p) => list.push(nav(`project:${p.id}`, p.kind === 'business' ? 'Businesses' : 'Projects', p.name || 'Untitled', workspacePath(p), KINDS[p.kind]?.icon || 'ti-folder', p.status || 'Project')));
+      .forEach((p) => list.push(nav(`project:${p.id}`, p.kind === 'business' ? 'Businesses' : 'Projects', p.name || 'Untitled', workspacePath(p), iconOf(p), p.status || 'Project')));
     realBoards.forEach((b) => list.push(nav(`board:${b.id}`, 'Boards', b.name || 'Untitled', `/calendar/board/${b.id}`, 'ti-layout-kanban', 'Task board')));
     crmBoards.rows
       .filter((b) => !String(b.id).startsWith('tmp-'))

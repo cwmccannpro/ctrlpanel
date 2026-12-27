@@ -5,11 +5,12 @@ import { useWorkspace } from '../components/WorkspaceProvider.jsx';
 import { useToast } from '../components/Toaster.jsx';
 import ProjectSettings from '../components/ProjectSettings.jsx';
 import BusinessCreate from '../components/business/BusinessCreate.jsx';
-import BusinessDelete from '../components/business/BusinessDelete.jsx';
 import BusinessList from '../components/business/BusinessList.jsx';
 import BusinessNeeds from '../components/business/BusinessNeeds.jsx';
 import BusinessNumbers from '../components/business/BusinessNumbers.jsx';
 import BusinessTabsEditor from '../components/business/BusinessTabsEditor.jsx';
+import ProjectDelete from '../components/projects/ProjectDelete.jsx';
+import SelectionBar from '../components/projects/SelectionBar.jsx';
 import { saveRow, useBusinessData } from '../lib/businessStore.js';
 import { businessStats, needsAttention } from '../lib/business.js';
 import { workspacePath } from '../lib/projectRoutes.js';
@@ -138,22 +139,15 @@ export default function Businesses() {
             <button type="button" className="btn" onClick={() => { setQuery(''); setStatusFilter('all'); }}>Clear filters</button>
           </div>
         ) : <>
-          {chosen.length > 0 && (
-            <div className="biz-selection" role="toolbar" aria-label="Selected businesses">
-              <span aria-live="polite">{chosen.length} selected</span>
-              <button type="button" className="btn btn--sm btn--ghost" onClick={() => setSelected([])}>Clear</button>
-              <button type="button" className="btn btn--sm btn--danger" onClick={() => setDeleting(chosen)}><i className="ti ti-trash" aria-hidden="true" /> Delete</button>
-            </div>
-          )}
+          <SelectionBar count={chosen.length} onClear={() => setSelected([])} onDelete={() => setDeleting(chosen)} />
           <BusinessList rows={visible} data={data} signals={signals} pinned={pinned} menuItems={menuItems} onStatus={changeStatus}
             selected={chosen.map((project) => project.id)} onSelect={setSelected} onDelete={(project) => setDeleting([project])} />
         </>}
 
       {creating && <BusinessCreate onClose={() => setCreating(false)} />}
       {tabsFor && <BusinessTabsEditor {...tabsFor} onClose={() => setTabsFor(null)} />}
-      {deleting && <BusinessDelete projects={deleting} onClose={() => setDeleting(null)} onDeleted={() => setSelected([])} />}
-      {editing && <ProjectSettings project={editing} onClose={() => setEditing(null)} onSave={(changes) => saveDetails(editing, changes)}
-        onDelete={async () => { const { error } = await projects.remove(editing.id); if (error) throw new Error(error.message); data.reload(); }} />}
+      {deleting && <ProjectDelete projects={deleting} onClose={() => setDeleting(null)} onDeleted={() => setSelected([])} />}
+      {editing && <ProjectSettings project={editing} onClose={() => setEditing(null)} onSave={(changes) => saveDetails(editing, changes)} />}
     </div>
   );
 }

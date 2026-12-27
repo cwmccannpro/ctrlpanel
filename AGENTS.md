@@ -13,6 +13,9 @@
 - Clients live in `public/widgets/` and are served as they are: `windows.cs` (WPF, C# 5, compiled by `install-windows.ps1`),
   `iphone.js` (Scriptable), `mac.swift` + `install-mac.sh` (desktop panel around `/widget`), `widget.js` (that page).
   Each keeps the typed text and its task UUID until the save is confirmed, so a retry never adds it twice.
+- Glass look on each: Windows photographs the desktop behind it, then blurs, bends and tints it (`Look`/`Paint` in
+  `windows.cs`; solid when transparency effects are off); Mac puts native glass behind the page; `/widget` uses
+  backdrop blur; Scriptable can't blur the wallpaper, so iPhone paints a gradient.
 - `sw.js` must skip `/widget`: caching it would replace the app shell. Tests: `widget.test.mjs`, `widgetClients.test.mjs`;
   try one by hand with `node tests/helpers/widgetFixture.mjs 3199`. Setup: `docs/widgets.md`.
 
@@ -28,8 +31,11 @@
   running. Edit with `BusinessTabsEditor`; defaults for new businesses are in `ui_preferences.businesses.tabs`.
 - **New business** needs only a name and tabs. `createBusiness` sets up only what the tabs need (starter automations,
   own board), and setup tasks are opt-in.
-- **Deleting**: `BusinessDelete` (row trash button, tick several, row menu, Business setup) confirms and calls
-  `deleteBusinesses`. Notes and tasks stay unless "Also delete its task board" is ticked; only a business's own board
+- **Icons**: `iconOf(project)` in `lib/projectKinds.js` gives the chosen icon or the default for its kind (project folder,
+  business shop, channel YouTube). Choices live in `ui_preferences.projectIcons` `{ [projectId]: 'ti-…' | null }`;
+  `WorkspaceProvider` puts the result on each project row. Draw it with `ProjectIcon`, choose it with `ProjectIconPicker`.
+- **Deleting** (projects, businesses and channels): `components/projects/ProjectDelete` (row trash button, tick several,
+  Delete key, ⋯ menu, details dialog, Business setup) confirms and calls `deleteProjects`. Notes and tasks stay unless "Also delete its task board" is ticked; only a business's own board
   (`ownBoard`) is ever offered, never a shared one.
 - **Task board tab**: a business has its own board (`boards.project_id`) or, if older, its column on the shared Clients
   board until "Move them to its own board" is pressed. `ownBoard` / `tasksOfProject` in `lib/links.js` handle both.

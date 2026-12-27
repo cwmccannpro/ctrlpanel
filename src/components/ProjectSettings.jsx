@@ -6,15 +6,17 @@ import Modal from './shared/Modal.jsx';
 import { columnsOf } from '../lib/boards.js';
 import { KANBAN_COLUMNS } from '../lib/mockData.js';
 import { crmPath, workspacePath } from '../lib/projectRoutes.js';
-import { KINDS } from '../lib/projectKinds.js';
+import { KINDS, iconOf, kindOf } from '../lib/projectKinds.js';
 import { projectColor } from '../lib/projectsOverview.js';
 import ProjectColorPicker from './projects/ProjectColorPicker.jsx';
+import ProjectDelete from './projects/ProjectDelete.jsx';
+import ProjectIconPicker from './projects/ProjectIconPicker.jsx';
 
 const STATUSES = ['Active', 'Paused', 'Complete'];
 
-export default function ProjectSettings({ project, onSave, onDelete, onClose }) {
+export default function ProjectSettings({ project, onSave, onDeleted, onClose }) {
   const formId = useId();
-  const { user } = useAuth();
+  const { user, updateUiPreferences } = useAuth();
   const { todoBoards, crmBoards } = useWorkspace();
   const [initial] = useState(() => ({
     name: project.name || '',
@@ -27,6 +29,9 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
     crm_board_id: project.crm_board_id || '',
   }));
   const [draft, setDraft] = useState(initial);
+  const [firstIcon] = useState(() => iconOf(project));
+  const [icon, setIcon] = useState(firstIcon);
+  const [deleting, setDeleting] = useState(false);
   const [pending, setPending] = useState('');
   const [error, setError] = useState('');
 
@@ -46,7 +51,8 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
     changes.todo_board_id = draft.todo_board_id || null;
     changes.todo_column_name = draft.todo_column_name || null;
   }
-  const canSave = !pending && Boolean(draft.name.trim()) && Object.keys(changes).length > 0
+  const changed = Object.keys(changes).length > 0;
+  const canSave = !pending && Boolean(draft.name.trim()) && (changed || icon !== firstIcon)
     && (!todoChanged || !draft.todo_board_id || columns.includes(draft.todo_column_name));
 
   function change(fields) {
@@ -68,13 +74,17 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
   }
 
   const close = () => { if (!pending) onClose(); };
-  const noun = KINDS[project.kind]?.label || 'Project';
+  const kind = kindOf(project);
+  const noun = KINDS[kind].label;
+  async function save() {
+    if (changed) await onSave(changes);
+    if (icon !== firstIcon) await updateUiPreferences('projectIcons', { [project.id]: icon === KINDS[kind].icon ? null : icon });
+  }
+  if (deleting) return <ProjectDelete projects={[project]} onClose={() => setDeleting(false)} onDeleted={() => { onClose(); onDeleted?.(); }} />;
 
   return (
     <Modal title={`${noun} details`} className="project-settings" onClose={close} footer={<>
-      <button type="button" className="btn btn--danger project-delete" disabled={!!pending} onClick={() => {
-        if (window.confirm(`Delete ${noun.toLowerCase()} “${project.name}”?${project.kind === 'business' ? ' Its contacts, deals, reviews and automations are deleted too. Notes and tasks stay.' : ''}`)) run('delete', onDelete);
-      }}>{pending === 'delete' ? 'Deleting…' : `Delete ${noun.toLowerCase()}`}</button>
+      <button type="button" className="btn btn--danger project-delete" disabled={!!pending} onClick={() => setDeleting(true)}><i className="ti ti-trash" aria-hidden="true" /> Delete…</button>
       <button type="button" className="btn btn--ghost" disabled={!!pending} onClick={close}>Cancel</button>
       <button type="submit" form={formId} className="btn btn--accent" disabled={!canSave}>
         {pending === 'save' ? 'Saving…' : 'Save changes'}
@@ -82,9 +92,9 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
     </>}>
       <form id={formId} aria-busy={!!pending} onSubmit={(event) => {
         event.preventDefault();
-        if (canSave) run('save', () => onSave(changes));
+        if (canSave) run('save', save);
       }}>
-        {!pending && !Object.keys(changes).length && <Link className="btn btn--sm" onClick={close} to={workspacePath(project) + '?settings=layout'}>
+        {!pending && !changed && icon === firstIcon && <Link className="btn btn--sm" onClick={close} to={workspacePath(project) + '?settings=layout'}>
           <i className="ti ti-layout-grid" /> Customize dashboard
         </Link>}
         <div className="project-settings-details">
@@ -104,6 +114,7 @@ export default function ProjectSettings({ project, onSave, onDelete, onClose }) 
         <label className="field"><span className="field-label">Goal</span>
           <input className="input" value={draft.goal} disabled={!!pending} onChange={(event) => change({ goal: event.target.value })} placeholder="What does done look like?" />
         </label>
+        <ProjectIconPicker value={icon} kind={kind} color={draft.color} disabled={!!pending} onChange={(next) => { setError(''); setIcon(next); }} />
         <ProjectColorPicker value={draft.color} disabled={!!pending} onChange={(color) => change({ color })} />
 
         <fieldset className="project-settings-section">
