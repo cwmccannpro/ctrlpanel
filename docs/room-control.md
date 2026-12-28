@@ -18,6 +18,12 @@ Only motherboard lighting headers are addressed. Cooling is unchanged.
 Case hubs need a motherboard lighting connection and motherboard sync mode.
 USB acceptance confirms only that the motherboard received the effect.
 
+To mirror room lighting on this desktop, enable OpenRGB's SDK server on
+loopback and list the exact keyboard and mouse names in the bridge config's
+`peripherals` array. The most recently acknowledged active light supplies
+the color and brightness when lights differ. White temperature is approximated
+in RGB. All known lights off turns the peripherals dark.
+
 Presets change the whole room. Day uses bright white, Relax uses warm white at
 40%, Work uses bright purple, Party uses red, and Night turns every light off.
 On **Schedule**, change a rule's time, repeat days, lights, and action. A rule

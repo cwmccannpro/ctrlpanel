@@ -24,6 +24,7 @@ sys.path.insert(0, str(LOCAL / 'pydeps'))
 from bleak import BleakClient, BleakScanner
 from room_protocol import frames, NO_RESPONSE_PROFILES, SETTLE_SECONDS
 from room_tower import TowerSync
+from room_peripherals import PeripheralSync
 from room_camera import send_snapshot
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -183,6 +184,8 @@ async def main():
     delay = 3
     discovery = DiscoveryCache(config['devices'])
     tower = TowerSync() if config.get('tower') == 'it5711' else None
+    peripherals = PeripheralSync(config['peripherals']) if config.get('peripherals') else None
+    peripheral_task = None
     scanner = BleakScanner(detection_callback=discovery.remember)
     discovery.scanner = scanner
     await scanner.start()
@@ -198,6 +201,14 @@ async def main():
                     continue
                 # execute() refreshes the heartbeat before each bounded BLE operation.
                 response = await api('poll')
+                if peripherals and (peripheral_task is None or peripheral_task.done()):
+                    if peripheral_task:
+                        try:
+                            peripheral_task.result()
+                        except Exception as exc:
+                            logging.warning('Peripheral sync interrupted (%s)', type(exc).__name__)
+                    peripheral_task = asyncio.create_task(asyncio.to_thread(
+                        peripherals.sync, response['devices'], response.get('last_sent', {})))
                 if tower:
                     await asyncio.to_thread(tower.sync, response['devices'], response.get('last_sent', {}))
                 if response.get('command'):

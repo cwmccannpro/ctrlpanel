@@ -1,2 +1,3 @@
 bleak==1.1.1
 hidapi==0.16.0
+openrgb-python==0.3.5
