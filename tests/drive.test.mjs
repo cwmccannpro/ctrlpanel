@@ -68,7 +68,7 @@ test('all top-level CTRLpanel sections have destinations and display choices nor
   assert.ok(!paths.includes('/todo'));
   assert.equal(new Set(paths).size, paths.length);
   assert.equal(DRIVE_FACES.length, 13);
-  assert.deepEqual(DRIVE_THEMES.map(t => t.id), ['obsidian', 'crimson', 'midnight', 'graphite', 'forest', 'amoled', 'light']);
+  assert.deepEqual(DRIVE_THEMES.map(t => t.id), ['obsidian', 'crimson', 'midnight', 'graphite', 'forest', 'amoled', 'glass', 'light']);
   assert.deepEqual(drivePreferences({ face: 'maps', theme: 'bad', accent: 'url(evil)' }), { face: 'maps', theme: 'amoled', accent: '#f52229' });
 });
 test('voice requests accept only bounded plain text for explicit commands', () => {
