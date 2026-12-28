@@ -36,7 +36,7 @@
   font-size: 11px;
 }
 .sidebar-order-divider::after { content: ''; flex: 1; height: 1px; background: var(--border-bright); }
-.sidebar-order-divider.is-over { color: var(--accent); }
+.sidebar-order-divider.is-over { color: var(--accent-text); }
 .sidebar-order-divider.is-over::after { background: var(--accent); }
 @media (max-width: 760px), (pointer: coarse) {
   .sidebar-visibility-option, .sidebar-order-handle { min-height: 44px; }

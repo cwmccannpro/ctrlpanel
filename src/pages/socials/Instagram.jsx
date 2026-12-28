@@ -184,7 +184,7 @@ export default function Instagram() {
 
       {error ? (
         <Card className="card-section" static>
-          <p className="body-text" style={{ color: 'var(--accent)' }}><i className="ti ti-alert-triangle" /> {error}</p>
+          <p className="body-text" style={{ color: 'var(--red-text)' }}><i className="ti ti-alert-triangle" /> {error}</p>
         </Card>
       ) : loading && !data ? (
         <div className="placeholder" style={{ minHeight: 200 }}><Spinner large /></div>

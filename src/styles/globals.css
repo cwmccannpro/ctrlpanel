@@ -20,6 +20,9 @@
   --accent: var(--racing-red);
   --accent-dim: rgba(245, 34, 41, 0.12);
   --accent-glow: rgba(245, 34, 41, 0.25);
+  /* Solid fills that carry text, and the text on them. applyAccent() sets both per accent. */
+  --accent-fill: #dc1d24;
+  --on-accent: #ffffff;
 
   /* Text */
   --text-primary: var(--ice);
@@ -52,6 +55,21 @@
 
   color-scheme: dark;
   font-size: var(--font-scale, 16px);
+}
+
+/* Derived from the tokens above, so they follow every theme and accent. */
+:root {
+  --red-dim: color-mix(in srgb, var(--red) 14%, transparent);
+
+  /* The same hues as text and icons, pulled toward the text colour until they read.
+     Use --accent, --red… for fills and borders, and these for anything you read. */
+  --accent-text: color-mix(in srgb, var(--accent) 74%, var(--text-primary));
+  --red-text: color-mix(in srgb, var(--red) 78%, var(--text-primary));
+  --amber-text: color-mix(in srgb, var(--amber) 82%, var(--text-primary));
+  --green-text: color-mix(in srgb, var(--green) 82%, var(--text-primary));
+  --blue-text: color-mix(in srgb, var(--blue) 72%, var(--text-primary));
+  /* How much of a project's own colour survives in its icon. */
+  --hue-mix: 48%;
 }
 
 /* ---- Reset ---- */
@@ -136,8 +154,6 @@ ol {
 .section-label {
   font-size: 11px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 
@@ -180,9 +196,8 @@ ol {
 
 /* ---- Active nav item ---- */
 .nav-item.active {
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-dim);
-  border-right: 2px solid var(--accent);
 }
 
 /* ---- Animations ---- */
@@ -260,14 +275,14 @@ ol {
   animation: fade-in var(--transition);
 }
 .text-accent {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .text-green {
-  color: var(--green);
+  color: var(--green-text);
 }
 .text-amber {
-  color: var(--amber);
+  color: var(--amber-text);
 }
 .text-red {
-  color: var(--red);
+  color: var(--red-text);
 }

@@ -19,6 +19,7 @@ import { useMediaQuery, MOBILE_QUERY } from './lib/useMediaQuery.js';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import PageLoading from './components/PageLoading.jsx';
+import PinnedLinks from './components/PinnedLinks.jsx';
 import AccountMenu from './components/AccountMenu.jsx';
 import { pageLoaders } from './routes.jsx';
 import { prefetchPages } from './lib/prefetch.js';
@@ -65,6 +66,7 @@ function Topbar({ showMenu, navOpen, onMenu, showIdentity }) {
         </button>
       )}
       {showIdentity && <DateClock />}
+      <PinnedLinks />
       <button className="topbar-search" onClick={palette.open} aria-label="Search or jump to anything" title={`Search & quick add (${palette.modKey}+K)`}>
         <i className="ti ti-search" />
         <span className="topbar-search-label">Search</span>

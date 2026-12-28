@@ -5,7 +5,6 @@ import { SLOT, busyOnDay, clampDuration, dayLoad, durationLabel, edgesOnDay, sna
 import '../styles/calendar-week.css';
 import '../styles/calendar-tasks.css';
 
-const HOURS = GRID.end - GRID.start; // 18 → 6 AM to midnight
 const MIN_HOUR_PX = 30;
 const MAX_HOUR_PX = 64;
 const PAD = 10; // breathing room above the first and below the last hour label
@@ -31,10 +30,12 @@ const colorOf = (e) => e.color || 'var(--accent)';
  */
 export default function CalendarWeekGrid({
   days, events, selected, onSelect = () => {}, onOpen = () => {}, loading,
-  compact = false, fixedHour,
+  compact = false, fixedHour, grid = GRID,
   drag = null, setDrag = () => {}, onDropTask, onResizeTask, onToggleTask, onUnscheduleTask,
   onCreateAt,
 }) {
+  const hours = grid.end - grid.start;
+  const bounds = useMemo(() => ({ startHour: grid.start, endHour: grid.end }), [grid.start, grid.end]);
   const body = useRef(null);
   const weekStart = days[0] && dateKey(days[0]);
   useLayoutEffect(() => {
@@ -78,12 +79,12 @@ export default function CalendarWeekGrid({
   useLayoutEffect(() => {
     const el = body.current;
     if (!el || fixedHour) return undefined;
-    const measure = () => setFit(Math.min(MAX_HOUR_PX, Math.max(MIN_HOUR_PX, (el.clientHeight - PAD * 2) / HOURS)));
+    const measure = () => setFit(Math.min(MAX_HOUR_PX, Math.max(MIN_HOUR_PX, (el.clientHeight - PAD * 2) / hours)));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [fixedHour]);
+  }, [fixedHour, hours]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60000);
@@ -95,34 +96,38 @@ export default function CalendarWeekGrid({
   }, [drag]);
 
   const perDay = useMemo(
-    () => days.map((date) => ({ date, ...layoutDay(eventsForDay(events, date), date), load: dayLoad(events, date) })),
-    [days, events]
+    () => days.map((date) => ({ date, ...layoutDay(eventsForDay(events, date), date, bounds), load: dayLoad(events, date, { lo: bounds.startHour * 60, hi: bounds.endHour * 60 }) })),
+    [days, events, bounds]
   );
   const hasAllDay = perDay.some((d) => d.allDay.length);
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const nowVisible = nowMin >= GRID.start * 60 && nowMin <= GRID.end * 60;
-  const px = useCallback((min) => ((min - GRID.start * 60) / 60) * hour, [hour]);
+  const nowVisible = nowMin >= grid.start * 60 && nowMin <= grid.end * 60;
+  const px = useCallback((min) => ((min - grid.start * 60) / 60) * hour, [hour, grid.start]);
 
   // When the window is too short to show every hour, open near now (or the morning).
   useLayoutEffect(() => {
     const el = body.current;
-    if (!el || el.dataset.scrolled || el.scrollHeight <= el.clientHeight + 1) return;
+    if (!compact || !el || el.dataset.scrolled || el.scrollHeight <= el.clientHeight + 1) return;
     const focus = days.some((d) => sameDate(d, now)) && nowVisible ? nowMin : 8 * 60;
-    el.scrollTop = Math.max(0, px(Math.max(GRID.start * 60, focus - 60)));
+    el.scrollTop = Math.max(0, px(Math.max(grid.start * 60, focus - 60)));
     el.dataset.scrolled = '1';
-  }, [hour, days, now, nowMin, nowVisible, px]);
+  }, [compact, hour, days, now, nowMin, nowVisible, px]);
+
+  useLayoutEffect(() => {
+    if (!compact && body.current) body.current.scrollTop = 0;
+  }, [compact, bounds]);
 
   /* ---------- drag & drop: tasks onto time slots ---------- */
   const slotFor = (e, i) => {
     const colTop = cols.current[i].getBoundingClientRect().top;
-    const raw = GRID.start * 60 + ((e.clientY - colTop) / hour) * 60 - (drag.grabMin || 0);
+    const raw = grid.start * 60 + ((e.clientY - colTop) / hour) * 60 - (drag.grabMin || 0);
     const edges = edgesOnDay(events, days[i], { skipTaskId: drag.taskId });
-    const { start, edge } = snapToSlot({ rawMin: raw, mins: drag.mins, edges });
+    const { start, edge } = snapToSlot({ rawMin: raw, mins: drag.mins, edges, lo: grid.start * 60, hi: grid.end * 60 });
     const overlaps = busyOnDay(events, days[i], { skipTaskId: drag.taskId }).filter(([s, en]) => s < start + drag.mins && en > start).length;
     // Overlapping blocks stack side by side, so preview the lane this one will take:
     // run the same layout with the dragged block placed (and its old position removed).
     const probe = { id: '__ghost__', kind: 'task', task_id: drag.taskId, starts_at: atMin(days[i], start).toISOString(), ends_at: atMin(days[i], start + drag.mins).toISOString() };
-    const placed = layoutDay(eventsForDay([...events.filter((x) => x.task_id !== drag.taskId), probe], days[i]), days[i]).blocks.find((b) => b.event === probe);
+    const placed = layoutDay(eventsForDay([...events.filter((x) => x.task_id !== drag.taskId), probe], days[i]), days[i], bounds).blocks.find((b) => b.event === probe);
     return { col: i, start, mins: drag.mins, edge, overlaps, lane: placed?.col ?? 0, lanes: placed?.cols ?? 1 };
   };
   const onDragOver = (e, i) => {
@@ -143,7 +148,7 @@ export default function CalendarWeekGrid({
   // Empty space starts a selection. Pointer capture keeps it on the starting
   // day even if the pointer crosses an event or another column.
   const justResized = useRef(false); // a resize that ends over empty space must not also "click" it
-  const minuteAt = (e) => GRID.start * 60 + ((e.clientY - e.currentTarget.getBoundingClientRect().top) / hour) * 60;
+  const minuteAt = (e) => grid.start * 60 + ((e.clientY - e.currentTarget.getBoundingClientRect().top) / hour) * 60;
   const startSelection = (e, col) => {
     if (!e.isPrimary) return;
     skipGridClick.current = false;
@@ -156,7 +161,7 @@ export default function CalendarWeekGrid({
   const selectionFor = (e, g) => {
     if (!g.moved && Math.abs(e.clientY - g.y) < DRAG_DISTANCE) return null;
     g.moved = true;
-    return eventDragRange(g.anchor, minuteAt(e), SLOT);
+    return eventDragRange(g.anchor, minuteAt(e), SLOT, grid);
   };
   const moveSelection = (e) => {
     const g = gesture.current;
@@ -182,7 +187,8 @@ export default function CalendarWeekGrid({
   const onColClick = (e, i) => {
     if (!onCreateAt || drag || justResized.current || skipGridClick.current || e.target !== e.currentTarget) return;
     const min = Math.floor(minuteAt(e) / 30) * 30;
-    onCreateAt(days[i], Math.max(GRID.start * 60, Math.min(min, GRID.end * 60 - 60)));
+    const start = Math.max(grid.start * 60, Math.min(min, grid.end * 60 - 30));
+    onCreateAt(days[i], start, Math.min(60, grid.end * 60 - start));
   };
   const onGridLeave = (e) => {
     if (!e.currentTarget.contains(e.relatedTarget)) setGhost(null);
@@ -201,7 +207,7 @@ export default function CalendarWeekGrid({
     e.stopPropagation();
     const y0 = e.clientY;
     const base = item.mins;
-    const cap = GRID.end * 60 - topMin;
+    const cap = grid.end * 60 - topMin;
     let last = base;
     setResizing({ id: item.task_id, mins: base });
     const move = (ev) => {
@@ -222,6 +228,12 @@ export default function CalendarWeekGrid({
     window.addEventListener('pointercancel', up);
   };
 
+  // Leave a selectable edge on each overlapping card. Every card in the stack has the same width.
+  const stackStyle = (lane, count) => {
+    const step = Math.min(8, 35 / count);
+    return { left: "calc(" + lane * step + "% + 2px)", width: "calc(" + (100 - (count - 1) * step) + "% - 4px)" };
+  };
+
   const renderTask = (b, e) => {
     const mins = resizing?.id === e.task_id ? resizing.mins : e.mins;
     const bottom = resizing?.id === e.task_id ? b.top + mins : b.bottom;
@@ -238,8 +250,7 @@ export default function CalendarWeekGrid({
         style={{
           top: px(b.top) + 1,
           height,
-          left: `calc(${(b.col / b.cols) * 100}% + 2px)`,
-          width: `calc(${100 / b.cols}% - 4px)`,
+          ...stackStyle(b.col, b.cols),
           '--event-color': tintFor(e.priority),
         }}
         onClick={() => onOpen(e)}
@@ -290,12 +301,12 @@ export default function CalendarWeekGrid({
                 aria-pressed={sameDate(date, selected)}
                 aria-label={date.toLocaleDateString([], { dateStyle: 'full' })}
                 onClick={() => onSelect(date)}
-                title={`${durationLabel(load.busy)} booked · ${durationLabel(Math.max(0, load.free))} free (6 AM–midnight)`}
+                title={`${durationLabel(load.busy)} booked · ${durationLabel(Math.max(0, load.free))} free`}
               >
                 <small>{date.toLocaleDateString([], { weekday: 'short' })}</small>
                 <b>{date.getDate()}</b>
-                {before > 0 && <em title={`${before} earlier than 6 AM`}>↑ {before}</em>}
-                <span className="wk-load" style={{ '--load': Math.min(1, load.busy / (HOURS * 60)) }} />
+                {before > 0 && <em title={`${before} earlier than ${hourLabel(grid.start)}`}>↑ {before}</em>}
+                <span className="wk-load" style={{ '--load': Math.min(1, load.busy / (hours * 60)) }} />
               </button>
             );
           })}
@@ -319,13 +330,14 @@ export default function CalendarWeekGrid({
       )}
 
       <div className="wk-body" ref={body} onDragLeave={onGridLeave}>
-        <div className="wk-canvas" style={{ height: HOURS * hour + PAD * 2 }}>
+        <div className="wk-canvas" style={{ height: hours * hour + PAD * 2 }}>
           <div className="wk-hours" aria-hidden="true">
-            {Array.from({ length: HOURS + 1 }, (_, i) => (
-              <span key={i} style={{ top: PAD + i * hour }}>{hourLabel(GRID.start + i)}</span>
+            {Array.from({ length: hours + 1 }, (_, i) => (
+              <span key={i} style={{ top: PAD + i * hour }}>{hourLabel(grid.start + i)}</span>
             ))}
           </div>
-          <div className="wk-cols" style={{ top: PAD, height: HOURS * hour }}>
+          <div className="wk-cols" style={{ top: PAD, height: hours * hour }}>
+            {nowVisible && days.some(date => sameDate(date, now)) && <i className="wk-now" aria-label={"Current time " + clock(now)} style={{ top: px(nowMin) }}><span>{clock(now)}</span></i>}
             {perDay.map(({ date, blocks, after }, i) => {
               const today = sameDate(date, now);
               return (
@@ -355,8 +367,7 @@ export default function CalendarWeekGrid({
                         style={{
                           top: px(b.top) + 1,
                           height,
-                          left: `calc(${(b.col / b.cols) * 100}% + 2px)`,
-                          width: `calc(${100 / b.cols}% - 4px)`,
+                          ...stackStyle(b.col, b.cols),
                           '--event-color': colorOf(e),
                         }}
                         onClick={() => onOpen(e)}
@@ -375,12 +386,11 @@ export default function CalendarWeekGrid({
                       style={{
                         top: px(ghost.start) + 1,
                         height: Math.max(18, (ghost.mins / 60) * hour - 2),
-                        left: `calc(${(ghost.lane / ghost.lanes) * 100}% + 2px)`,
-                        width: `calc(${100 / ghost.lanes}% - 4px)`,
+                        ...stackStyle(ghost.lane, ghost.lanes),
                       }}
                     >
                       <time>{clock(atMin(date, ghost.start))} – {clock(atMin(date, ghost.start + ghost.mins))}</time>
-                      <em>{ghost.overlaps ? `Beside ${ghost.overlaps} ${ghost.overlaps === 1 ? 'item' : 'items'}` : ghost.edge != null ? 'Snapped to event' : `${SLOT}-min grid`}</em>
+                      <em>{ghost.overlaps ? `Overlaps ${ghost.overlaps} ${ghost.overlaps === 1 ? 'item' : 'items'}` : ghost.edge != null ? 'Snapped to event' : `${SLOT}-min grid`}</em>
                     </div>
                   )}
                   {selection?.col === i && (
@@ -389,7 +399,6 @@ export default function CalendarWeekGrid({
                     </div>
                   )}
                   {after > 0 && <em className="wk-after" title={`${after} later events`}>↓ {after}</em>}
-                  {today && nowVisible && <i className="wk-now" style={{ top: px(nowMin) }} />}
                 </div>
               );
             })}

@@ -1,0 +1,80 @@
+/* Website links pinned to the top bar. */
+.pinned-links { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 2px; }
+.topbar-identity + .pinned-links { border-left: 1px solid var(--border-bright); padding-left: 8px; }
+.pin-row { min-width: 0; overflow: hidden; flex: 0 1 auto; }
+.pin-track { display: flex; align-items: center; width: max-content; padding-block: 3px; }
+.pin-link, .pin-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+  min-width: 30px; height: 28px; padding: 0 6px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--text-secondary); font: inherit; font-size: 12.5px;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.pin-link .ti, .pin-button .ti { font-size: 17px; }
+.pin-mark { width: 15px; height: 15px; }
+.pin-letter {
+  display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 5px;
+  border: 1px solid currentColor; font-size: 11px; font-weight: 600; line-height: 1;
+}
+.pin-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+.pin-link:hover, .pin-button:is(:hover,[aria-expanded=true]) {
+  color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+.pinned-links :is(.pin-link,.pin-button):focus-visible { outline-offset: -2px; }
+.pin-line { flex: none; width: 1px; height: 18px; margin-inline: 6px; background: color-mix(in srgb, var(--text-primary) 26%, transparent); }
+.pin-more { display: none; }
+.is-overflowing .pin-more { display: block; }
+.is-overflowing .pin-row { mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
+.is-overflowing .pin-edit { display: none; }
+.pin-edit:not(.is-empty) .ti { font-size: 14px; }
+@media (hover: hover) {
+  .pin-edit:not(.is-empty) { opacity: 0; }
+  .app-topbar:hover .pin-edit, .pin-edit:focus-visible { opacity: 1; }
+}
+
+.account-options.pin-menu { max-height: calc(100dvh - 80px); overflow-y: auto; }
+.pin-menu .pin-link { justify-content: flex-start; height: auto; font-size: 13px; }
+.pin-menu .pin-name { max-width: none; }
+.pin-menu .pin-line { width: auto; height: 1px; margin: 5px 10px; }
+.account-options .pin-menu-edit { border: 0; border-top: 1px solid var(--border-bright); border-radius: 0 0 10px 10px; background: transparent; margin-top: 5px; }
+
+.pin-editor .modal-body { display: grid; gap: 14px; }
+.pin-add { display: flex; gap: 8px; }
+.pin-add .input { flex: 1; min-width: 0; }
+.pin-add .btn { flex: none; }
+.pin-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.pin-presets button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px;
+  border: 1px solid var(--border-bright); border-radius: 999px; background: transparent;
+  color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer;
+}
+.pin-presets button:hover { color: var(--text-primary); border-color: var(--text-muted); }
+.pin-presets .ti { font-size: 15px; }
+.pin-edit-empty { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.pin-edit-list { display: grid; gap: 4px; }
+.pin-edit-row { display: flex; align-items: center; gap: 6px; border-radius: var(--radius-md); }
+.pin-edit-row.is-dragging { position: relative; z-index: 1; background: var(--bg-elevated); box-shadow: 0 6px 18px #0003; }
+.pin-edit-row .input { min-width: 0; flex: 1.5; }
+.pin-edit-row .pin-edit-name { flex: 1; }
+.pin-edit-row .input[aria-invalid=true] { border-color: var(--red); }
+.pin-edit-row .btn { flex: none; }
+.pin-grip { cursor: grab; touch-action: none; }
+.pin-edit-icon { display: grid; place-items: center; width: 22px; flex: none; font-size: 17px; color: var(--text-secondary); }
+.pin-edit-line { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font-size: 12px; }
+.pin-edit-line::before, .pin-edit-line::after { content: ''; flex: 1; height: 1px; background: var(--border-bright); }
+.pin-names { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-primary); cursor: pointer; }
+.pin-names input { accent-color: var(--accent); }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .pin-link, .pin-button { min-width: 40px; height: 40px; }
+  .pin-presets button { min-height: 40px; }
+  .pin-grip { min-width: 40px; }
+}
+@media (max-width: 760px) {
+  .pinned-links { justify-content: flex-end; }
+  .topbar-identity + .pinned-links { border: 0; padding: 0; }
+  .pin-row, .pin-edit:not(.is-empty) { display: none; }
+  .pin-more { display: block; }
+  .pin-edit-row { flex-wrap: wrap; }
+  .pin-edit-row:not(.is-line) .pin-edit-name + .input { order: 5; flex: 1 0 100%; }
+  .pin-edit-row:not(.is-line) { padding-bottom: 8px; border-bottom: 1px solid var(--border); border-radius: 0; }
+}

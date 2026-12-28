@@ -6,9 +6,15 @@
 const MIN = 60000;
 export const GRID = { start: 6, end: 24 }; // visible hours: 6 AM → midnight
 
-export function eventDragRange(anchor, pointer, step) {
-  const lo = GRID.start * 60;
-  const hi = GRID.end * 60;
+export function calendarHours(value) {
+  const { start, end } = value || {};
+  return Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end <= 24 && start < end
+    ? { start, end } : { start: 0, end: 12 };
+}
+
+export function eventDragRange(anchor, pointer, step, grid = GRID) {
+  const lo = grid.start * 60;
+  const hi = grid.end * 60;
   const snap = (min) => Math.max(lo, Math.min(hi, Math.round(min / step) * step));
   const from = snap(anchor);
   const to = snap(pointer);

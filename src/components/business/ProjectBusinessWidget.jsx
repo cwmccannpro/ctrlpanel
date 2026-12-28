@@ -6,9 +6,8 @@ import { timeAgo } from '../../lib/helpers.js';
 import { useBusinessScope } from './BusinessScope.jsx';
 import BusinessNumbers from './BusinessNumbers.jsx';
 import BusinessNeeds from './BusinessNeeds.jsx';
+import BusinessStars from './BusinessStars.jsx';
 import '../../styles/business.css';
-
-const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 
 /**
  * A business widget on the project dashboard: `widget` is numbers, needs, pipeline, leads,
@@ -60,10 +59,10 @@ export default function ProjectBusinessWidget({ project, widget }) {
     case 'reviews': {
       const waiting = data.reviews.filter((r) => r.reply_status !== 'posted').length;
       return <>
-        <p className="pw-headline"><strong>{stats.rating ? `${stats.rating}★` : '—'}</strong> {stats.reviews} reviews{waiting ? ` · ${waiting} to answer` : ''}</p>
+        <p className="pw-headline"><strong>{stats.rating || '—'}</strong> {stats.rating ? 'stars from ' : ''}{stats.reviews} reviews{waiting ? ` · ${waiting} to answer` : ''}</p>
         <ul className="project-widget-list">
           {data.reviews.slice(0, 4).map((r) => <li key={r.id} className="pw-review">
-            <span className="biz-stars" aria-label={`${r.rating} stars`}>{stars(r.rating || 0)}</span>
+            <BusinessStars rating={r.rating} />
             <span className="pw-review-body">{r.author}: {r.body || 'No text'}</span>
           </li>)}
         </ul>

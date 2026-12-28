@@ -16,6 +16,7 @@ import { gcal, ical, icloud } from '../lib/api.js';
 import { canEditEvent, mergeCalendarSources, newDraft, writableCalendarProviders } from '../lib/calendarEdit.js';
 import { calendarDays, dateKey, eventsForDay, moveCalendar, sameDate } from '../lib/calendarView.js';
 import { feedName } from '../lib/icalFeeds.js';
+import { calendarHours } from '../lib/weekLayout.js';
 import { useIcalFeeds } from '../lib/useIcalFeeds.js';
 import { refreshCalendarEvents, useCalendarRevision } from '../lib/useCalendarEvents.js';
 import { useToast } from '../components/Toaster.jsx';
@@ -43,7 +44,16 @@ export default function Calendar() {
     setTray(true);
   };
   const [events, setEvents] = useState([]);
-  const { updateUiPreferences } = useAuth();
+  const { settings, updateUiPreferences } = useAuth();
+  const hours = calendarHours(settings?.ui_preferences?.calendar?.hours);
+  const [savingHours, setSavingHours] = useState(false);
+  const saveHours = async patch => {
+    setSavingHours(true);
+    try { await updateUiPreferences('calendar', { hours: { ...hours, ...patch } }); }
+    catch { toast({ tone: 'error', message: 'Calendar hours could not be saved.' }); }
+    finally { setSavingHours(false); }
+  };
+  const pan = useRef(null);
   const feeds = useIcalFeeds();
   const feedKey = JSON.stringify(feeds);
   const [feedHealth, setFeedHealth] = useState({});
@@ -238,6 +248,29 @@ export default function Calendar() {
     setCursor(next);
     setSelected(next);
   };
+  const panHandlers = {
+    onPointerDownCapture(e) {
+      const sheet = e.target.closest('.calendar-sheet');
+      if (e.button !== 1 || !sheet) return;
+      e.preventDefault();
+      e.stopPropagation();
+      pan.current = { id: e.pointerId, x: e.clientX, sheet, scroll: sheet.scrollLeft };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove(e) {
+      const g = pan.current;
+      if (g?.id === e.pointerId) g.sheet.scrollLeft = g.scroll + g.x - e.clientX;
+    },
+    onPointerUp(e) {
+      const g = pan.current;
+      if (g?.id !== e.pointerId) return;
+      const remaining = g.x - e.clientX - (g.sheet.scrollLeft - g.scroll);
+      pan.current = null;
+      if (Math.abs(remaining) >= 48) move(Math.sign(remaining));
+    },
+    onLostPointerCapture() { pan.current = null; },
+    onAuxClick(e) { if (e.button === 1 && e.target.closest('.calendar-sheet')) e.preventDefault(); },
+  };
   const today = () => {
     const now = new Date();
     setCursor(now);
@@ -304,7 +337,7 @@ export default function Calendar() {
           }}>{v}</button>)}
         </div>
         {writable && <button className="btn btn--accent calendar-new" onClick={newEvent} aria-label="New event"><i className="ti ti-plus" /><span>New event</span></button>}
-        <button className="btn btn--ghost btn--icon" aria-label="Calendar sources" title="Calendar sources" onClick={() => setSettingsPanel('sources')}><i className="ti ti-settings" /></button>
+        <button className="btn btn--ghost btn--icon" aria-label="Calendar settings" title="Calendar settings" onClick={() => setSettingsPanel('sources')}><i className="ti ti-settings" /></button>
         <button className={`btn btn--ghost calendar-tray-toggle ${tray ? 'on' : ''}`} aria-pressed={tray} onClick={() => setTray(t => !t)}>
           <i className="ti ti-layout-sidebar-right" /> Tasks
         </button>
@@ -314,10 +347,10 @@ export default function Calendar() {
     {error && <div className="calendar-error" role="alert">{error}<button className="btn btn--sm" onClick={saved}>Retry</button></div>}
     {!error && notice && <div className="calendar-error" role="status"><span>{notice}</span></div>}
     {!error && brokenFeeds.length > 0 && <div className="calendar-error" role="alert"><span>{brokenFeeds.map(f => `${feedName(f)}: ${feedHealth[f.id].error}`).join(' · ')}</span><button className="btn btn--sm" onClick={() => setSettingsPanel('feeds')}>Feeds</button></div>}
-    <div className={`calendar-workspace ${expanded ? 'tasks-full' : tray ? 'with-tasks' : 'tasks-hidden'}`}>
+    <div {...panHandlers} className={`calendar-workspace ${expanded ? 'tasks-full' : tray ? 'with-tasks' : 'tasks-hidden'}`}>
     {!expanded && (timeGrid ? <div className={`calendar-layout calendar-layout--week ${view === 'Day' ? 'single-day' : ''}`}>
       <div className="calendar-sheet" aria-busy={loading}>
-        <CalendarWeekGrid days={days} events={items} selected={selected} onSelect={choose} onOpen={openEvent} onCreateAt={writable ? createAt : undefined} loading={loading} drag={drag} setDrag={setDrag} onDropTask={(id, date, startMin, mins) => planner.place(id, new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, startMin), mins)} onResizeTask={planner.resize} onToggleTask={toggleTask} onUnscheduleTask={planner.unschedule} />
+        <CalendarWeekGrid grid={hours} days={days} events={items} selected={selected} onSelect={choose} onOpen={openEvent} onCreateAt={writable ? createAt : undefined} loading={loading} drag={drag} setDrag={setDrag} onDropTask={(id, date, startMin, mins) => planner.place(id, new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, startMin), mins)} onResizeTask={planner.resize} onToggleTask={toggleTask} onUnscheduleTask={planner.unschedule} />
       </div>
     </div> : <div className="calendar-layout calendar-layout--month"><div className="calendar-sheet" aria-busy={loading}><div className="calendar-weekdays">{weekdays.map(day => <span key={day}>{day}</span>)}</div><div className="calendar-dates" ref={grid}>
       {days.map(date => {
@@ -352,6 +385,15 @@ export default function Calendar() {
       </button>
     }>
       <div className="calendar-settings">
+        <fieldset className="calendar-hours" disabled={savingHours}>
+          <legend>Day and week display hours</legend>
+          {['start', 'end'].map(key => <label key={key}>{key === 'start' ? 'From' : 'Until'}
+            <select className="select" aria-label={key === 'start' ? 'Start hour' : 'End hour'} value={hours[key]} onChange={e => saveHours({ [key]: Number(e.target.value) })}>
+              {Array.from({ length: 25 }, (_, h) => h).filter(h => key === 'start' ? h < hours.end : h > hours.start)
+                .map(h => <option key={h} value={h}>{h === 24 ? 'Midnight (end of day)' : new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</option>)}
+            </select>
+          </label>)}
+        </fieldset>
         {!writable && !loading && <p>Connect a writable Google or iCloud calendar to create events.</p>}
         {sources.map((source, index) => <button key={source.id} type="button" className="btn btn--ghost calendar-settings-row" autoFocus={index === 0} onClick={() => setSettingsPanel(source.id)}>
           <i className={`ti ${source.icon}`} aria-hidden="true" />

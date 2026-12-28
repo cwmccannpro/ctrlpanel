@@ -621,6 +621,7 @@ export default function Dashboard() {
 
   return (
     <div className="fade-in dash2-page" ref={pageRef}>
+      <h1 className="sr-only">Dashboard</h1>
       {(editing || configs.length > 0 || nav.overflowing || empty) && (
         <div className="dashboard-toolbar">
           {nav.overflowing && (

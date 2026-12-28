@@ -22,7 +22,7 @@ const ARROWS = {
  * dim icon when no route is running.
  */
 export default function DriveDirections({ maps }) {
-  if (!maps?.title && !maps?.text) return <div className="drive-idle" aria-label="No active route"><DriveGlyph name="maps" /></div>;
+  if (!maps?.title && !maps?.text) return <div className="drive-idle" role="img" aria-label="No active route"><DriveGlyph name="maps" /></div>;
   const icon = driveImage(maps.icon, 200000);
   const kind = turnKind(maps.title, maps.text);
   return (

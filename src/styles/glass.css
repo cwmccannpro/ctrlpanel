@@ -28,13 +28,22 @@
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   @media screen and (not (prefers-reduced-transparency: reduce)) and (forced-colors: none) {
     :root {
-      --glass-secondary: color-mix(in srgb, var(--text-secondary) 52%, var(--text-primary));
-      --glass-muted: color-mix(in srgb, var(--text-muted) 55%, var(--text-primary));
+      --glass-secondary: color-mix(in srgb, var(--text-secondary) 45%, var(--text-primary));
+      --glass-muted: color-mix(in srgb, var(--text-muted) 46%, var(--text-primary));
     }
     .app-shell.has-glass {
       --text-secondary: var(--glass-secondary);
       --text-muted: var(--glass-muted);
-      --veil: color-mix(in srgb, var(--bg-base) 48%, transparent);
+      /* Text here can sit straight on the artwork, so coloured text leans further toward the text colour. */
+      --accent-text: color-mix(in srgb, var(--accent) 46%, var(--text-primary));
+      --red-text: color-mix(in srgb, var(--red) 46%, var(--text-primary));
+      --amber-text: color-mix(in srgb, var(--amber) 62%, var(--text-primary));
+      --green-text: color-mix(in srgb, var(--green) 58%, var(--text-primary));
+      --blue-text: color-mix(in srgb, var(--blue) 46%, var(--text-primary));
+      /* Opaque dark dividers turn into black lines over artwork. */
+      --border: color-mix(in srgb, var(--text-primary) 13%, transparent);
+      --border-bright: color-mix(in srgb, var(--text-primary) 24%, transparent);
+      --veil: color-mix(in srgb, var(--bg-base) 55%, transparent);
       --sheet-rim: color-mix(in srgb, var(--text-primary) 18%, transparent);
       --sheet-fill: linear-gradient(148deg, #ffffff14, transparent 30%, transparent 72%, #ffffff09),
         color-mix(in srgb, var(--bg-surface) 52%, transparent);
@@ -70,9 +79,9 @@
 
     /* Large scrolling sheets must not contain filters that trap fixed dialogs. */
     .has-glass :is(.settings-rail,
-      .card, .projects-kpis, .health-page .nutrient-box, .inbox-workspace, .kanban-col, .ctx-workspace, .room-detail-fields,
+      .card, .projects-kpis, .health-page .nutrient-box, .inbox-workspace, .inbox-notice, .kanban-col, .ctx-workspace, .room-detail-fields,
       .room-light-row, .room-schedule-settings, .room-notice, .read-library-empty, .read-library-status,
-      .project-widget, .employee-instructions, .employee-connection, .plist, .pgrid .pcard, .fin-section, .fin-welcome, .fin-hero,
+      .project-widget, .employee-instructions, .employee-connection, .biz-numbers, .biz-funnel, .biz-needs, .biz-review-list, .biz-feedback, .biz-auto-list, .plist, .pgrid .pcard, .fin-section, .fin-welcome, .fin-hero,
       .pboard-col:not(.is-over), .pglance, .fitness-day:not(.is-selected,:hover), .crm-scroll, .crm-page-list, .crm-empty) {
       background: var(--sheet-fill);
       border-color: var(--sheet-rim);
@@ -114,7 +123,7 @@
     }
     .app-shell.has-glass .nav-subitem.active { color: var(--text-primary); border-color: transparent; }
     .app-shell.has-glass .btn--accent:not(:disabled) {
-      background-image: linear-gradient(175deg,#ffffff29,transparent 58%,#0000000d);
+      background-image: linear-gradient(175deg,#ffffff0f,transparent 58%,#0000000d);
       box-shadow: var(--lens-edge), 0 3px 12px var(--accent-dim);
     }
     .has-glass :is(.input,.textarea,.select):not(:focus,:disabled) {
@@ -183,6 +192,8 @@
       .has-glass select option:enabled:is(:hover,:focus-visible) { background: var(--hover-fill); outline-offset: -2px; }
       .has-glass select option:disabled { color: var(--text-muted); cursor: default; }
     }
+    /* These sit on the artwork with no sheet behind them. */
+    .has-glass :is(.project-tabs .tab, .project-tabs-edit, .project-services-tools .btn--ghost) { color: color-mix(in srgb, var(--text-secondary) 40%, var(--text-primary)); }
     .has-glass .nutrient-box:hover { border-color: var(--accent); }
     .app-shell.has-glass :is(.kanban-card, .pboard-col .pcard, .theme-card, .dp-timeline) {
       background: var(--lens), color-mix(in srgb,var(--bg-elevated) 38%,transparent);
@@ -205,7 +216,7 @@
       backdrop-filter: blur(14px);
     }
     .has-glass .wk { --border: var(--subtle-line); }
-    .has-glass .calendar-workspace .wk-event { box-shadow: inset 3px 0 var(--event-color), var(--lens-edge); }
+    .has-glass .calendar-workspace .wk-event { box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--event-color) 50%,transparent), var(--lens-edge); }
     .has-glass :is(.kanban-col, .pboard-col, .wk-ghost, .btn:not(.btn--ghost), .segmented, .period-step) {
       -webkit-backdrop-filter: blur(12px) saturate(130%);
       backdrop-filter: blur(12px) saturate(130%);
@@ -263,7 +274,7 @@
           box-shadow: var(--lens-edge);
           color: var(--text-primary);
         }
-        .app-shell.has-glass .btn--accent[data-glint]:hover { color: var(--ice); }
+        .app-shell.has-glass .btn--accent[data-glint]:hover { color: var(--on-accent); }
         .app-shell.has-glass :is(.kanban-card,.pgrid .pcard,.theme-card,.nav-item,.settings-rail a):hover:not(:active,.dragging,.is-dragging),
         .has-glass .background-grid button:hover .background-preview { scale: 1.018; }
       }

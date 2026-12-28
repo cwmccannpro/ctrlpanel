@@ -5,7 +5,7 @@ import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordi
 import { useAuth } from './AuthProvider.jsx';
 import { useWorkspace } from './WorkspaceProvider.jsx';
 import { useToast } from './Toaster.jsx';
-import { sizes, taskLayout, taskLists, taskSources } from '../lib/calendarTasks.js';
+import { dimension, sizes, taskLayout, taskLists, taskSources } from '../lib/calendarTasks.js';
 import CalendarTaskList from './CalendarTaskList.jsx';
 import TaskListResize from './TaskListResize.jsx';
 import TaskListPicker from './TaskListPicker.jsx';
@@ -25,6 +25,17 @@ export default function TaskTray({ planner, expanded, onExpand, canDrag, ...sche
   const saved = settings?.ui_preferences?.calendar?.taskLayout;
   const layout = useMemo(() => taskLayout(saved, sources), [saved, sources]);
   const { widgets, width } = draft || layout;
+  const [preview, setPreview] = useState({});
+  const [pendingSize, setPendingSize] = useState(false);
+  const prefs = settings?.ui_preferences?.calendar;
+  const fields = { width: 'paneWidth', height: 'paneHeight' };
+  const paneSize = axis => preview[axis] ?? dimension(axis, prefs?.[fields[axis]] ?? (axis === 'width' ? width : sizes.height.initial));
+  const savePaneSize = async (axis, value) => {
+    setPendingSize(true);
+    try { await updateUiPreferences('calendar', { [fields[axis]]: value ?? sizes[axis].initial }); }
+    catch { toast({ tone: 'error', message: 'Task pane size could not be saved.' }); }
+    finally { setPendingSize(false); setPreview({}); }
+  };
   const lists = useMemo(() => taskLists(widgets, sources, planner.openTasks, planner.blocks, scope, query),
     [widgets, sources, planner.openTasks, planner.blocks, scope, query]);
   const pending = projects.loading || todoBoards.loading || (planner.loading && !planner.tasks.length);
@@ -48,9 +59,11 @@ export default function TaskTray({ planner, expanded, onExpand, canDrag, ...sche
     setDraft({ ...draft, widgets: arrayMove(widgets, index(active.id), index(over.id)) });
   };
   return <aside className={'task-tray' + (draft ? ' editing' : '')} aria-label="Task lists"
-    style={{ '--tray-width': width + 'px' }}>
-    {draft && !expanded && <TaskListResize axis="width" reverse value={width} label="Resize task area"
-      onChange={width => setDraft({ ...draft, width: width ?? sizes.width.initial })} />}
+    style={{ '--tray-width': paneSize('width') + 'px', '--tray-height': paneSize('height') + 'px' }}>
+    {!expanded && ['width', 'height'].map(axis => <TaskListResize key={axis} axis={axis} reverse={axis === 'width'}
+      value={paneSize(axis)} label={'Resize task pane ' + axis} disabled={pendingSize}
+      onChange={value => setPreview({ [axis]: value })}
+      onCommit={value => savePaneSize(axis, value)} />)}
     <div className="tray-toolbar">
       <header className="tray-heading">
         <h2>Tasks</h2>
@@ -95,7 +108,7 @@ export default function TaskTray({ planner, expanded, onExpand, canDrag, ...sche
       </DndContext>}
     {!draft && !failed && !pending && <footer className="tray-tip">
       {!todoBoards.rows.length ? <Link to="/calendar/board">Create a board to add tasks ↗</Link> :
-        canDrag ? 'Drag a task onto the calendar or use ⚡ for the next free slot.' : 'Select a task to set an exact time or use ⚡ for the next free slot.'}
+        <>{canDrag ? 'Drag a task onto the calendar' : 'Select a task to set an exact time'}, or use <i className="ti ti-bolt" role="img" aria-label="the bolt button" /> for the next free slot.</>}
     </footer>}
     {picking && <TaskListPicker sources={sources} widgets={widgets} onToggle={toggle} onClose={() => setPicking(false)} />}
   </aside>;

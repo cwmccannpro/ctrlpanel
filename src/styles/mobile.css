@@ -29,7 +29,7 @@
     justify-content: center;
     width: 40px;
     height: 40px;
-    margin: 0 auto 0 -8px;
+    margin: 0 0 0 -8px;
     border: 0;
     border-radius: var(--radius-md);
     background: transparent;
@@ -37,7 +37,6 @@
     font-size: 22px;
     cursor: pointer;
   }
-  .topbar-menu + .topbar-identity { flex: 1; }
   .topbar-menu:hover {
     background: var(--bg-elevated);
   }
@@ -185,8 +184,8 @@
     height: 52px;
     margin: 0;
     border-radius: 50%;
-    background: var(--accent);
-    color: #fff;
+    background: var(--accent-fill);
+    color: var(--on-accent);
     font-size: 22px;
     opacity: 1;
     box-shadow: 0 6px 20px var(--accent-glow);

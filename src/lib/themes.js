@@ -11,12 +11,12 @@ export const THEME_KEY = 'ctrlpanel-theme';
 // `preview` colours drive the little swatch in Settings (they mirror themes.css).
 export const THEMES = [
   { id: 'obsidian', label: 'Obsidian Black', scheme: 'dark', note: 'Ice Grey text', preview: { base: '#070809', surface: '#101215', text: '#edf1f5', muted: '#828b97' } },
-  { id: 'crimson', label: 'Crimson', scheme: 'dark', note: 'Warm near-black', preview: { base: '#0a0808', surface: '#141010', text: '#f0e8e8', muted: '#866e6e' } },
-  { id: 'midnight', label: 'Midnight', scheme: 'dark', note: 'Deep blue-black', preview: { base: '#070a12', surface: '#0d121c', text: '#e7ecf6', muted: '#7384a3' } },
-  { id: 'graphite', label: 'Graphite', scheme: 'dark', note: 'Neutral charcoal', preview: { base: '#0b0b0d', surface: '#131316', text: '#ededf0', muted: '#8c8c96' } },
-  { id: 'forest', label: 'Forest', scheme: 'dark', note: 'Green-tinted dark', preview: { base: '#070b09', surface: '#0d1411', text: '#e6f0ea', muted: '#6e8c7b' } },
-  { id: 'amoled', label: 'AMOLED', scheme: 'dark', note: 'True black', preview: { base: '#000000', surface: '#080808', text: '#f2f2f2', muted: '#8a8a8a' } },
-  { id: 'light', label: 'Light', scheme: 'light', note: 'Warm paper', preview: { base: '#f4f1ec', surface: '#ffffff', text: '#1d1816', muted: '#6a5e5a' } },
+  { id: 'crimson', label: 'Crimson', scheme: 'dark', note: 'Warm near-black', preview: { base: '#0a0808', surface: '#141010', text: '#f0e8e8', muted: '#968080' } },
+  { id: 'midnight', label: 'Midnight', scheme: 'dark', note: 'Deep blue-black', preview: { base: '#070a12', surface: '#0d121c', text: '#e7ecf6', muted: '#7c89a2' } },
+  { id: 'graphite', label: 'Graphite', scheme: 'dark', note: 'Neutral charcoal', preview: { base: '#0b0b0d', surface: '#131316', text: '#ededf0', muted: '#88888f' } },
+  { id: 'forest', label: 'Forest', scheme: 'dark', note: 'Green-tinted dark', preview: { base: '#070b09', surface: '#0d1411', text: '#e6f0ea', muted: '#758f80' } },
+  { id: 'amoled', label: 'AMOLED', scheme: 'dark', note: 'True black', preview: { base: '#000000', surface: '#080808', text: '#f2f2f2', muted: '#828282' } },
+  { id: 'light', label: 'Light', scheme: 'light', note: 'Warm paper', preview: { base: '#f4f1ec', surface: '#ffffff', text: '#1d1816', muted: '#706661' } },
   { id: 'system', label: 'System', scheme: 'auto', note: 'Match your device', preview: null },
 ];
 

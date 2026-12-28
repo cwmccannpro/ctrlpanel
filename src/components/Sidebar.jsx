@@ -104,33 +104,23 @@ function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
 
   return (
     <div className={`nav-folder${nested ? ' nav-folder--nested' : ''}`}>
-      <div
-        className="nav-folder-header"
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        onClick={() => onToggle(folder)}
-        onKeyDown={(e) => {
-          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault();
-            onToggle(folder);
-          }
-        }}
-      >
-        <i className={`ti ${folder.icon}`} />
-        <span className="nav-folder-label">{folder.label}</span>
+      <div className="nav-folder-header">
+        <button type="button" className="nav-folder-toggle" aria-expanded={open} onClick={() => onToggle(folder)}>
+          <i className={`ti ${folder.icon}`} aria-hidden="true" />
+          <span className="nav-folder-label">{folder.label}</span>
+        </button>
         {folder.indexTo && (
           <NavLink
             to={folder.indexTo}
             end
             className="nav-folder-action"
             title={`Manage ${folder.label}`}
-            onClick={(e) => e.stopPropagation()}
+            aria-label={`Manage ${folder.label}`}
           >
-            <i className="ti ti-plus" />
+            <i className="ti ti-plus" aria-hidden="true" />
           </NavLink>
         )}
-        <i className={`ti ti-chevron-right nav-folder-chevron ${open ? 'open' : ''}`} />
+        <i className={`ti ti-chevron-right nav-folder-chevron ${open ? 'open' : ''}`} aria-hidden="true" />
       </div>
       {open && empty}
       {open && links}

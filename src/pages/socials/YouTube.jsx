@@ -167,7 +167,7 @@ export default function YouTube() {
 
       {error ? (
         <Card className="card-section" static>
-          <p className="body-text" style={{ color: 'var(--accent)' }} role="alert"><i className="ti ti-alert-triangle" /> {error}</p>
+          <p className="body-text" style={{ color: 'var(--red-text)' }} role="alert"><i className="ti ti-alert-triangle" /> {error}</p>
           <p className="list-row-meta mt-16">If this is the first connect, make sure the YouTube Data API v3 and YouTube Analytics API are enabled in Google Cloud and the read-only scopes were granted.</p>
         </Card>
       ) : loading && !data ? (

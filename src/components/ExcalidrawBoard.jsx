@@ -194,7 +194,7 @@ export default function ExcalidrawBoard({ initialScene, onPersist }) {
         {status === 'pending' && <span className="muted">Unsaved changes…</span>}
         {status === 'saved' && <span className="muted"><i className="ti ti-check" /> Saved</span>}
         {status === 'error' && (
-          <span className="row" style={{ gap: 6, color: 'var(--red)' }} title={errorMsg}>
+          <span className="row" style={{ gap: 6, color: 'var(--red-text)' }} title={errorMsg}>
             <i className="ti ti-alert-triangle" /> Couldn't save{errorMsg ? ` — ${errorMsg}` : ''}
             <button className="btn btn--ghost btn--sm" onClick={runSave}>Retry</button>
           </span>

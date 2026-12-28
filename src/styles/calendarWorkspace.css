@@ -9,7 +9,7 @@
 .calendar-controls .segmented { margin-right: 5px; }
 .calendar-controls .calendar-mobile-full { display: none; }
 .calendar-controls .calendar-tray-toggle.on { background: var(--accent-dim); color: var(--text-primary); }
-.calendar-tray-toggle.on i { color: color-mix(in srgb, var(--accent) 74%, var(--text-primary)); }
+.calendar-tray-toggle.on i { color: var(--text-primary); }
 .calendar-workspace {
   display: flex; flex: 1; min-height: 0; position: relative; border: 1px solid var(--sheet-rim,var(--border-bright));
   border-radius: 20px; background: var(--sheet-fill,var(--bg-surface)); box-shadow: var(--sheet-shadow);
@@ -107,7 +107,7 @@
 .task-picker > * > i { font-size: 18px; }
 .task-picker span { flex: 1; overflow-wrap: anywhere; }
 .task-picker small { display: block; color: var(--text-secondary); }
-.task-picker [aria-pressed=true] i:last-child { color: var(--accent); }
+.task-picker [aria-pressed=true] i:last-child { color: var(--accent-text); }
 .tasks-full .task-tray { width: 100%; border-radius: inherit; padding: clamp(16px,2vw,32px); }
 .tasks-full .tray-heading h2 { font-size: 24px; }
 .tasks-full .task-lists { flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: start; gap: 28px; }
@@ -121,6 +121,9 @@
 .task-resize { position: absolute; touch-action: none; display: grid; place-items: center; z-index: 1; }
 .resize-width { top: 0; right: -8px; width: 16px; height: 100%; cursor: ew-resize; }
 .task-tray > .resize-width { left: -8px; right: auto; }
+.task-tray > .resize-height { display: none; }
+.calendar-hours { display: flex; flex-wrap: wrap; gap: 12px; border: 0; padding: 8px 0 16px; }
+.calendar-hours label { display: grid; flex: 1; gap: 4px; }
 .resize-height { bottom: -4px; height: 20px; left: 0; width: 100%; cursor: ns-resize; }
 .task-resize::before { content: ''; border-radius: 3px; background: var(--text-muted); width: 4px; height: 38px; }
 .resize-height::before { width: 38px; height: 4px; }
@@ -140,6 +143,8 @@
   .calendar-workspace .task-tray { width: 100%; border-left: 0; border-radius: 20px; }
   .with-tasks .task-tray { border-radius: 0 0 20px 20px; border-top: 1px solid var(--subtle-line); }
   .task-tray > .resize-width { display: none; }
+  .with-tasks .task-tray { height: var(--tray-height); min-height: 0; overflow-y: auto; padding-bottom: 22px; }
+  .with-tasks .task-tray > .resize-height { display: grid; }
   .calendar-period { width: 100%; justify-content: space-between; gap: 6px; }
   .calendar-period h1 { width: auto; padding: 0; }
   .calendar-controls .calendar-mobile-full { display: inline-flex; }
