@@ -16,7 +16,7 @@ export const THEMES = [
   { id: 'graphite', label: 'Graphite', scheme: 'dark', note: 'Neutral charcoal', preview: { base: '#0b0b0d', surface: '#131316', text: '#ededf0', muted: '#88888f' } },
   { id: 'forest', label: 'Forest', scheme: 'dark', note: 'Green-tinted dark', preview: { base: '#070b09', surface: '#0d1411', text: '#e6f0ea', muted: '#758f80' } },
   { id: 'amoled', label: 'AMOLED', scheme: 'dark', note: 'True black', preview: { base: '#000000', surface: '#080808', text: '#f2f2f2', muted: '#828282' } },
-  { id: 'glass', label: 'Glass', scheme: 'light', note: 'Frosted chrome, solid cards', preview: { base: '#e9edf7', surface: '#ffffff', text: '#0f172a', muted: '#475569', glass: true } },
+  { id: 'glass', label: 'Glass', scheme: 'light', note: 'Frosted chrome, solid cards', preview: { base: '#e9edf7', surface: '#ffffff', text: '#0f172a', muted: '#576579', glass: true } },
   { id: 'light', label: 'Light', scheme: 'light', note: 'Warm paper', preview: { base: '#f4f1ec', surface: '#ffffff', text: '#1d1816', muted: '#706661' } },
   { id: 'system', label: 'System', scheme: 'auto', note: 'Match your device', preview: null },
 ];
