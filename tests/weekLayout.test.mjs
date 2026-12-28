@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { eventDragRange, layoutDay } from '../src/lib/weekLayout.js';
+import { calendarHours, eventDragRange, layoutDay } from '../src/lib/weekLayout.js';
 import { SLOT, taskItems } from '../src/lib/taskBlocks.js';
 
 const day = new Date(2026, 9, 6); // Tue Oct 6 2026, local
 const at = (h, m = 0, d = 6) => new Date(2026, 9, d, h, m).toISOString();
 const ev = (id, sh, sm, eh, em, extra = {}) => ({ id, title: id, starts_at: at(sh, sm), ends_at: at(eh, em), ...extra });
+
+test('calendar hours default to midnight through noon and constrain drag selection', () => {
+  for (const invalid of [undefined, { start: 12, end: 12 }, { start: -1, end: 14 }]) {
+    assert.deepEqual(calendarHours(invalid), { start: 0, end: 12 });
+  }
+  const grid = calendarHours({ start: 1, end: 5 });
+  assert.deepEqual(eventDragRange(0, 400, SLOT, grid), { start: 60, end: 300 });
+});
 
 test('dragging either way selects the same quarter-hour range', () => {
   const expected = { start: 540, end: 630 };
