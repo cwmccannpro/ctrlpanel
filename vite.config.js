@@ -9,6 +9,8 @@ export default defineConfig({
   cacheDir: 'node_modules/.vite-ctrlpanel',
   optimizeDeps: { entries: ['index.html', 'tablet.html'] },
   build: {
+    // Glass artwork stays in its own files: inlined, every visitor would download all of it.
+    assetsInlineLimit: (file) => (/src[\\/]assets[\\/][\w-]+\.svg$/.test(file) ? false : undefined),
     rollupOptions: {
       output: {
         // Libraries that rarely change get their own files, so shipping new app code

@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ACCENT_OPTIONS, DEFAULT_ACCENT, accentFill, resolveAccent } from '../src/lib/helpers.js';
 import { DEFAULT_THEME, THEMES, THEME_IDS, isTheme, resolveTheme } from '../src/lib/themes.js';
+import { glassBackground } from '../src/lib/glass.js';
+import { LOOKS, currentLook } from '../src/lib/looks.js';
 
 const css = readFileSync(new URL('../src/styles/themes.css', import.meta.url), 'utf8');
 const globals = readFileSync(new URL('../src/styles/globals.css', import.meta.url), 'utf8');
@@ -94,4 +96,14 @@ test('text on a solid accent fill reads at 4.5:1 for every accent, and globals.c
   const { fill, ink } = accentFill(DEFAULT_ACCENT);
   assert.ok(globals.includes(`--accent-fill: ${fill}`), `--accent-fill should be ${fill}`);
   assert.ok(globals.includes(`--on-accent: ${ink}`));
+});
+
+test('every look is a distinct mix of a real theme, background and accent', () => {
+  for (const look of LOOKS) {
+    assert.ok(THEMES.some((t) => t.id === look.theme && t.preview), `${look.id} theme`);
+    assert.equal(glassBackground({ background: look.background }), look.background, `${look.id} background`);
+    assert.ok(ACCENT_OPTIONS.some((a) => a.value === look.accent), `${look.id} accent`);
+    assert.equal(currentLook({ ...look, glass: true }), look.id);
+    assert.equal(currentLook({ ...look, glass: false }), undefined);
+  }
 });

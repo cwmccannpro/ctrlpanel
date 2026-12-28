@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="a" x2="0" y2="1"><stop stop-color="#04050d"/><stop offset="0.42" stop-color="#0d1030"/><stop offset="0.72" stop-color="#32205c"/><stop offset="1" stop-color="#7a2f63"/></linearGradient>
+    <linearGradient id="b" x2="1"><stop stop-color="#4a4fd0"/><stop offset="0.3" stop-color="#c65a9c"/><stop offset="0.52" stop-color="#ffc08a"/><stop offset="0.72" stop-color="#e86a72"/><stop offset="1" stop-color="#5b48c4"/></linearGradient>
+    <radialGradient id="c" cx=".5" cy="0" r=".62"><stop stop-color="#2a1a3f"/><stop offset="0.35" stop-color="#0d0c1f"/><stop offset="1" stop-color="#04050c"/></radialGradient>
+    <filter id="s" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="58"/></filter>
+    <filter id="t" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+  <path fill="url(#a)" d="M0 0H1600V1000H0Z"/>
+  <g fill="none" stroke="url(#b)"><circle cx="800" cy="1810" r="1225" stroke-width="150" filter="url(#s)" opacity=".85"/><circle cx="800" cy="1810" r="1202" stroke-width="26" filter="url(#t)"/></g><circle cx="800" cy="1810" r="1200" fill="url(#c)"/><circle cx="800" cy="1810" r="1200" fill="none" stroke="url(#b)" stroke-width="3"/>
+</svg>

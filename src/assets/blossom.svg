@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="a" x2="1" y2="1"><stop stop-color="#fbe6dd"/><stop offset="0.5" stop-color="#f3c5bf"/><stop offset="1" stop-color="#dd9fae"/></linearGradient>
+    <linearGradient id="b" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#fff6ef"/><stop offset="0.3" stop-color="#f9d3c4"/><stop offset="1" stop-color="#d98f9c"/></linearGradient>
+    <linearGradient id="c" x1=".9" y1=".1" x2=".2" y2=".9"><stop stop-color="#ffe7d6"/><stop offset="0.35" stop-color="#f1b1a8"/><stop offset="1" stop-color="#b96f8d"/></linearGradient>
+    <linearGradient id="d" x1=".2" y1="0" x2=".6" y2="1"><stop stop-color="#fff1ea"/><stop offset="0.4" stop-color="#eeb9bd"/><stop offset="1" stop-color="#c07d9c"/></linearGradient>
+  </defs>
+  <path fill="url(#a)" d="M0 0H1600V1000H0Z"/>
+  <circle cx="1330" cy="180" r="430" fill="url(#c)"/><circle cx="210" cy="170" r="400" fill="url(#b)"/><circle cx="800" cy="560" r="470" fill="url(#d)" opacity=".92"/><circle cx="1500" cy="840" r="440" fill="url(#b)" opacity=".94"/><circle cx="140" cy="900" r="390" fill="url(#c)" opacity=".92"/>
+</svg>

@@ -569,6 +569,13 @@ hardcode `#f52229` in components; use `var(--accent)`. Shared styles live in
 `src/styles/components.css`; reuse `.btn .input .card .badge .list-row
 .edit-row .toolbar .segmented .switch` etc. before inventing new ones.
 
+**Themes, glass backgrounds and looks.** A theme (`lib/themes.js` + `themes.css`) sets colours; a glass
+background (`lib/glass.js` + `glass.css`, artwork in `src/assets/*.svg`) sits behind the Glass finish; a look
+(`lib/looks.js`) picks a theme, background and accent together. A new theme also needs its id and base colour in
+the inline script in `index.html`, and a light one must join the light-theme `:is(…)` lists in both CSS files.
+A new background needs `--veil-dark` / `--veil-light`: the tint that keeps secondary text at 4.5:1 on its
+brightest pixel under dark themes and its darkest under light ones. Keep artwork smooth: no paper or weave texture.
+
 ## API Surface (`/api/*` — identical in Express and the Worker)
 - `GET  /api/health`
 - `POST /api/ai/chat` (NDJSON stream) · `POST /api/ai/supplement-analyze` · `POST /api/ai/interaction-check` ·

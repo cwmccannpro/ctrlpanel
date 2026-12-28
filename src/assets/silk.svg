@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="a" x2="1" y2=".3"><stop stop-color="#8b5e42"/><stop offset="0.5" stop-color="#d9b48a"/><stop offset="1" stop-color="#a87452"/></linearGradient>
+    <linearGradient id="b" x1="0" y1=".3" x2="1" y2=".6"><stop stop-color="#6d4632"/><stop offset="0.18" stop-color="#b98660"/><stop offset="0.34" stop-color="#f6e4c8"/><stop offset="0.48" stop-color="#d6a878"/><stop offset="0.68" stop-color="#94613f"/><stop offset="0.86" stop-color="#e6c59b"/><stop offset="1" stop-color="#a06d4a"/></linearGradient>
+    <linearGradient id="c" x1="0" y1=".1" x2="1" y2=".7"><stop stop-color="#e9cba2"/><stop offset="0.2" stop-color="#fbeed8"/><stop offset="0.36" stop-color="#c89567"/><stop offset="0.6" stop-color="#6b4230"/><stop offset="0.8" stop-color="#c4926a"/><stop offset="1" stop-color="#f2d9b4"/></linearGradient>
+    <linearGradient id="d" x1="0" y1=".5" x2="1" y2=".4"><stop stop-color="#54332a"/><stop offset="0.3" stop-color="#a87350"/><stop offset="0.52" stop-color="#f0d5ae"/><stop offset="0.7" stop-color="#b8835a"/><stop offset="1" stop-color="#5e3a2c"/></linearGradient>
+  </defs>
+  <path fill="url(#a)" d="M0 0H1600V1000H0Z"/>
+  <path fill="url(#b)" d="M-60 -60H760C520 220 700 520 460 1060H-60Z"/>
+  <path fill="url(#c)" d="M420 -60H1240C980 260 1180 560 860 1060H300C640 640 340 320 420 -60Z"/>
+  <path fill="url(#d)" d="M980 -60H1660V640C1380 700 1300 880 1240 1060H760C1160 680 860 320 980 -60Z"/>
+  <path fill="url(#c)" d="M1660 380C1400 520 1260 760 1180 1060H1660Z" opacity=".9"/>
+</svg>

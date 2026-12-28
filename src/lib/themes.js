@@ -16,8 +16,16 @@ export const THEMES = [
   { id: 'graphite', label: 'Graphite', scheme: 'dark', note: 'Neutral charcoal', preview: { base: '#0b0b0d', surface: '#131316', text: '#ededf0', muted: '#88888f' } },
   { id: 'forest', label: 'Forest', scheme: 'dark', note: 'Green-tinted dark', preview: { base: '#070b09', surface: '#0d1411', text: '#e6f0ea', muted: '#758f80' } },
   { id: 'amoled', label: 'AMOLED', scheme: 'dark', note: 'True black', preview: { base: '#000000', surface: '#080808', text: '#f2f2f2', muted: '#828282' } },
+  { id: 'nordic', label: 'Nordic', scheme: 'dark', note: 'Soft slate blue', preview: { base: '#1a2028', surface: '#232b35', text: '#e8edf3', muted: '#9fadbc' } },
+  { id: 'dusk', label: 'Dusk', scheme: 'dark', note: 'Twilight indigo', preview: { base: '#151829', surface: '#1d2136', text: '#e9ecfa', muted: '#969ec2' } },
+  { id: 'lagoon', label: 'Lagoon', scheme: 'dark', note: 'Deep teal', preview: { base: '#061113', surface: '#0b1b1e', text: '#e3f2f2', muted: '#7c9ea1' } },
+  { id: 'plum', label: 'Plum', scheme: 'dark', note: 'Velvet violet', preview: { base: '#100a14', surface: '#19101f', text: '#f1e9f5', muted: '#9d89a9' } },
+  { id: 'espresso', label: 'Espresso', scheme: 'dark', note: 'Roasted brown', preview: { base: '#120d0a', surface: '#1b1410', text: '#f3ebe3', muted: '#a28e7e' } },
   { id: 'glass', label: 'Glass', scheme: 'light', note: 'Frosted chrome, solid cards', preview: { base: '#e9edf7', surface: '#ffffff', text: '#0f172a', muted: '#576579', glass: true } },
   { id: 'light', label: 'Light', scheme: 'light', note: 'Warm paper', preview: { base: '#f4f1ec', surface: '#ffffff', text: '#1d1816', muted: '#706661' } },
+  { id: 'porcelain', label: 'Porcelain', scheme: 'light', note: 'Cool white', preview: { base: '#eef2f7', surface: '#ffffff', text: '#141b26', muted: '#5c6879' } },
+  { id: 'sage', label: 'Sage', scheme: 'light', note: 'Soft garden green', preview: { base: '#edf1e9', surface: '#fcfdfa', text: '#182019', muted: '#5b695c' } },
+  { id: 'blush', label: 'Blush', scheme: 'light', note: 'Powder rose', preview: { base: '#f8eeec', surface: '#fffdfc', text: '#261817', muted: '#745d5b' } },
   { id: 'system', label: 'System', scheme: 'auto', note: 'Match your device', preview: null },
 ];
 

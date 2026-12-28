@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="a" x2=".6" y2="1"><stop stop-color="#f7fafd"/><stop offset="0.5" stop-color="#d9e5f1"/><stop offset="1" stop-color="#b4cae1"/></linearGradient>
+    <linearGradient id="b" x1=".1" y1="0" x2=".6" y2="1"><stop stop-color="#ffffff"/><stop offset="0.2" stop-color="#dbe7f3"/><stop offset="0.6" stop-color="#a8c1dd"/><stop offset="1" stop-color="#86a5ca"/></linearGradient>
+    <linearGradient id="c" x1=".9" y1="0" x2=".4" y2="1"><stop stop-color="#fdfdff"/><stop offset="0.2" stop-color="#e3e4f5"/><stop offset="0.6" stop-color="#b3bfe0"/><stop offset="1" stop-color="#8ea4cd"/></linearGradient>
+    <radialGradient id="h" ><stop stop-color="#fff1e6" stop-opacity="0.95"/><stop offset="1" stop-color="#fff1e6" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#a)" d="M0 0H1600V1000H0Z"/>
+  <ellipse cx="1220" cy="180" rx="560" ry="380" fill="url(#h)"/>
+  <path fill="url(#b)" d="M-60 330C320 180 620 520 1000 430S1480 250 1660 310V1060H-60Z"/>
+  <path fill="url(#c)" d="M-60 560C260 420 640 760 1040 640S1500 470 1660 540V1060H-60Z"/>
+  <path fill="url(#b)" d="M-60 790C320 660 700 960 1100 830S1520 700 1660 750V1060H-60Z"/>
+</svg>

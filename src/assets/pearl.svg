@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="105"/></filter>
+  </defs>
+  <path fill="#f4f3f8" d="M0 0H1600V1000H0Z"/>
+  <g filter="url(#s)"><ellipse cx="240" cy="180" rx="380" ry="260" fill="#f8d9dc" opacity="1"/><ellipse cx="1240" cy="160" rx="430" ry="270" fill="#cfdcf6" opacity="1"/><ellipse cx="760" cy="520" rx="360" ry="220" fill="#ffffff" opacity="1"/><ellipse cx="260" cy="860" rx="420" ry="250" fill="#d3ebe6" opacity="1"/><ellipse cx="1330" cy="820" rx="430" ry="270" fill="#e2d3f1" opacity="1"/><ellipse cx="860" cy="960" rx="300" ry="170" fill="#fbe7d2" opacity="1"/></g>
+</svg>

@@ -15,6 +15,7 @@ import SidebarVisibility from '../components/SidebarVisibility.jsx';
 import { ACCENT_OPTIONS, getSavedAccent, resolveAccent, saveAccent, FONT_SIZES } from '../lib/helpers.js';
 import { THEMES, getSavedTheme, saveTheme } from '../lib/themes.js';
 import { GLASS_BACKGROUNDS, glassBackground } from '../lib/glass.js';
+import { LOOKS, currentLook } from '../lib/looks.js';
 
 const InboxPhoneSettings = lazy(() => import('../components/InboxPhoneSettings.jsx'));
 const WidgetSettings = lazy(() => import('../components/WidgetSettings.jsx'));
@@ -54,6 +55,7 @@ export default function Settings() {
   const [sidebar, setSidebar] = useState(localStorage.getItem('ctrlpanel-sidebar') || 'full');
   const navigation = settings?.ui_preferences?.navigation;
   const background = glassBackground(settings?.ui_preferences?.appearance);
+  const activeLook = currentLook({ theme, background, accent, glass: navigation?.glass !== false });
   const bubbles = navigation?.layout === 'bubbles';
   const [savingNav, setSavingNav] = useState(false);
   const changeNavigation = patch => saveTab('navigation', patch);
@@ -124,6 +126,25 @@ export default function Settings() {
     setAccent(hex);
     saveAccent(hex);
     persistSettings({ accent_color: hex });
+  };
+
+  // Settings reload from the server after the accent saves, so the theme has to be stored first.
+  const pickLook = async (look) => {
+    const previous = theme;
+    setSavingNav(true);
+    setTheme(look.theme);
+    saveTheme(look.theme);
+    try {
+      await updateUiPreferences('appearance', { theme: look.theme, background: look.background });
+      if (navigation?.glass === false) await updateUiPreferences('navigation', { glass: true });
+      setAccent(look.accent);
+      saveAccent(look.accent);
+      await persistSettings({ accent_color: look.accent });
+    } catch (error) {
+      setTheme(previous);
+      saveTheme(previous);
+      flash('Could not save changes. ' + error.message);
+    } finally { setSavingNav(false); }
   };
 
   const pickFont = (size) => {
@@ -245,6 +266,26 @@ export default function Settings() {
             </Card>
           </>}
           {key === 'appearance' && <>
+            <Card className="card-section" static>
+              <h3 className="card-section-title" id="looks">Looks</h3>
+              <p className="body-text">Each look sets the theme, glass background and accent together.</p>
+              <div className="background-grid" role="group" aria-labelledby="looks">
+                {LOOKS.map((look) => {
+                  const active = look.id === activeLook;
+                  const { base, surface, text, muted } = THEMES.find((t) => t.id === look.theme).preview;
+                  return (
+                    <button type="button" key={look.id} aria-pressed={active} disabled={savingNav} onClick={() => !active && pickLook(look)}>
+                      <span className="background-preview look-preview" data-wallpaper={look.background} aria-hidden="true"
+                        style={{ '--p-base': base, '--p-surface': surface, '--p-text': text, '--p-muted': muted, '--p-accent': look.accent }}>
+                        <span className="tp-main"><span className="tp-line" /><span className="tp-line short" /><span className="tp-dot" /></span>
+                      </span>
+                      {look.name}
+                      {active && <i className="ti ti-check" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </Card>
             <Card className="card-section" static>
               <div className="spread" style={{ marginBottom: 12 }}>
                 <span className="body-text">Surface finish</span>

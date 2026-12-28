@@ -76,6 +76,76 @@
   --glass: rgba(8, 8, 8, 0.7);
 }
 
+:root[data-theme='nordic'] {
+  color-scheme: dark;
+  --bg-base: #1a2028;
+  --bg-surface: #232b35;
+  --bg-elevated: #2c3641;
+  --border: #323d4a;
+  --border-bright: #465463;
+  --text-primary: #e8edf3;
+  --text-secondary: #b0bdca;
+  --text-muted: #9fadbc;
+  --tint: rgba(200, 220, 255, 0.03);
+  --glass: rgba(35, 43, 53, 0.7);
+}
+
+:root[data-theme='dusk'] {
+  color-scheme: dark;
+  --bg-base: #151829;
+  --bg-surface: #1d2136;
+  --bg-elevated: #262b44;
+  --border: #2c3250;
+  --border-bright: #3e4569;
+  --text-primary: #e9ecfa;
+  --text-secondary: #aab1d2;
+  --text-muted: #969ec2;
+  --tint: rgba(180, 190, 255, 0.03);
+  --glass: rgba(29, 33, 54, 0.7);
+}
+
+:root[data-theme='lagoon'] {
+  color-scheme: dark;
+  --bg-base: #061113;
+  --bg-surface: #0b1b1e;
+  --bg-elevated: #112629;
+  --border: #173035;
+  --border-bright: #23444a;
+  --text-primary: #e3f2f2;
+  --text-secondary: #90b0b3;
+  --text-muted: #7c9ea1;
+  --tint: rgba(140, 235, 240, 0.03);
+  --glass: rgba(11, 27, 30, 0.7);
+}
+
+:root[data-theme='plum'] {
+  color-scheme: dark;
+  --bg-base: #100a14;
+  --bg-surface: #19101f;
+  --bg-elevated: #22172a;
+  --border: #2a1d34;
+  --border-bright: #3c2b49;
+  --text-primary: #f1e9f5;
+  --text-secondary: #b5a2c0;
+  --text-muted: #9d89a9;
+  --tint: rgba(225, 180, 255, 0.03);
+  --glass: rgba(25, 16, 31, 0.7);
+}
+
+:root[data-theme='espresso'] {
+  color-scheme: dark;
+  --bg-base: #120d0a;
+  --bg-surface: #1b1410;
+  --bg-elevated: #241b16;
+  --border: #2b211b;
+  --border-bright: #3d3028;
+  --text-primary: #f3ebe3;
+  --text-secondary: #bba898;
+  --text-muted: #a28e7e;
+  --tint: rgba(255, 215, 180, 0.03);
+  --glass: rgba(27, 20, 16, 0.7);
+}
+
 :root[data-theme='light'] {
   color-scheme: light;
   --bg-base: #f4f1ec;
@@ -86,24 +156,69 @@
   --text-primary: #1d1816;
   --text-secondary: #5e534f;
   --text-muted: #706661;
-  /* Semantic colors need more contrast on a light surface. */
+  --tint: rgba(0, 0, 0, 0.03);
+  --glass: rgba(255, 255, 255, 0.75);
+}
+
+:root[data-theme='porcelain'] {
+  color-scheme: light;
+  --bg-base: #eef2f7;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f7f9fc;
+  --border: #dde4ed;
+  --border-bright: #c3cedb;
+  --text-primary: #141b26;
+  --text-secondary: #4c596b;
+  --text-muted: #5c6879;
+  --tint: rgba(20, 40, 80, 0.03);
+  --glass: rgba(255, 255, 255, 0.75);
+}
+
+:root[data-theme='sage'] {
+  color-scheme: light;
+  --bg-base: #edf1e9;
+  --bg-surface: #fcfdfa;
+  --bg-elevated: #f5f8f1;
+  --border: #dae2d3;
+  --border-bright: #bfccb6;
+  --text-primary: #182019;
+  --text-secondary: #4b5a4d;
+  --text-muted: #5b695c;
+  --tint: rgba(20, 50, 25, 0.03);
+  --glass: rgba(252, 253, 250, 0.75);
+}
+
+:root[data-theme='blush'] {
+  color-scheme: light;
+  --bg-base: #f8eeec;
+  --bg-surface: #fffdfc;
+  --bg-elevated: #fcf5f3;
+  --border: #eddcd8;
+  --border-bright: #d9bfba;
+  --text-primary: #261817;
+  --text-secondary: #65504e;
+  --text-muted: #745d5b;
+  --tint: rgba(70, 25, 20, 0.03);
+  --glass: rgba(255, 253, 252, 0.75);
+}
+
+/* Semantic colors need more contrast on a light surface. (Glass sets its own below.) */
+:root:is([data-theme='light'], [data-theme='porcelain'], [data-theme='sage'], [data-theme='blush']) {
   --green: #059669;
   --amber: #b45309;
   --red: #dc2626;
   --blue: #2563eb;
   --hue-mix: 32%;
-  --tint: rgba(0, 0, 0, 0.03);
-  --glass: rgba(255, 255, 255, 0.75);
 }
 
 /* Light surfaces need softer shadows than the dark themes' deep ones. */
-:root[data-theme='light'] .modal,
-:root[data-theme='light'] .cmdk,
-:root[data-theme='light'] .toast {
+:root:is([data-theme='light'], [data-theme='porcelain'], [data-theme='sage'], [data-theme='blush']) .modal,
+:root:is([data-theme='light'], [data-theme='porcelain'], [data-theme='sage'], [data-theme='blush']) .cmdk,
+:root:is([data-theme='light'], [data-theme='porcelain'], [data-theme='sage'], [data-theme='blush']) .toast {
   box-shadow: 0 18px 50px rgba(40, 30, 20, 0.18);
 }
-:root[data-theme='light'] .modal-overlay,
-:root[data-theme='light'] .cmdk-overlay {
+:root:is([data-theme='light'], [data-theme='porcelain'], [data-theme='sage'], [data-theme='blush']) .modal-overlay,
+:root:is([data-theme='light'], [data-theme='porcelain'], [data-theme='sage'], [data-theme='blush']) .cmdk-overlay {
   background: rgba(40, 30, 20, 0.28);
 }
 

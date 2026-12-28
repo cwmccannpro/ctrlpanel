@@ -1,7 +1,22 @@
 /* The picker and the workspace share the same artwork. Only the workspace
-   adds the theme tint, so text stays readable in both color schemes. */
+   adds the theme tint, so text stays readable in both color schemes.
+   --veil-dark / --veil-light: how much tint that artwork needs under dark and
+   light themes, measured so secondary text keeps 4.5:1 on its worst pixel. */
 [data-wallpaper="aurora"] { --wallpaper: url('../assets/aurora.svg') center / cover; }
 [data-wallpaper="dunes"] { --wallpaper: url('../assets/dunes.svg') center / cover; }
+[data-wallpaper="onyx"] { --wallpaper: url('../assets/onyx.svg') center / cover; --veil-dark: 46%; --veil-light: 76%; }
+[data-wallpaper="horizon"] { --wallpaper: url('../assets/horizon.svg') center / cover; --veil-dark: 63%; --veil-light: 76%; }
+[data-wallpaper="alpine"] { --wallpaper: url('../assets/alpine.svg') center / cover; --veil-dark: 74%; --veil-light: 75%; }
+[data-wallpaper="canopy"] { --wallpaper: url('../assets/canopy.svg') center / cover; --veil-dark: 68%; --veil-light: 75%; }
+[data-wallpaper="orchid"] { --wallpaper: url('../assets/orchid.svg') center / cover; --veil-dark: 68%; --veil-light: 75%; }
+[data-wallpaper="silk"] { --wallpaper: url('../assets/silk.svg') center / cover; --veil-dark: 74%; --veil-light: 70%; }
+[data-wallpaper="mist"] { --wallpaper: url('../assets/mist.svg') center / cover; --veil-dark: 76%; --veil-light: 54%; }
+[data-wallpaper="blossom"] { --wallpaper: url('../assets/blossom.svg') center / cover; --veil-dark: 73%; --veil-light: 54%; }
+[data-wallpaper="paper"] { --wallpaper: url('../assets/paper.svg') center / cover; --veil-dark: 77%; --veil-light: 26%; }
+[data-wallpaper="linen"] { --wallpaper: url('../assets/linen.svg') center / cover; --veil-dark: 77%; --veil-light: 26%; }
+[data-wallpaper="pearl"] { --wallpaper: url('../assets/pearl.svg') center / cover; --veil-dark: 77%; --veil-light: 26%; }
+[data-wallpaper="seaglass"] { --wallpaper: url('../assets/seaglass.svg') center / cover; --veil-dark: 77%; --veil-light: 26%; }
+[data-wallpaper="daylight"] { --wallpaper: url('../assets/daylight.svg') center / cover; --veil-dark: 77%; --veil-light: 26%; }
 [data-wallpaper="tide"] {
   --wallpaper:
     radial-gradient(ellipse 72% 124% at 78% 118%, transparent 47%, #cafffa 47.4%, #57e4dd99 51%, transparent 73%),
@@ -14,6 +29,43 @@
     radial-gradient(ellipse 94% 100% at 97% 122%, #491041 30%, #c6254c 56%, #ff8f62 64%, transparent 64.4%),
     radial-gradient(ellipse 93% 133% at 1% -37%, #ef496c 24%, #901e56 50%, #ff6a57 77%, #ffb378 79%, transparent 79.4%),
     linear-gradient(135deg, #411248, #ca183f 53%, #fe8473);
+}
+/* Diffuse light leaks: already dark and soft, so they need little tint. */
+[data-wallpaper="indigo"] {
+  --veil-dark: 34%; --veil-light: 76%;
+  --wallpaper:
+    radial-gradient(ellipse 30% 40% at 71% 31%, #35549c, #35549c88 42%, transparent),
+    radial-gradient(ellipse 32% 38% at 31% 68%, #30529a, #30529a88 42%, transparent),
+    radial-gradient(ellipse 62% 72% at 96% 12%, #33266a, #33266aaa 45%, transparent),
+    radial-gradient(ellipse 60% 70% at 4% 88%, #2c2260, #2c2260aa 45%, transparent),
+    #0d0f22;
+}
+[data-wallpaper="smoke"] {
+  --veil-dark: 34%; --veil-light: 76%;
+  --wallpaper:
+    radial-gradient(ellipse 30% 40% at 71% 31%, #96633f, #96633f88 42%, transparent),
+    radial-gradient(ellipse 32% 38% at 31% 68%, #9c5644, #9c564488 42%, transparent),
+    radial-gradient(ellipse 62% 72% at 96% 12%, #50423a, #50423aaa 45%, transparent),
+    radial-gradient(ellipse 60% 70% at 4% 88%, #54403a, #54403aaa 45%, transparent),
+    #221e1a;
+}
+[data-wallpaper="slate"] {
+  --veil-dark: 34%; --veil-light: 76%;
+  --wallpaper:
+    radial-gradient(ellipse 30% 40% at 71% 31%, #3f7775, #3f777588 42%, transparent),
+    radial-gradient(ellipse 32% 38% at 31% 68%, #51666f, #51666f88 42%, transparent),
+    radial-gradient(ellipse 62% 72% at 96% 12%, #434e54, #434e54aa 45%, transparent),
+    radial-gradient(ellipse 60% 70% at 4% 88%, #3f474d, #3f474daa 45%, transparent),
+    #212426;
+}
+[data-wallpaper="wine"] {
+  --veil-dark: 34%; --veil-light: 76%;
+  --wallpaper:
+    radial-gradient(ellipse 30% 40% at 71% 31%, #8c3a52, #8c3a5288 42%, transparent),
+    radial-gradient(ellipse 32% 38% at 31% 68%, #7c2f3c, #7c2f3c88 42%, transparent),
+    radial-gradient(ellipse 62% 72% at 96% 12%, #47283c, #47283caa 45%, transparent),
+    radial-gradient(ellipse 60% 70% at 4% 88%, #43212c, #43212caa 45%, transparent),
+    #1b1115;
 }
 [data-wallpaper="ambient"] {
   --wallpaper:
@@ -43,7 +95,7 @@
       /* Opaque dark dividers turn into black lines over artwork. */
       --border: color-mix(in srgb, var(--text-primary) 13%, transparent);
       --border-bright: color-mix(in srgb, var(--text-primary) 24%, transparent);
-      --veil: color-mix(in srgb, var(--bg-base) 55%, transparent);
+      --veil: color-mix(in srgb, var(--bg-base) var(--veil-dark, 55%), transparent);
       --sheet-rim: color-mix(in srgb, var(--text-primary) 18%, transparent);
       --sheet-fill: linear-gradient(148deg, #ffffff14, transparent 30%, transparent 72%, #ffffff09),
         color-mix(in srgb, var(--bg-surface) 52%, transparent);
@@ -57,9 +109,25 @@
       background: linear-gradient(var(--veil),var(--veil)), var(--wallpaper);
     }
     .app-shell.has-glass[data-wallpaper="dunes"] { --veil: color-mix(in srgb,var(--bg-base) 59%,transparent); }
-    :root[data-theme='light'] .app-shell.has-glass {
-      --veil: color-mix(in srgb, var(--bg-base) 70%, transparent);
+    :root:is([data-theme='light'], [data-theme='porcelain'], [data-theme='sage'], [data-theme='blush']) .app-shell.has-glass {
+      --veil: color-mix(in srgb, var(--bg-base) var(--veil-light, 70%), transparent);
+      /* Bright hues fade on light sheets, so they lean further toward the text colour. */
+      --accent-text: color-mix(in srgb, var(--accent) 36%, var(--text-primary));
+      --amber-text: color-mix(in srgb, var(--amber) 50%, var(--text-primary));
+      --green-text: color-mix(in srgb, var(--green) 50%, var(--text-primary));
       --sheet-shadow: inset 0 1px 1px #ffffffc9, inset 1px 0 1px #ffffff80, 0 8px 24px #0000000d;
+    }
+    :root[data-theme='glass'] .app-shell.has-glass:is([data-wallpaper="onyx"], [data-wallpaper="horizon"], [data-wallpaper="alpine"], [data-wallpaper="canopy"], [data-wallpaper="orchid"], [data-wallpaper="silk"], [data-wallpaper="mist"], [data-wallpaper="blossom"], [data-wallpaper="indigo"], [data-wallpaper="smoke"], [data-wallpaper="slate"], [data-wallpaper="wine"], [data-wallpaper="paper"], [data-wallpaper="linen"], [data-wallpaper="pearl"], [data-wallpaper="seaglass"], [data-wallpaper="daylight"]) {
+      --veil: color-mix(in srgb, var(--bg-base) var(--veil-light), transparent);
+    }
+    /* These themes start from a lifted or tinted base, so the older artwork needs more of it. */
+    :root:is([data-theme='nordic'], [data-theme='dusk'], [data-theme='lagoon'], [data-theme='plum'], [data-theme='espresso']) .app-shell.has-glass {
+      --veil: color-mix(in srgb, var(--bg-base) var(--veil-dark, 76%), transparent);
+    }
+    :root:is([data-theme='nordic'], [data-theme='dusk']) .app-shell.has-glass {
+      --accent-text: color-mix(in srgb, var(--accent) 34%, var(--text-primary));
+      --red-text: color-mix(in srgb, var(--red) 34%, var(--text-primary));
+      --blue-text: color-mix(in srgb, var(--blue) 34%, var(--text-primary));
     }
     .app-shell.has-glass[data-wallpaper="ambient"] { background: var(--wallpaper); }
     /* Filter a separate layer so fixed flyouts stay relative to the viewport. */
