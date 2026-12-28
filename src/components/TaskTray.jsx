@@ -36,8 +36,8 @@ export default function TaskTray({ planner, expanded, onExpand, canDrag, ...sche
     catch { toast({ tone: 'error', message: 'Task pane size could not be saved.' }); }
     finally { setPendingSize(false); setPreview({}); }
   };
-  const lists = useMemo(() => taskLists(widgets, sources, planner.openTasks, planner.blocks, scope, query),
-    [widgets, sources, planner.openTasks, planner.blocks, scope, query]);
+  const lists = useMemo(() => taskLists(widgets, sources, planner.openTasks, planner.planned, scope, query),
+    [widgets, sources, planner.openTasks, planner.planned, scope, query]);
   const pending = projects.loading || todoBoards.loading || (planner.loading && !planner.tasks.length);
   const failed = projects.error || todoBoards.error || planner.error;
   const edit = () => setDraft(draft || layout);
