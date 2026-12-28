@@ -151,6 +151,7 @@
 .app-shell .sidebar:not(.sidebar--collapsed) :is(.sidebar-nav,.sidebar-dock,.sidebar-footer) {
   padding-inline: 7px;
   scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-secondary) 40%, transparent) transparent;
 }
 .app-shell .sidebar:not(.sidebar--collapsed) :is(.nav-item,.nav-folder-header) {
   padding-inline: 10px;
