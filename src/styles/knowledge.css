@@ -102,6 +102,7 @@
 .ctx-map { touch-action:none; cursor:grab; }
 .ctx-map:active { cursor:grabbing; }
 .ctx-map line { stroke:color-mix(in srgb,var(--accent) 40%,var(--starlight)); stroke-opacity:.4; stroke-width:1; }
+.ctx-map line.smart { stroke-dasharray:4 4; }
 .ctx-map line.active { stroke:var(--accent); stroke-opacity:.95; stroke-width:1.6; }
 .ctx-map g { cursor:pointer; }
 .ctx-map text { fill:var(--starlight); font:500 12px var(--font); paint-order:stroke; stroke:var(--sky); stroke-width:4px; }
@@ -134,7 +135,8 @@
 .ctx-preview-scroll { flex:1; overflow:auto; padding:24px 20px; overflow-wrap:anywhere; }
 .ctx-preview-scroll>h2 { margin:8px 0 19px; font:500 28px/1.15 Georgia,serif; }
 .ctx-prose,.ctx-formatted-block { line-height:1.7; font-size:14px; }
-.ctx-preview .kb-connections { margin-top:24px; padding:12px 0; background:transparent; max-height:none; }
+.ctx-preview .kb-connections { min-height:0; max-height:none; margin-bottom:18px; padding:0; border:0; background:transparent; font-size:12px; }
+.ctx-preview .kb-connections strong { color:var(--text-secondary); font-size:10px; }
 .ctx-edit { align-self:stretch; margin:14px; }
 .ctx-document { flex:1; min-width:0; background:var(--bg-surface); }
 .ctx-doc-bar span { margin-left:auto; }

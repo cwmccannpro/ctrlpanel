@@ -116,9 +116,10 @@ export default function KnowledgeGraph({ notes, allNotes = notes, selected, onSe
         const p = projectStar(group.point, camera, size.width, size.height);
         return p && <text key={group.name} className="ctx-cluster-label" x={p.x} y={p.y - 26} textAnchor="middle">{group.name}</text>;
       })}
-      {edges.map(({ source, target }) => {
+      {edges.map(({ source, target, smart }) => {
         const a = screen.get(source), b = screen.get(target);
-        return a && b && <line key={source+target} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={selected === source || selected === target ? 'active' : ''} />;
+        const active = selected === source || selected === target;
+        return a && b && <line key={source+target} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={(smart ? 'smart ' : '') + (active ? 'active' : '')} />;
       })}
       {[...screen.values()].sort((a,b) => b.depth-a.depth).map(({ note, x, y, scale }) => {
         const active = note.id === selected, radius = clamp(3.8 * Math.sqrt(scale), 3, 11);

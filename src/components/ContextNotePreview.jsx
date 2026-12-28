@@ -69,8 +69,8 @@ export default function ContextNotePreview({ note, notes, mobile, onOpen, onEdit
     <div className="ctx-preview-bar"><span><i className="ti ti-file-text" /> Note preview</span>
       <button className="btn btn--icon btn--ghost" aria-label="Close preview" onClick={onClose}><i className="ti ti-x" /></button></div>
     <div className="ctx-preview-scroll"><small>{note.folder || 'Library'}</small><h2>{note.title}</h2>
-      <article className="ctx-prose"><ContextMarkdown content={note.content} onOpen={onOpen} /></article>
-      <NoteConnections note={note} notes={notes} onOpen={onOpen} /></div>
+      <NoteConnections note={note} notes={notes} onOpen={onOpen} hideEmpty />
+      <article className="ctx-prose"><ContextMarkdown content={note.content} onOpen={onOpen} /></article></div>
     <button className="btn btn--accent ctx-edit" onClick={onEdit}><i className="ti ti-pencil" /> Edit note</button>
   </aside>;
 }

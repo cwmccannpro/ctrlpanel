@@ -1,5 +1,25 @@
 import { supabase } from './supabase.js';
 import { normalizeNote } from './noteShape.js';
+import { cleanFolder } from './knowledgeTree.js';
+
+const romanParts = 'i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii xix xx'.split(' ');
+
+function noteSeries(title) {
+  const [heading] = title.normalize('NFKC').toLowerCase().split(/:\s+|\s+[-–—]\s+/, 1);
+  const words = heading.match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+  if (words.length < 2) return null;
+
+  const numbered = words.flatMap((word, index) => /^\d+$/.test(word) ? [{ number: Number(word), index }] : []);
+  const candidates = numbered.length ? numbered : words.flatMap((word, index) => {
+    const number = romanParts.indexOf(word) + 1;
+    return number ? [{ number, index }] : [];
+  });
+  if (candidates.length !== 1) return null;
+  const [{ number, index }] = candidates;
+  if (number < 1 || number > 99) return null;
+  words[index] = '';
+  return { pattern: words.join(' '), number };
+}
 
 export function wikiLinks(content = '') {
   // Code examples are not graph edges.
@@ -12,9 +32,35 @@ export function resolveNote(notes, target) {
     || notes.find(n => n.title.toLowerCase() === key)
     || notes.find(n => (n.aliases || []).some(alias => alias.toLowerCase() === key));
 }
+
+export function smartNoteEdges(notes) {
+  const series = new Map();
+  for (const note of notes) {
+    const folder = cleanFolder(note.folder);
+    if (!note.id || (!folder && !note.project_id)) continue;
+    const part = noteSeries(note.title);
+    if (!part) continue;
+    const scope = JSON.stringify([note.project_id || null, folder, part.pattern]);
+    const siblings = series.get(scope) || new Map();
+    // Multiple notes for a part make that step ambiguous.
+    siblings.set(part.number, siblings.has(part.number) ? null : note.id);
+    series.set(scope, siblings);
+  }
+  const edges = [];
+  for (const siblings of series.values()) {
+    for (const [number, source] of siblings) {
+      const target = siblings.get(number + 1);
+      if (source && target) edges.push({ source, target, smart: true });
+    }
+  }
+  return edges;
+}
+
 export function graphEdges(notes) {
-  return notes.flatMap(n => [...new Set(wikiLinks(n.content).map(t => resolveNote(notes, t)?.id).filter(id => id && id !== n.id))]
+  const explicit = notes.flatMap(n => [...new Set(wikiLinks(n.content).map(t => resolveNote(notes, t)?.id).filter(id => id && id !== n.id))]
     .map(target => ({ source: n.id, target })));
+  const connected = new Set(explicit.flatMap(({ source, target }) => [source + ':' + target, target + ':' + source]));
+  return [...explicit, ...smartNoteEdges(notes).filter(({ source, target }) => !connected.has(source + ':' + target))];
 }
 export async function loadNotes() {
   if (!supabase) throw new Error('Connect Supabase to use Context.');
