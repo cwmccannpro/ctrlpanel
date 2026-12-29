@@ -23,8 +23,6 @@
 - **Tabs**: channels and projects choose theirs too (`ui_preferences.projectTabs`, `PROJECT_TAB_TYPES`); `TabsEditor` is shared.
   Never write `.map(describeTab)`: its second argument is the tab types, not an index.
 - **Studio** (`pages/Studio.jsx`): channel grid (`lib/channelGrid.js`) and the video board. Nothing here posts by itself.
-- **Its own Worker**: https://velvet-ox.cwmccann.pro, `npm run deploy:velvet-ox` (`wrangler.velvet-ox.jsonc`), same database as the live
-  CTRLpanel. It has no cron on purpose: two would run every automation twice. `npm run deploy` still targets the old site.
 - Not built yet: the desktop worker that makes and posts videos, sending, cold email, invoicing, the minimal dashboard.
 - Tests: `tests/velvet.test.mjs`, `tests/velvetKnowledge.test.mjs`.
 

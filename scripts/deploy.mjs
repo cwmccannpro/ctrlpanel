@@ -1,7 +1,6 @@
 // ============================================================
 // Deploy gate:  npm run deploy         build + test + stamp + wrangler deploy
 //               npm run deploy:check   everything except the final wrangler deploy
-//               npm run deploy:velvet-ox   same gate, but to the velvet-ox Worker
 //
 // 1. The git tree must be clean (modified, staged and untracked files all block),
 //    so production always matches a commit you can roll back to or diff against.
@@ -21,7 +20,6 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 process.chdir(root);
 
 const checkOnly = process.argv.includes('--check');
-const config = process.argv.includes('--velvet-ox') ? 'wrangler.velvet-ox.jsonc' : 'wrangler.jsonc';
 const allowDirty = process.env.ALLOW_DIRTY_DEPLOY === '1';
 
 const fail = (message) => {
@@ -82,5 +80,5 @@ if (checkOnly) {
   console.log('--check: skipping wrangler deploy.');
   process.exit(0);
 }
-step('Deploy to Cloudflare', `npx wrangler deploy --config ${config}`);
+step('Deploy to Cloudflare', 'npx wrangler deploy');
 console.log(`\n✔ Deployed ${commit.slice(0, 7)}. Live version: <your domain>/version.json`);
