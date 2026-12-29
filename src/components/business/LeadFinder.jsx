@@ -3,8 +3,16 @@ import { prospectFit } from '../../lib/prospectFit.js';
 import ProspectResearch from './ProspectResearch.jsx';
 import { useAuth } from '../AuthProvider.jsx';
 import { supabase } from '../../lib/supabase.js';
-import { normalize, placeFilter, prospectCsv } from '../../lib/prospects.js';
+import { normalize, placeFilter, prospectCsv, prospectContact } from '../../lib/prospects.js';
+import { businessApi } from '../../lib/businessStore.js';
 import { notifyDataChanged } from '../../lib/useData.js';
+
+function searchSignature({ location, keyword, radius, filter, sort, criteria = {}, minimum = 0 }) {
+  return JSON.stringify([
+    location.lat, location.lon, normalize(keyword), radius, filter, sort, minimum,
+    criteria.site || '', Boolean(criteria.phone), Boolean(criteria.email), Boolean(criteria.researched),
+  ]);
+}
 
 export default function LeadFinder({ business, contacts, offer }) {
   const {settings,updateUiPreferences} = useAuth();
@@ -66,7 +74,13 @@ export default function LeadFinder({ business, contacts, offer }) {
   }
   async function saveSearch() {
     setSaving(true);setError('');
-    try {const id=[center.lat,center.lon,keyword.trim(),radius,filter,sort].join('|');await updateUiPreferences(key,{[id]:query});setStatus('Search saved.');}
+    try {
+      const signature = searchSignature(query);
+      const previous = saved.find(([, search]) => searchSignature(search) === signature);
+      const id = previous?.[0] || crypto.randomUUID();
+      await updateUiPreferences(key, { [id]: query });
+      setStatus('Search saved.');
+    }
     catch {setError('Could not save search.');} finally {setSaving(false);}
   }
   async function saveList() {
@@ -81,10 +95,26 @@ export default function LeadFinder({ business, contacts, offer }) {
     if (!selected.length || saving) return;
     setSaving(true);setError('');
     try {
-      const {data,error} = await supabase.rpc('import_place_leads',{target_business:business.id,places:selected});
+      const {data,error} = await supabase.rpc('import_place_leads',{target_business:business.id,places:selected.map(prospectContact)});
       if(error || !Number.isInteger(data)) throw new Error('Could not import these leads. Your selection is still here.');
       notifyDataChanged('business_contacts');setPicked([]);setStatus(data+' new leads added to the pipeline.');
     } catch(e) {setError(e.message);} finally{setSaving(false);}
+  }
+  async function enrichSelected() {
+    const candidates = selected.filter(p=>p.website && !p.directory).slice(0,25);
+    setSaving(true);setError('');
+    const domains=new Map();
+    let completed=0;
+    try {
+      for(const place of candidates) {
+        const domain=new URL(place.website).hostname.toLowerCase().replace(/^www\./,'');
+        if(!domains.has(domain)) domains.set(domain,await businessApi.enrich(business.id,place.website));
+        const directory=domains.get(domain);
+        setRows(items=>items.map(p=>p.id===place.id ? {...p,directory} : p));
+        completed++;
+      }
+    } catch(e) {setError(e.message);}
+    finally {setStatus(completed+' company records checked. Open a record to choose a contact.');setSaving(false);}
   }
   function exportCsv() {
     const url=URL.createObjectURL(new Blob([prospectCsv(selected.length ? selected : filtered)],{type:'text/csv;charset=utf-8'}));
@@ -110,10 +140,11 @@ export default function LeadFinder({ business, contacts, offer }) {
     <select aria-label="Prospect order" className="select" value={sort} onChange={e=>setSort(e.target.value)}><option value="distance">Nearest first</option><option value="name">Company name</option><option value="fit">Highest fit</option></select>
     <button className="btn" disabled={!shown.length} onClick={()=>setPicked([...new Set([...picked,...shown.map(p=>p.id)])].slice(0,100))}>Select page</button>
     <button className="btn" disabled={!selected.length || saving} onClick={add}>Add {selected.length || ''} to pipeline</button>
+    <button className="btn" disabled={saving || !selected.some(p=>p.website && !p.directory)} onClick={enrichSelected} title="Looks up up to 25 companies using your directory credits">Enrich up to 25 selected</button>
     <button className="btn" disabled={!filtered.length} onClick={exportCsv}>Export CSV</button></div>
     {selected.length>0 && <div className="vx-bar"><input className="input" aria-label="Shortlist name" placeholder="Name this shortlist" maxLength={60} value={listName} onChange={e=>setListName(e.target.value)} /><button className="btn" disabled={!listName.trim() || saving} onClick={saveList}>Save shortlist</button><button className="btn" onClick={()=>setPicked([])}>Clear selection</button></div>}
     {shown.map(p=><div className="vx-row" key={p.id}><input type="checkbox" aria-label={'Select '+p.name} checked={picked.includes(p.id)} disabled={saving || (!picked.includes(p.id) && picked.length>=100)} onChange={()=>setPicked(old=>old.includes(p.id)?old.filter(id=>id!==p.id):[...old,p.id])} />
-      <div><strong>{p.name}</strong>{prospectFit(p,criteria).score !== null && <small title={prospectFit(p,criteria).reasons.join(', ')}> · {prospectFit(p,criteria).score}% fit</small>}<p>{[p.category,p.address,p.distance.toFixed(1)+' mi'].filter(Boolean).join(' · ')}</p><p>{[p.phone,p.email].filter(Boolean).join(' · ')}</p></div>{p.website && <button className="btn" onClick={()=>setInspecting(p)}>{p.research ? 'View research' : 'Research website'}</button>}</div>)}
-    {inspecting && <ProspectResearch place={inspecting} offer={offer} onClose={()=>setInspecting(null)} onSave={next=>setRows(items=>items.map(p=>p.id===next.id?next:p))} />}
+      <div><strong>{p.name}</strong>{prospectFit(p,criteria).score !== null && <small title={prospectFit(p,criteria).reasons.join(', ')}> · {prospectFit(p,criteria).score}% fit</small>}<p>{[p.category,p.address,p.distance.toFixed(1)+' mi'].filter(Boolean).join(' · ')}</p><p>{[p.phone,p.email].filter(Boolean).join(' · ')}</p></div>{p.website && <button className="btn" onClick={()=>setInspecting(p)}>{p.directory ? 'View company contacts' : p.research ? 'View research' : 'Research website'}</button>}</div>)}
+    {inspecting && <ProspectResearch businessId={business.id} place={inspecting} offer={offer} onClose={()=>setInspecting(null)} onSave={next=>setRows(items=>items.map(p=>p.id===next.id?next:p))} />}
     {filtered.length>25 && <div className="vx-bar"><button className="btn" disabled={!index} onClick={()=>setPage(index-1)}>Previous</button><span>Page {index+1} of {Math.ceil(filtered.length/25)}</span><button className="btn" disabled={(index+1)*25>=filtered.length} onClick={()=>setPage(index+1)}>Next</button></div>}</section>;
 }

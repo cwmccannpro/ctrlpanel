@@ -579,6 +579,10 @@ export function createBusinessHandler({ verify = verifyUserToken, database, fetc
     }
     const businessId = method === 'GET' ? url.searchParams.get('business') : body.businessId;
     const business = await getBusiness(user.id, businessId);
+    if (action === 'enrich' && method === 'POST') {
+      const { enrichDomain } = await import('./leadEnrichment.js');
+      return enrichDomain(body.website, user.id, fetcher);
+    }
 
     if (method === 'POST' && ['send', 'review-request', 'google/reply'].includes(action)) requireOutbound();
 

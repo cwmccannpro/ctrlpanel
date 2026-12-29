@@ -21,6 +21,7 @@ create policy studio_owner on public.studio_videos for all to authenticated
   with check (user_id = (select auth.uid()) and exists (
     select 1 from public.projects p where p.id = project_id and p.user_id = (select auth.uid())
   ));
+revoke all on public.studio_videos from public, anon, authenticated;
 grant select, insert, update, delete on public.studio_videos to authenticated;
 create index if not exists studio_videos_owner on public.studio_videos(user_id, project_id);
 
@@ -57,7 +58,7 @@ begin
     )) then continue; end if;
     insert into public.business_contacts (business_id, name, place_id, phone, email, source, notes, tags, email_opt_in, sms_opt_in)
       values (venture.id,label,p->>'id',phone_number,address_email,'Overture Maps',
-        left(concat_ws(E'\n',p->>'address',p->>'website','Overture release ' || (p->>'release'),p->>'sources',p->'research'->>'source',p->'research'->'evidence'->>0,p->>'draft'),6000),
+        left(concat_ws(E'\n',p->>'address',p->>'website','Overture release ' || (p->>'release'),p->>'sources',nullif(concat_ws(' · ',p->>'contact_name',p->>'position',p->>'email_status',p->>'verified_at',p->>'contact_sources'),''),p->'research'->>'source',p->'research'->'evidence'->>0,p->>'draft'),6000),
         array['Prospect'],false,false) returning id into contact;
     insert into public.business_deals (business_id,contact_id,title,source,stage)
       values (venture.id,contact,label,'Overture Maps',coalesce(venture.settings->'stages'->>0,'New lead'));
@@ -66,7 +67,7 @@ begin
   return saved;
 end;
 $$;
-revoke all on function public.import_place_leads(uuid,jsonb) from public;
+revoke all on function public.import_place_leads(uuid,jsonb) from public,anon;
 grant execute on function public.import_place_leads(uuid,jsonb) to authenticated;
 
 -- Capture a task and its calendar block together so an interrupted save cannot orphan either.
@@ -87,7 +88,7 @@ begin
   return saved;
 end;
 $$;
-revoke all on function public.capture_scheduled_task(text,text,date,uuid,text,uuid,timestamptz) from public;
+revoke all on function public.capture_scheduled_task(text,text,date,uuid,text,uuid,timestamptz) from public,anon;
 grant execute on function public.capture_scheduled_task(text,text,date,uuid,text,uuid,timestamptz) to authenticated;
 
 alter table public.business_deals add column if not exists next_step text;

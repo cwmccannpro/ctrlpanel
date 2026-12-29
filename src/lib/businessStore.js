@@ -287,6 +287,7 @@ export async function addBusinessTask(business, project, { title, contact, deal,
 /* ---------------- server calls ---------------- */
 
 export const businessApi = {
+  enrich: (businessId, website) => authApi.post('/business/enrich', { businessId, website }),
   setup: () => authApi.get('/business/setup'),
   run: () => authApi.post('/business/run', {}),
   event: (businessId, type, ids = {}) => authApi.post('/business/event', { businessId, type, ...ids }),

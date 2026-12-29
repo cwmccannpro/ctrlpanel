@@ -90,6 +90,42 @@ test('rehearse schema and restore in memory', async t => {
     await db.exec('reset role');
   });
 
+  await t.test('pair one channel, claim once, reject stale work and release the preview for review', async () => {
+    await signIn(owner);
+    const key = 'example-local-worker-secret';
+    const video = await value("insert into studio_videos(project_id,title,script) values($1,'Trial','First script') returning id",[project]);
+    await query("insert into studio_devices(project_id,key_hash) values($1,encode(sha256(convert_to($2,'UTF8')),'hex'))",[project,key]);
+    const queue = () => query('select queue_studio_render($1)',[video]);
+    const worker = (action, lease=null, result=null, token=key) =>
+      value('select studio_worker($1,$2,$3,$4,$5,$6)',[project,token,action,video,lease,result]);
+    await signIn(second);
+    await assert.rejects(queue());
+    assert.deepEqual(await query('select last_seen from studio_devices'),[]);
+    await signIn(owner);
+    await queue();
+    await db.exec("reset role; reset request.jwt.claim.sub; set role anon");
+    await assert.rejects(worker('poll',null,null,'wrong'),/disconnected/i);
+    const first = await worker('poll');
+    assert.equal(first.script,'First script');
+    assert.equal(await worker('poll'),null);
+    await signIn(owner);
+    await query("update studio_videos set script='Revised' where id=$1",[video]);
+    assert.equal(await worker('complete',first.lease,'stale'),false);
+    await queue();
+    const next = await worker('poll');
+    const sample = Buffer.concat([Buffer.from([0,0,0,24]),Buffer.from('ftypisom'),Buffer.alloc(24)]).toString('base64');
+    assert.equal(await worker('complete',next.lease,sample),true);
+    assert.equal(await value('select stage from studio_videos where id=$1',[video]),'Needs approval');
+    assert.equal(await value('select preview from studio_render_jobs where video_id=$1',[video]),sample);
+    await assert.rejects(worker('complete',next.lease,sample));
+    await signIn(second);
+    assert.deepEqual(await query('select preview from studio_render_jobs'),[]);
+    await signIn(owner);
+    await query('delete from studio_devices where project_id=$1',[project]);
+    await assert.rejects(worker('poll'),/disconnected/i);
+    await db.exec('reset role');
+  });
+
   await t.test('replay the schema on saved fixtures without changing any row', async () => {
     const before = await snapshot(db);
     await db.exec(schema);

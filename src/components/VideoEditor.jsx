@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import Modal from './shared/Modal.jsx';
+import { RenderControls } from './StudioWorker.jsx';
+import { notifyDataChanged } from '../lib/useData.js';
 import { videoChanges, videoStages } from '../lib/studio.js';
 
 export default function VideoEditor({ video, onClose, onSave }) {
@@ -17,6 +19,8 @@ export default function VideoEditor({ video, onClose, onSave }) {
   return <Modal title="Production details" onClose={busy ? undefined : onClose}><form className="vx-page" onSubmit={save}>
     <label className="field">Title<input className="input" maxLength={200} required {...field('title')} /></label>
     <label className="field">Script<textarea className="input" rows={6} {...field('script')} /></label>
+    <RenderControls video={video} canQueue={draft.script===video.script && draft.title===video.title && draft.stage===video.stage && ['Idea','Script','Making','Needs approval'].includes(video.stage)}
+      onQueued={()=>{notifyDataChanged('studio_videos');onClose();}} />
     <label className="field">Preview link<input className="input" type="url" {...field('preview_url')} /></label>
     <label className="field">Stage<select aria-label="Stage" className="select" {...field('stage')}>{videoStages.map(s => <option key={s}>{s}</option>)}</select></label>
     <label className="field">Posting time<input className="input" type="datetime-local" {...field('scheduled_at')} /></label>

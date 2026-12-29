@@ -164,7 +164,7 @@ export default function Today() {
       const preview = httpsLink(card.video.preview_url);
       return card.kind === 'late'
         ? [{ label: 'Mark posted', title: 'Add the post link', run: () => setEditor({ ...card, video: { ...card.video, stage: 'Posted' } }) }, { label: 'Reschedule', run: () => setEditor({ type: 'approve', videos: [card.video], reschedule: true }) }]
-        : [{ label: 'Approve', run: () => setEditor({ type: 'approve', videos: [card.video] }) }, ...(preview ? [{ label: 'Watch', href: preview }] : []),
+        : [{ label: 'Approve', run: () => setEditor({ type: 'approve', videos: [card.video] }) }, ...(card.video.rendered_preview ? [{ label: 'Watch', run: () => edit(card) }] : preview ? [{ label: 'Watch', href: preview }] : []),
           { label: 'Request changes', run: () => setEditor({ type: 'feedback', video: card.video }) }, { label: 'Reject', title: 'Moves it back to Ideas', run: () => run(() => patchVideos([card.video], () => ({ stage: 'Idea', scheduled_at: null }))) }];
     }
     if (card.type === 'rule') return [{ label: 'Save', run: () => run(() => settleRule(card, card.next)) }, { label: 'Edit', run: () => edit(card) }, { label: 'Ignore', run: () => run(() => settleRule(card, null)) }];

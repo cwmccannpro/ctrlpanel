@@ -45,7 +45,17 @@ export function placeRecord(props,coords,query) {
     address:[address.freeform,address.locality,address.region,address.postcode,address.country].filter(Boolean).join(', ')};
 }
 export function prospectCsv(rows) {
-  const fields=['name','category','address','phone','website','email','distance','id','release','sources'];
+  const fields=['name','category','address','phone','website','email','contact_name','position','email_status','verified_at','contact_sources','distance','id','release','sources'];
   const cell=v=>{let s=String(v??'');if (/^[\s]*[=+@-]/.test(s)) s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
-  return [fields.join(','),...rows.map(r=>fields.map(k=>cell(r[k])).join(','))].join('\r\n');
+  return [fields.join(','),...rows.map(row=>{
+    const enriched=prospectContact(row);
+    return fields.map(k=>cell(enriched[k])).join(',');
+  })].join('\r\n');
+}
+
+export function prospectContact(place) {
+  const person=place.directory?.contacts?.find(c=>c.email===place.email);
+  if(!person) return place;
+  return {...place,contact_name:person.name,position:person.position,email_status:person.verification,
+    verified_at:person.verifiedAt,contact_sources:person.sources.join(' ')};
 }

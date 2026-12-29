@@ -5,6 +5,7 @@ import { useWorkspace } from '../components/WorkspaceProvider.jsx';
 import ChannelGrid from '../components/ChannelGrid.jsx';
 import StudioSchedule from '../components/StudioSchedule.jsx';
 import VideoEditor from '../components/VideoEditor.jsx';
+import { StudioComputer } from '../components/StudioWorker.jsx';
 import { channelGrid } from '../lib/channelGrid.js';
 import { workspacePath } from '../lib/projectRoutes.js';
 import { socialSections } from '../lib/socialPlatforms.js';
@@ -41,6 +42,7 @@ export default function Studio() {
       {selected && <><input className="input vx-search" value={idea} maxLength={200} aria-label="Video idea" placeholder={`Video idea for ${selected.name}`} onChange={(e) => setIdea(e.target.value)} />
         <button className="btn" disabled={!idea.trim() || busy}>Add idea</button><Link className="btn btn--ghost" to={workspacePath(selected, 'context')}>Its rules</Link></>}
     </form>
+    {selected && <StudioComputer key={selected.id} project={selected} />}
     {videos.error && !videos.rows.length ? <div className="vx-sheet" role="alert">Your videos could not load. <button className="btn" onClick={videos.reload}>Retry</button></div> : videos.loading && !videos.rows.length ? <p role="status">Loading videos…</p>
       : <div className="vx-stages">{videoStages.map((stage) => { const list = rows.filter((v) => v.stage === stage); return <section className="vx-sheet" key={stage} aria-label={stage}><h2>{stage} <span>{list.length}</span></h2>
         {list.map((v) => <div key={v.id} className="vx-video">
