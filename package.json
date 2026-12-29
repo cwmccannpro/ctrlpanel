@@ -16,6 +16,7 @@
     "vault:watch": "node tools/ctrlpanel-vault-sync.mjs --watch",
     "deploy": "node scripts/deploy.mjs",
     "deploy:check": "node scripts/deploy.mjs --check",
+    "deploy:velvet-ox": "node scripts/deploy.mjs --velvet-ox",
     "cf:dev": "npm run build && npx wrangler dev"
   },
   "dependencies": {
