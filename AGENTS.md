@@ -23,8 +23,21 @@
 - **Tabs**: channels and projects choose theirs too (`ui_preferences.projectTabs`, `PROJECT_TAB_TYPES`); `TabsEditor` is shared.
   Never write `.map(describeTab)`: its second argument is the tab types, not an index.
 - **Studio** (`pages/Studio.jsx`): channel grid (`lib/channelGrid.js`) and the video board. Nothing here posts by itself.
+- **Its own Worker**: https://velvet-ox.cwmccann.pro, `npm run deploy:velvet-ox` (`wrangler.velvet-ox.jsonc`), same database as the live
+  CTRLpanel. It has no cron on purpose: two would run every automation twice. `npm run deploy` still targets the old site.
 - Not built yet: the desktop worker that makes and posts videos, sending, cold email, invoicing, the minimal dashboard.
 - Tests: `tests/velvet.test.mjs`, `tests/velvetKnowledge.test.mjs`.
+
+## Public landing page (2026-12-29)
+- `/` for signed-out visitors: `pages/Landing.jsx`, parts in `components/landing/`, styles `landing.css` (shell) and
+  `landingDemos.css`. Sections: day plan + quick send + inbox, Business sidebar, pipeline, automations, Studio, Life, questions.
+- The demos run the app's real rules through `lib/landingDemo.js` (capture syntax, free slots, starter workflows) on made-up people.
+  Nothing is saved or sent. Workflows that text or email say they are paused while `BUSINESS_OUTBOUND_ENABLED` is off; keep that.
+- **3D is only for the load animation** (`Intro.jsx`, owner's rule): a short video whose last frame matches the logo, which then
+  shrinks into the header. Once per browser session, skippable, and skipped for reduced motion, data saver and `#section` links.
+- Logo: `src/assets/brand/`. `tools/brand/bull.mjs` holds its shape for both the SVGs (`build-mark.mjs`) and the video
+  (`build-intro.mjs`, needs Blender, EffectCraft and ffmpeg). Change the shape there, then rebuild both or the handover will jump.
+- Tests: `tests/landing.test.mjs`.
 
 ## Short top bar + pinned links (2026-12-27)
 - The top bar is one 40px line (46px on phones/touch): name, date and time, pinned links, search, account. Keep it one line.

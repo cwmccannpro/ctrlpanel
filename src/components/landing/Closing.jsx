@@ -1,51 +1,39 @@
-import { useEffect, useRef } from 'react';
-import liquidType from '../../assets/moments/liquid-type/moment.js';
-import Arrow from './Arrow.jsx';
+import Brand from './Brand.jsx';
 import GetStarted from './GetStarted.jsx';
+import mark from '../../assets/brand/velvet-ox.svg';
 
-const questions = [
-  ['Who is Velvet Ox for?', 'Velvet Ox is a personal workspace. Each account has its own dashboard, tasks and notes. There are no shared boards or team invitations.'],
-  ['Can I change my dashboard?', 'Yes. Choose Customize to add panels, move them around and save up to eight layouts. Switch between layouts as your day changes.'],
-  ['Do I need to connect my calendar?', 'No. You can plan your day in Velvet Ox alone. Connect Google Calendar or iCloud when you want to see those events alongside your tasks.'],
-  ['Can I use it on my phone?', 'Yes. Open Velvet Ox in your mobile browser and sign in with the same account. You can also add it to your home screen.'],
+const QUESTIONS = [
+  ['Who is Velvet Ox for?', 'One person with a lot to carry: a business or two, a few channels and a life around them. Each account is private. There are no shared boards or team seats.'],
+  ['What can I connect?', 'Gmail, Outlook, Instagram, Messenger and a Twilio number for the inbox. Google Calendar, iCloud and calendar links for your day. YouTube, Instagram and X for your numbers. Everything is optional.'],
+  ['Does it send messages or post for me?', 'Not on its own. The inbox is for reading, and replies open in the app they came from. Texts and emails from workflows are switched off in this release. Studio tracks your videos but never posts one by itself.'],
+  ['Can I use it on my phone?', 'Yes. Open it in your phone’s browser and sign in with the same account. You can add it to your home screen, too.'],
 ];
 
 export default function Closing() {
-  const word = useRef(null);
-  useEffect(() => {
-    const ripple = liquidType(word.current, { strength: 0.45 }, {
-      reduced: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
-      coarse: () => matchMedia('(pointer: coarse)').matches,
-      clamp: (n, min = 0, max = 1) => Math.min(max, Math.max(min, n)),
-    });
-    return ripple.destroy;
-  }, []);
-
   return (
-    <section className="lp-close" id="faq">
-      <div className="wrap lp-width">
-        <div className="lp-faq">
+    <>
+      <section className="lp-section lp-width lp-faq" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Before you start</h2>
+        <div>
+          {QUESTIONS.map(([question, answer]) => (
+            <details key={question} name="faq">
+              <summary>{question}<i className="ti ti-plus" aria-hidden="true" /></summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+      <section className="lp-close" aria-labelledby="close-title">
+        <div className="lp-width">
           <div>
-            <h2>Questions<span>.</span></h2>
+            <h2 id="close-title">Let the ox pull.</h2>
+            <p>Create your account, choose what you want to keep track of and start with today.</p>
             <GetStarted />
           </div>
-          <div>
-            {questions.map(([question, answer]) => (
-              <details key={question} name="faq">
-                <summary>{question}<span aria-hidden="true" /></summary>
-                <p>{answer}</p>
-              </details>
-            ))}
-          </div>
+          <img src={mark} width="744" height="752" alt="" loading="lazy" />
         </div>
-        <footer className="closing">
-          <div ref={word} className="lp-word mo-lt__type" data-moment="liquid-type" aria-hidden="true">Velvet Ox</div>
-          <div className="lp-foot">
-            <span>Velvet Ox</span>
-            <a href="#overview">Back to top <Arrow direction="up" /></a>
-          </div>
-        </footer>
-      </div>
-    </section>
+      </section>
+      <footer className="lp-foot lp-width"><Brand /><a className="lp-quiet" href="#top">Back to top</a></footer>
+    </>
   );
 }
