@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { glassBackground, GLASS_BACKGROUNDS, lensMap } from '../src/lib/glass.js';
+import { glassBackground, glassClarity, GLASS_BACKGROUNDS, lensMap } from '../src/lib/glass.js';
 
 test('each saved background maps to one of the built-in workspace and picker styles', () => {
   const styles = readFileSync(new URL('../src/styles/glass.css', import.meta.url), 'utf8');
@@ -34,4 +34,10 @@ test('drag lens bends inward on all four sides and leaves the center neutral', (
 test('pill radii clamp to the short dimension without stretching the end caps', () => {
   assert.deepEqual(lensMap(180, 36, 999), lensMap(180, 36, 18));
   assert.deepEqual([...lensMap(1, 1, 0)], [128, 128, 0, 255]);
+});
+
+test('translucency keeps a saved 0 to 100 and falls back to the original finish', () => {
+  for (const value of [0, 50, 100]) assert.equal(glassClarity({ translucency: value }), value);
+  for (const value of [undefined, null, -1, 101, NaN, '80', {}]) assert.equal(glassClarity({ translucency: value }), 50);
+  assert.equal(glassClarity(), 50);
 });

@@ -215,3 +215,19 @@
   .app-topbar .account-photo { width: 40px; }
   .app-topbar .topbar-search { min-width: 40px; }
 }
+
+/* With a mouse, a row's options button waits for hover or focus, so names get the full width.
+   Touch screens have no hover and keep it visible. */
+@media (hover: hover) {
+  .app-shell .sidebar :is(.nav-section-row, .project-nav-item) { position: relative; }
+  .app-shell .sidebar .project-nav-item > a:first-child { grid-column: 1 / -1; grid-row: 1; padding-right: 10px; }
+  .app-shell .sidebar .project-nav-item > button { grid-column: 2; grid-row: 1; }
+  .app-shell .sidebar .nav-section-row > button { position: absolute; right: 2px; }
+  .app-shell .sidebar :is(.nav-section-row, .project-nav-item) > button {
+    z-index: 1; opacity: 0; background: transparent; transition: opacity var(--transition), color var(--transition);
+  }
+  .app-shell .sidebar :is(.nav-section-row, .project-nav-item):is(:hover, :focus-within) > button,
+  .app-shell .sidebar :is(.nav-section-row, .project-nav-item) > button[aria-expanded=true] { opacity: 1; }
+  .app-shell .sidebar .nav-section-row:is(:hover, :focus-within, :has(> button[aria-expanded=true])) > .nav-item,
+  .app-shell .sidebar .project-nav-item:is(:hover, :focus-within, :has(> button[aria-expanded=true])) > a:first-child { padding-right: 36px; }
+}

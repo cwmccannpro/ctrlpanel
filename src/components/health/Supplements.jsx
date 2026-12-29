@@ -77,7 +77,7 @@ export default function Supplements({ embedded = false, overview }) {
   return <>
     {overview ? <div className="health-stack">
       <div className="health-status">
-        <strong>{error ? 'Unavailable' : loading ? 'Loading…' : enabled.filter(s => taken.has(s.id)).length + '/' + enabled.length + ' taken'}</strong>
+        <strong>{error ? 'Unavailable' : loading ? 'Loading…' : enabled.length ? enabled.filter(s => taken.has(s.id)).length + '/' + enabled.length + ' taken' : ''}</strong>
         <button className="btn btn--sm" onClick={() => setEditing({ timing: 'Morning' })} aria-label="Add supplement"><i className="ti ti-plus" /> Add</button>
       </div>
       {enabled.length ? <SummaryRows label="supplements">{enabled.map(s =>

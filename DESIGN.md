@@ -31,6 +31,9 @@ neutral text, hairline edges, and one accent. Values above are the default theme
   (`--accent`, `--red`…) are for fills, borders and charts, because they fail contrast as text in some themes.
 - **Text on the accent** uses `--accent-fill` behind `--on-accent`. `accentFill()` in `lib/helpers.js` works the pair out
   for each accent: white on deep ones, dark ink on bright ones such as teal and gold.
+- **Glass sheets** are filled by `--sheet-fill` and blurred by a `::before` layer in `glass.css`. Add a new page sheet to
+  both lists, never `backdrop-filter` on the sheet itself, which would trap any dialog opened inside it. The owner sets how
+  see-through sheets are, from 0 to 100, so check text at both ends.
 - **Dividers over glass** are translucent (`--border` is redefined under `.has-glass`). Opaque dark lines turn black there.
 - A project's own colour appears in its icon, mixed by `--hue-mix`. Colour is never the only signal.
 

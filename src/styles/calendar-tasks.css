@@ -50,7 +50,7 @@
 .wk-load::after{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--load,0) * 100%);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 35%,transparent),var(--accent));border-radius:0 2px 2px 0;transition:width 300ms ease}
 
 /* ---- Compact (dashboard Day Plan) ---- */
-.wk--compact{min-width:0;--gutter:40px}
+.wk--compact{min-width:0;--gutter:46px}.wk--compact .wk-hours span{right:7px}
 .wk--compact .wk-hours span{font-size:11px;right:7px}
 .wk--compact .wk-event strong{font-size:11px}
 

@@ -575,6 +575,9 @@ background (`lib/glass.js` + `glass.css`, artwork in `src/assets/*.svg`) sits be
 the inline script in `index.html`, and a light one must join the light-theme `:is(…)` lists in both CSS files.
 A new background needs `--veil-dark` / `--veil-light`: the tint that keeps secondary text at 4.5:1 on its
 brightest pixel under dark themes and its darkest under light ones. Keep artwork smooth: no paper or weave texture.
+**Glass translucency** (Settings → Appearance, `GlassClarity.jsx`): `ui_preferences.appearance.translucency`, 0–100, 50 by
+default, no migration. `App.jsx` puts it on the root as `--clear`; `glass.css` derives sheet fill, blur and text mixes from it.
+The limits there keep text at 4.5:1 at every setting, so re-measure if you change them. Drive and the book reader are outside it.
 
 ## API Surface (`/api/*` — identical in Express and the Worker)
 - `GET  /api/health`

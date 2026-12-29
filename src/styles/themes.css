@@ -252,7 +252,7 @@
   /* Content panels that use --glass stay near-solid so their text is readable. */
   --glass: rgba(255, 255, 255, 0.9);
   /* Chrome glass recipe (only used by the rules below). */
-  --glass-fill: rgba(255, 255, 255, 0.4);
+  --glass-fill: rgba(255, 255, 255, calc(.8 - var(--clear, 50) * .008));
   --glass-fill-strong: rgba(255, 255, 255, 0.72);
   --glass-blur: blur(24px) saturate(180%);
   --glass-edge: rgba(255, 255, 255, 0.7);
@@ -280,7 +280,8 @@
     var(--bg-base);
   background-size: 160px 160px, auto, auto, auto, auto, auto, auto, auto;
 }
-/* The app-wide glass (glass.css) reads these: keep every content sheet solid white. */
+/* The app-wide glass (glass.css) reads these: every content sheet is solid white
+   unless the owner raises Glass translucency past its usual setting. */
 :root[data-theme='glass'] .app-shell,
 :root[data-theme='glass'] .app-shell.has-glass {
   --sheet-fill: var(--bg-surface);

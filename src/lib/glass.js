@@ -28,6 +28,13 @@ export function glassBackground(appearance) {
   return GLASS_BACKGROUNDS.find(({ id }) => id === appearance?.background)?.id ?? 'aurora';
 }
 
+/** How see-through the glass is, 0 (nearly solid) to 100 (clearest). 50 is the original finish. */
+export function glassClarity(appearance) {
+  const value = appearance?.translucency;
+  return typeof value === 'number' && value >= 0 && value <= 100 ? value : 50;
+}
+export const applyClarity = (value) => document.documentElement.style.setProperty('--clear', value);
+
 // Encode a rounded lens as the red/green offsets used by feDisplacementMap.
 // Sampling inward pulls a narrow strip of the scene around each curved edge.
 // Neutral pixels in the middle leave the backdrop undistorted.

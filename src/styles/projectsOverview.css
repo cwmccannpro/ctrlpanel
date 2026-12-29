@@ -21,7 +21,8 @@
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0;
   border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-surface); overflow: hidden;
 }
-.projects-kpis > div { padding: 12px 16px; border-right: 1px solid var(--border); min-width: 0; }
+/* Reversed so the number leads and its name sits under it, while the markup keeps term, then value. */
+.projects-kpis > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 12px 16px; border-right: 1px solid var(--border); min-width: 0; }
 .projects-kpis > div:last-child { border-right: 0; }
 .projects-kpis dt { font-size: 11px; color: var(--text-secondary); }
 .projects-kpis dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; letter-spacing: -.5px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
@@ -90,13 +91,17 @@
 .plist-item.is-selected { background: var(--accent-dim); }
 .row-delete { color: var(--text-muted); }
 .row-delete:hover, .row-delete:focus-visible { color: var(--red-text); }
+@media (hover: hover) {
+  .plist-item .row-delete { opacity: 0; transition: opacity var(--transition), color var(--transition); }
+  .plist-item:is(:hover, :focus-within, .is-selected) .row-delete { opacity: 1; }
+}
 .pselection { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
 .pselection > span { margin-right: auto; }
 .pdelete-names { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; padding: 0; max-height: 220px; overflow-y: auto; list-style: none; font-size: 14px; }
 .pdelete-names li { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .pdelete-check { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
 .plist-name-text { display: flex; flex-direction: column; min-width: 0; }
-.plist-title { font-size: 14px; font-weight: 500; color: var(--text-primary); overflow-wrap: anywhere; }
+.plist-title { font-size: 14px; font-weight: 500; color: var(--text-primary); overflow-wrap: break-word; }
 .plist-desc { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plist-signals { display: flex; align-items: center; gap: 8px; }
 .plist-muted { font-size: 12px; color: var(--text-secondary); }
@@ -228,7 +233,7 @@
   border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-surface); overflow: hidden;
 }
 .pglance dl { display: flex; align-items: stretch; flex-wrap: wrap; flex: 1; min-width: 0; margin: 0; }
-.pglance dl > div { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 9px 16px; border-right: 1px solid var(--border); min-width: 0; }
+.pglance dl > div { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; padding: 9px 16px; border-right: 1px solid var(--border); min-width: 0; }
 .pglance dl > div:last-child { border-right: 0; }
 /* The whole cell is the click target. */
 .pglance-stat a { color: inherit; text-decoration: none; }
@@ -301,7 +306,10 @@
   }
   .projects-header .projects-tools { display: contents; }
   .projects-header h1 { grid-column: 1 / 3; }
-  .projects-tools > .btn { grid-area: 1 / 3; }
+  .projects-tools > :is(.btn, .pmenu) { grid-area: 1 / 3; }
+  .projects-tools > .segmented:first-child { grid-column: 1 / -1; }
+  .projects-tools > .segmented:first-child button { flex: 1; }
+  .projects-search kbd { display: none; }
   .projects-tools .projects-search { grid-column: 1 / -1; }
   .projects-tools .projects-sort { grid-column: 2 / -1; }
   .projects-tools :is(.projects-sort .select,.projects-search .input) { width: 100%; min-width: 0; }

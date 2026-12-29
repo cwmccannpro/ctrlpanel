@@ -132,8 +132,8 @@ export default function KnowledgeGraph({ notes, allNotes = notes, selected, onSe
         </g>;
       })}
     </svg>
-    {!notes.length && <div className="ctx-first"><i className="ti ti-sparkles ctx-first-icon" />
-      <h2>{loading ? 'Opening your constellation' : error ? 'Network unavailable' : 'Your constellation'}</h2>
+    {!notes.length && <div className="ctx-first"><i className={`ti ${error && !loading ? 'ti-cloud-off' : 'ti-topology-star-3'} ctx-first-icon`} aria-hidden="true" />
+      <h2>{loading ? 'Loading your notes' : error ? 'Notes did not load' : 'No notes yet'}</h2>
       {!loading && !error && <><p>Each note is a star. Link notes to connect them.</p><button className="btn btn--accent" onClick={onCreate}><i className="ti ti-plus" /> Create your first note</button></>}
     </div>}
     <div className="ctx-flight"><Control icon="minus" label="Fly out" onClick={() => fly(1.24)} /><Control icon="plus" label="Fly in" onClick={() => fly(1/1.24)} />

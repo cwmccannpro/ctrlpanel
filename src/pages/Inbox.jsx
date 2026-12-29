@@ -102,6 +102,8 @@ export default function Inbox() {
   const visible = filterInbox(messages, { account, unread, search });
   const active = visible.find(m => messageKey(m) === selected);
   const accounts = status?.accounts || [];
+  // Nothing connected (or nothing known yet): one message fills the page, with no empty reader beside it.
+  const blank = !accounts.length && !messages.length;
   return <div className="inbox-page">
     <h1 className="sr-only">Inbox</h1>
     {callbackNotice && <p className="inbox-notice" role="status">{callbackNotice}</p>}
@@ -114,18 +116,19 @@ export default function Inbox() {
         <button className="btn" disabled={loading || !!connecting} onClick={() => reconnect && affected ? connect(affected.provider, affected.id) : refresh()}>{connecting === problem.account ? 'Connecting…' : reconnect ? 'Reconnect' : 'Retry'}</button></div>;
     })}
     <div className="inbox-workspace">
-      <div className="inbox-toolbar"><div className="inbox-tabs" role="group" aria-label="Message filter">
-        <button aria-pressed={!unread} onClick={() => setUnread(false)}>All messages</button><button aria-pressed={unread} onClick={() => setUnread(true)}>Unread</button></div>
-        <label className="inbox-search"><i className="ti ti-search" aria-hidden="true" /><input aria-label="Search loaded messages" placeholder="Search loaded messages" value={search} onChange={e => setSearch(e.target.value)} /></label>
-        <label className="inbox-account-select"><span className="sr-only">Filter by account</span><select value={account} onChange={e => setAccount(e.target.value)}><option value="all">All accounts</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.address}</option>)}</select></label>
+      <div className="inbox-toolbar"><div className="segmented" role="group" aria-label="Message filter">
+        <button type="button" className={unread ? '' : 'active'} aria-pressed={!unread} onClick={() => setUnread(false)}>All messages</button><button type="button" className={unread ? 'active' : ''} aria-pressed={unread} onClick={() => setUnread(true)}>Unread</button></div>
+        <label className="inbox-search"><i className="ti ti-search" aria-hidden="true" /><input className="input" type="search" aria-label="Search loaded messages" placeholder="Search loaded messages" value={search} onChange={e => setSearch(e.target.value)} /></label>
+        <label className="inbox-account-select"><span className="sr-only">Filter by account</span><select className="select" value={account} onChange={e => setAccount(e.target.value)}><option value="all">All accounts</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.address}</option>)}</select></label>
         <div className="inbox-actions"><button className="btn" disabled={loading} onClick={refresh}><i className="ti ti-refresh" /> {loading ? 'Refreshing…' : 'Refresh'}</button>
           </div>
       </div>
-      <div className={`inbox-columns${active ? ' has-selection' : ''}`}>
+      <div className={`inbox-columns${active ? ' has-selection' : ''}${blank ? ' is-blank' : ''}`}>
         <section className="inbox-list" aria-label="Messages" aria-busy={loading}>
-          <div className="inbox-list-caption"><span>{visible.length} loaded {visible.length === 1 ? 'message' : 'messages'}</span>{updated && <span>Checked {updated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>}</div>
+          {!blank && <div className="inbox-list-caption"><span>{visible.length} loaded {visible.length === 1 ? 'message' : 'messages'}</span>{updated && <span>Checked {updated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>}</div>}
           {loading && !messages.length ? <div className="inbox-empty" role="status"><i className="ti ti-inbox" /><p>Loading your inbox…</p></div>
-            : !accounts.length ? <div className="inbox-empty"><i className="ti ti-inbox" /><h2>Your conversations start here</h2><p>Connect your email, Instagram, Facebook Pages and SMS numbers directly to CTRLpanel.</p><button className="btn" onClick={() => setConnections(true)}>Connect an account</button></div>
+            : error && !accounts.length ? <div className="inbox-empty"><i className="ti ti-cloud-off" aria-hidden="true" /><h2>Messages did not load</h2><p>Your connected accounts have not changed.</p></div>
+            : !accounts.length ? <div className="inbox-empty"><i className="ti ti-inbox" aria-hidden="true" /><h2>No accounts connected</h2><p>Connect email, Instagram, a Facebook Page or an SMS number to read its messages here.</p><button className="btn btn--accent" onClick={() => setConnections(true)}>Connect an account</button></div>
               : !visible.length ? <div className="inbox-empty"><i className="ti ti-mail-opened" /><h2>{search || unread || account !== 'all' ? 'No matching messages' : errors.length ? 'Messages unavailable' : 'No recent messages'}</h2><p>{errors.length ? 'Check the connection errors above and retry.' : 'Refresh to check for new mail or change your filters.'}</p>{(search || unread || account !== 'all') && <button className="btn" onClick={() => { setSearch(''); setUnread(false); setAccount('all'); }}>Clear filters</button>}</div>
                 : visible.map(message => <button key={messageKey(message)} className={`inbox-row${message.unread ? ' is-unread' : ''}${messageKey(message) === selected ? ' is-selected' : ''}`} aria-pressed={messageKey(message) === selected} onClick={() => setSelected(messageKey(message))}>
                   <span className="inbox-avatar" aria-hidden="true">{message.sender.trim().slice(0, 1).toUpperCase()}</span>
@@ -135,7 +138,7 @@ export default function Inbox() {
                 </button>)}
           {accounts.length > 0 && <p className="inbox-feed-note">Latest 20 emails, texts or conversations per account. Search covers loaded messages. Unread includes only accounts that report read status. Refresh checks every connected account.</p>}
         </section>
-        {active ? <MessageReader key={messageKey(active)} message={active} onBack={() => setSelected(null)} onReconnect={connect} /> : <div className="inbox-reader inbox-reader-empty"><i className="ti ti-mail-opened" /><h2>A little space to read</h2><p>Select a message to read it here.</p><span className="inbox-muted">Replies and attachments open in the original app.</span></div>}
+        {active ? <MessageReader key={messageKey(active)} message={active} onBack={() => setSelected(null)} onReconnect={connect} /> : !blank && <div className="inbox-reader inbox-reader-empty"><i className="ti ti-mail-opened" aria-hidden="true" /><h2>No message selected</h2><p>Select a message to read it here.</p><span className="inbox-muted">Replies and attachments open in the original app.</span></div>}
       </div>
     </div>
     {connections && <InboxConnections status={status} problems={errors} checking={loading} checked={!!updated && !error} connecting={connecting} error={connectionError} onConnect={connect} onClose={() => setConnections(false)} onChanged={refresh} />}

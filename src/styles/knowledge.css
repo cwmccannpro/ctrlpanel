@@ -117,7 +117,7 @@
 .ctx-live-dot { width:7px; height:7px; border-radius:50%; background:color-mix(in srgb,var(--accent) 65%,white); box-shadow:0 0 12px var(--accent); }
 .ctx-first { position:absolute; left:50%; top:48%; transform:translate(-50%,-50%); width:min(94%,520px); text-align:center; pointer-events:none; }
 .ctx-first-icon { font-size:36px; color:color-mix(in srgb,var(--accent) 45%,white); filter:drop-shadow(0 0 15px var(--accent)); }
-.ctx-first h2 { font:400 clamp(32px,4.5vw,66px)/1.15 Georgia,serif; letter-spacing:-.055em; margin:16px 0 10px; color:var(--starlight); }
+.ctx-first h2 { font:600 22px/1.25 var(--font); letter-spacing:-.02em; margin:12px 0 6px; color:var(--starlight); }
 .ctx-first p { color:var(--sky-secondary); font-size:13px; }
 .ctx-first .btn { margin:24px auto 0; pointer-events:auto; }
 .ctx-flight { position:absolute; left:50%; bottom:20px; transform:translateX(-50%); display:flex; align-items:center; border:1px solid #ffffff28; border-radius:12px; padding:4px; background:#101520dc; backdrop-filter:blur(12px); }
@@ -133,7 +133,7 @@
 .ctx-preview-bar,.ctx-doc-bar { padding:8px 14px; border-bottom:1px solid var(--border); min-height:44px; }
 .ctx-preview-bar span,.ctx-doc-bar span,.ctx-properties summary { color:var(--text-secondary); font-size:12px; }
 .ctx-preview-scroll { flex:1; overflow:auto; padding:24px 20px; overflow-wrap:anywhere; }
-.ctx-preview-scroll>h2 { margin:8px 0 19px; font:500 28px/1.15 Georgia,serif; }
+.ctx-preview-scroll>h2 { margin:8px 0 19px; font:600 24px/1.25 var(--font); letter-spacing:-.02em; text-wrap:balance; }
 .ctx-prose,.ctx-formatted-block { line-height:1.7; font-size:14px; }
 .ctx-preview .kb-connections { min-height:0; max-height:none; margin-bottom:18px; padding:0; border:0; background:transparent; font-size:12px; }
 .ctx-preview .kb-connections strong { color:var(--text-secondary); font-size:10px; }
@@ -190,7 +190,7 @@
   .ctx-preview-scroll { padding:12px 16px; } .ctx-preview-scroll>h2 { margin:4px 0 10px; }
   .ctx-edit { margin:6px 12px; } .ctx-flight button { width:37px; height:40px; }
   .ctx-stage:has(.ctx-preview) .ctx-scene { height:calc(100% - var(--ctx-preview-block)); }
-  .ctx-first h2 { font-size:38px; } .ctx-map-heading { top:16px; left:14px; }
+  .ctx-map-heading { top:16px; left:14px; }
   .ctx-format { padding:3px; } .ctx-format-tools button { width:31px; }
   .kb-tree-search input,.kb-properties .input,.ctx-folder-form input { font-size:16px; }
   .kb-tree-folder,.kb-tree-folder-main,.kb-tree-note { min-height:40px; height:auto; }

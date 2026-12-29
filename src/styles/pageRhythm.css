@@ -1,0 +1,14 @@
+/* One title row for every page: same height, same offset, so the title stays put between pages.
+   Loaded last. Phones stack their headers, so this starts above the phone width. */
+@container workspace (min-width: 761px) {
+  .app-shell :is(.page-header:has(> .page-title, > div > .page-title), .health-header, .fin-header, .calendar-toolbar,
+    .room-page-head, .read-library-header, .crm-page-toolbar, .board-toolbar, .ctx-header) {
+    min-height: 46px; padding-block: 0; align-items: center;
+  }
+  .app-shell :is(.health-header, .fin-header, .room-page-head, .read-library-header) .page-title { margin: 0; }
+  .app-shell .read-library { padding-top: 0; }
+  .app-shell .settings-page > .page-title { display: flex; align-items: center; min-height: 46px; }
+}
+
+/* Late dates on task cards read as late, as they do in lists. */
+.app-shell .kanban-card-meta .list-row-meta.is-late { color: var(--red-text); }

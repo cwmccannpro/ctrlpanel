@@ -1,7 +1,7 @@
 /* Finance uses the same theme and accent tokens as the rest of CTRLpanel. */
 .fin-page { --fin-line: var(--border-bright); display: flex; flex-direction: column; gap: 20px; padding-bottom: 72px; }
 .fin-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.fin-eyebrow { font-size: 11px; letter-spacing: .14em; font-weight: 600; color: var(--text-secondary); }
+.fin-eyebrow { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
 .fin-header p, .fin-caption { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
 .fin-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fin-header h1 { font-size: clamp(28px, 3vw, 38px); letter-spacing: -1.3px; font-weight: 600; margin: 8px 0 6px; line-height: 1.1; }
@@ -122,12 +122,10 @@ button:hover > .fin-edit-hint, button:hover .fin-account-top .fin-edit-hint { op
 .fin-month-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .fin-month-controls > span { margin-left: 10px; font-size: 11px; color: var(--text-secondary); }
 .fin-footer { display: flex; justify-content: center; align-items: center; gap: 7px; font-size: 11px; color: var(--text-secondary); padding: 10px; text-align: center; }
-.fin-welcome { min-height: 440px; padding: 56px 24px; border: 1px solid var(--border-bright); border-radius: var(--radius-lg); background: radial-gradient(ellipse at 50% 0, var(--accent-dim), transparent 70%); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 20px; }
-.fin-welcome h2 { font-size: clamp(28px, 4vw, 46px); font-weight: 400; letter-spacing: -.05em; }
+.fin-welcome { min-height: 440px; padding: 56px 24px; border: 1px solid var(--border-bright); border-radius: var(--radius-lg); background: radial-gradient(ellipse at 50% 0, var(--accent-dim), transparent 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
+.fin-welcome h2 { font-size: 22px; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
 .fin-welcome > p { color: var(--text-secondary); max-width: 440px; font-size: 13px; line-height: 1.8; }
-.fin-welcome-art { position: relative; width: 80px; height: 80px; border: 1px solid var(--border-bright); border-radius: 20px; display: grid; place-items: center; color: var(--accent-text); font-size: 32px; margin-bottom: 10px; }
-.fin-welcome-features { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; margin-top: 16px; color: var(--text-secondary); font-size: 11px; }
-.fin-welcome-features span { display: flex; gap: 7px; align-items: center; }
+.fin-welcome-art { color: var(--text-secondary); font-size: 30px; line-height: 1; }
 .fin-connect { display: flex; flex-direction: column; gap: 16px; color: var(--text-secondary); font-size: 12px; }
 .fin-setup-steps { list-style: decimal; padding-left: 20px; display: flex; flex-direction: column; gap: 16px; }
 .fin-setup-steps strong { color: var(--text-primary); font-weight: 500; }
@@ -209,7 +207,6 @@ button:hover > .fin-edit-hint, button:hover .fin-account-top .fin-edit-hint { op
   .fin-transaction-name > span { overflow-wrap: anywhere; }
   .fin-holding-value { flex-shrink: 0; }
   .fin-welcome { padding: 36px 20px; }
-  .fin-welcome-features { flex-direction: column; align-items: center; gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fin-page *, .fin-panel * { animation: none !important; transition: none !important; }

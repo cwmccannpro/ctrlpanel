@@ -198,7 +198,7 @@
 .biz-list .plist-row { grid-template-columns: 18px minmax(200px, 2.6fr) 124px minmax(96px, 1fr) 64px 90px 70px 72px; }
 .biz-list .plist-item { cursor: default; }
 .biz-list .plist-actions { display: flex; justify-content: flex-end; }
-.biz-list-title { text-decoration: none; display: inline-flex; align-items: center; min-height: 24px; }
+.biz-list-title { text-decoration: none; display: inline-flex; flex-wrap: wrap; align-items: center; min-height: 24px; }
 .biz-list-title:hover { color: var(--accent-text); }
 .biz-list-title .badge { margin-left: 6px; }
 .biz-list-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 2px 0 0 -5px; }

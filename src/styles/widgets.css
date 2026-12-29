@@ -45,7 +45,7 @@
 .dash2-panel .dash2-task:hover { background: var(--hover-fill); }
 .dash2-panel .dash2-task-meta, .dash2-panel .dash2-count { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .dash2-panel .dash2-task-meta { max-width: 40%; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
-.dash2-panel .dash2-task-meta.text-red { color: color-mix(in srgb, var(--red) 70%,var(--text-primary)); }
+.dash2-panel .dash2-task-meta.text-red { color: var(--red-text); }
 .dash2-panel .dash2-task .ti-folder { font-size: 16px; }
 .dash2-panel .dash2-empty { color: var(--text-secondary); font-size: 13px; padding: 6px 4px; }
 .dash2-panel .dash2-capture { position: relative; }
@@ -157,7 +157,7 @@
 
 .dash2-panel[data-sized=true] .dash2-tasks { max-height: none; }
 .dash2-panel .dp-stats { grid-template-columns: repeat(auto-fit,minmax(50px,1fr)); margin-block: 9px 6px; }
-.dash2-panel .dash2-late { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: color-mix(in srgb, var(--red) 66%,var(--text-primary)); }
+.dash2-panel .dash2-late { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--red-text); }
 .dash2-panel .dash2-count:not(:empty) {
   border-radius: 999px; background: var(--hover-fill); padding: 3px 8px;
   font-weight: 500; font-size: 11px; line-height: 1.3;

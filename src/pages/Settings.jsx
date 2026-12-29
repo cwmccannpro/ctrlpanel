@@ -14,6 +14,7 @@ import AiUsage from '../components/AiUsage.jsx';
 import SidebarVisibility from '../components/SidebarVisibility.jsx';
 import { ACCENT_OPTIONS, getSavedAccent, resolveAccent, saveAccent, FONT_SIZES } from '../lib/helpers.js';
 import { THEMES, getSavedTheme, saveTheme } from '../lib/themes.js';
+import GlassClarity from '../components/GlassClarity.jsx';
 import { GLASS_BACKGROUNDS, glassBackground } from '../lib/glass.js';
 import { LOOKS, currentLook } from '../lib/looks.js';
 
@@ -297,6 +298,9 @@ export default function Settings() {
                   })}
                 </div>
               </div>
+              <GlassClarity appearance={settings?.ui_preferences?.appearance} solid={navigation?.glass === false}
+                onSave={translucency => updateUiPreferences('appearance', { translucency })}
+                onError={error => flash('Could not save changes. ' + error.message)} />
               <div className="background-picker" role="group" aria-labelledby="glass-background">
                 <h3 className="card-section-title" id="glass-background">Glass background</h3>
                 {navigation?.glass === false && <p className="body-text">This background appears on pages that use Glass.</p>}

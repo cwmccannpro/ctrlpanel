@@ -123,7 +123,7 @@ function HabitTracker({ overview }) {
     if (habits.loading || logs.loading) return <p role="status">Loading…</p>;
     return <div className="health-habits">
       <div className="health-status">
-        <strong>{count}/{activeHabits.length} today</strong>
+        <strong>{activeHabits.length > 0 && `${count}/${activeHabits.length} today`}</strong>
         <More section="habits">{activeHabits.length ? 'Tracking' : 'Add habit'}</More>
       </div>
       {activeHabits.length ? <>

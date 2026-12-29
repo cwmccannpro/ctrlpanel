@@ -5,7 +5,8 @@ import BubbleNavigation from './components/BubbleNavigation.jsx';
 import './styles/navigationGlass.css';
 import './styles/workspace.css';
 import './styles/glass.css';
-import { glassBackground } from './lib/glass.js';
+import './styles/pageRhythm.css';
+import { applyClarity, glassBackground, glassClarity } from './lib/glass.js';
 import NativeDragPreview from './components/NativeDragPreview.jsx';
 import GlassLens from './components/GlassLens.jsx';
 import { acknowledgeAction, trackGlassLight } from './lib/interaction.js';
@@ -97,6 +98,8 @@ export default function App() {
   const tab = pathname.split('/')[1] || 'dashboard';
   const finish = navigation?.['finish-' + tab];
   const glass = finish === 'glass' || (finish !== 'solid' && navigation?.glass !== false);
+  const clarity = glassClarity(settings?.ui_preferences?.appearance);
+  useLayoutEffect(() => applyClarity(clarity), [clarity]);
   const standalone = pathname === '/drive' || /^\/read\/[^/]+\/?$/i.test(pathname);
   useEffect(() => { setNavOpen(false); }, [pathname, search, hash, isMobile]);
   useEffect(() => standalone || window.CTRLDrive ? undefined : prefetchPages(pageLoaders), [standalone, pathname]);

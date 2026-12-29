@@ -87,8 +87,8 @@
 .plan-title { min-width: 0; display: grid; flex: 1; text-align: left; padding: 2px 4px; gap: 3px; }
 .plan-title strong { font-size: 13px; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; }
 .plan-title small { display: flex; flex-wrap: wrap; gap: 1px 8px; color: var(--text-secondary); font-size: 11px; overflow-wrap: anywhere; }
-.plan-time { color: color-mix(in srgb, var(--blue) 60%, var(--text-primary)); }
-.plan-title .late { color: color-mix(in srgb,var(--red) 68%,var(--text-primary)); }
+.plan-time { color: var(--blue-text); }
+.plan-title .late { color: var(--red-text); }
 .plan-check, .plan-snap { flex: none; display: grid; place-items: center; width: 28px; height: 30px; border-radius: 9px; }
 .plan-check { align-self: flex-start; }
 .plan-check i { display: grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid var(--priority); border-radius: 50%; font-size: 11px; color: transparent; }

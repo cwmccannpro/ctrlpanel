@@ -14,7 +14,9 @@ rules below exist so the frost is always over something.
 1. **Content is solid.** Cards, the dashboard sheet, modals, tables and lists sit on
    opaque `--bg-surface` (white) with a soft shadow. Never put data on glass. The
    app-wide glass (`glass.css`) reads `--sheet-fill`; the theme
-   points it at white so every sheet stays solid.
+   points it at white so every sheet stays solid. The one exception is the owner's own
+   choice: Settings → Appearance → Glass translucency above 50% thins the sheets, down to
+   32% white over a stronger blur at 100%.
 2. **Glass is for chrome only.** Sidebar, topbar, the search pill, the Master
    Controller dock, the command palette and toasts. Recipe: `--glass-fill` (white 40%)
    + `backdrop-filter: blur(24px) saturate(180%)` + a 1px white edge + `--glass-shadow`

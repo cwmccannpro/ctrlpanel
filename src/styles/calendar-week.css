@@ -55,7 +55,7 @@
 .wk-after{position:absolute;right:4px;bottom:2px;font-style:normal;font-size:11px;color:var(--text-secondary)}
 
 /* Now line */
-.wk-now span { position: absolute; top: 0; left: 6px; transform: translateY(-100%); padding-inline: 4px; background: var(--bg-surface); color: var(--accent); font: 600 10px/1.4 system-ui; border-radius: 3px; }
+.wk-now span { position: absolute; top: 0; left: 6px; transform: translateY(-100%); padding-inline: 4px; background: var(--bg-surface); color: var(--accent-text); font: 600 10px/1.4 system-ui; border-radius: 3px; }
 .wk-now{position:absolute;left:0;right:0;height:0;border-top:1.5px solid var(--accent);z-index:4;pointer-events:none;filter:drop-shadow(0 0 4px var(--accent-glow))}
 .wk-now::before{content:"";position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 
