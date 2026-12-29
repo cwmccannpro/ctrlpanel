@@ -609,7 +609,7 @@ export function habitHeatmap({ habits = [], logs = [], today = new Date(), weeks
 export function normalizeLink(raw) {
   const value = String(raw || '').trim();
   if (!value) return { ok: false, error: 'Enter a link.' };
-  if (value.startsWith('/') && !value.startsWith('//')) return { ok: true, url: value, internal: true, host: 'CTRLpanel' };
+  if (value.startsWith('/') && !value.startsWith('//')) return { ok: true, url: value, internal: true, host: 'Velvet Ox' };
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(value) && !/^[a-z0-9.-]+:\d+/i.test(value) ? value : `https://${value}`;
   let url;
   try {

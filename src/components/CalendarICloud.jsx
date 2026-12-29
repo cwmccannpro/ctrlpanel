@@ -97,9 +97,9 @@ export default function CalendarICloud({ status, onChanged, onClose }) {
               Apple needs an <strong>app-specific password</strong> for this. Your normal Apple ID password won’t work.
               <ol>
                 <li>Go to <a href="https://account.apple.com/account/manage" target="_blank" rel="noopener noreferrer">account.apple.com</a> → Sign-In and Security → App-Specific Passwords.</li>
-                <li>Create one called “CTRLpanel” and paste it below.</li>
+                <li>Create one called “Velvet Ox” and paste it below.</li>
               </ol>
-              It’s stored encrypted on the CTRLpanel server and never shown again. Revoke it on that Apple page at any time.
+              It’s stored encrypted on the Velvet Ox server and never shown again. Revoke it on that Apple page at any time.
             </div>
             <form className="cal-icloud-form" onSubmit={connect}>
               <input className="input" type="email" placeholder="Apple ID email" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" aria-label="Apple ID email" required />

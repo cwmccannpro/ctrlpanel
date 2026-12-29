@@ -139,7 +139,7 @@ export function createInboxHandler({ verify = verifyUserToken, database, fetcher
       }
       if (p && action === 'connect' && request.method === 'POST') {
         if (!inboxRedirect(provider) || !providerClient(p).id || !providerClient(p).secret) throw fail('This connection is not available yet. Please try again later.', 503);
-        if (new URL(inboxRedirect(provider)).hostname !== url.hostname) throw fail('Please open CTRLpanel at its main address to connect an account.');
+        if (new URL(inboxRedirect(provider)).hostname !== url.hostname) throw fail('Please open Velvet Ox at its main address to connect an account.');
         const raw = await request.text();
         if (raw.length > 4096) throw fail('Request too large.', 413);
         let body; try { body = raw ? JSON.parse(raw) : {}; } catch { throw fail('Invalid JSON.'); }

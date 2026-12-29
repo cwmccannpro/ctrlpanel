@@ -138,7 +138,7 @@ async function gfetch(path, options = {}) {
 async function openSocialSignIn(platform) {
   // Open synchronously while the browser still has the click's user activation.
   const tab = window.open('about:blank', '_blank');
-  if (!tab) throw new Error('Allow pop-ups for CTRLpanel, then try signing in again.');
+  if (!tab) throw new Error('Allow pop-ups for Velvet Ox, then try signing in again.');
   try {
     tab.opener = null;
     tab.document.title = 'Opening sign-in';

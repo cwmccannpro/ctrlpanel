@@ -1,6 +1,9 @@
+import { velvetNavigation } from './velvetNavigation.js';
 import { TOP_LINKS, sidebarNavigation } from './sidebarNavigation.js';
 
+const velvet = velvetNavigation();
 export const sections = [...TOP_LINKS, ...sidebarNavigation().folders,
+  ...velvet.links.filter(entry => !entry.dock && entry.to !== '/dashboard'), ...velvet.folders,
   { id: 'employees', label: 'Employees', icon: 'ti-user-circle' },
 ].map(entry => ({ ...entry, key: (entry.to || entry.indexTo || '/employees').slice(1) || 'dashboard' }));
 

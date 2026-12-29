@@ -1,4 +1,5 @@
 import { useMediaQuery, MOBILE_QUERY } from '../lib/useMediaQuery.js';
+import { velvetNavigation } from '../lib/velvetNavigation.js';
 import { settingsPath } from '../lib/sectionSettings.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -7,7 +8,7 @@ import { useWorkspace } from './WorkspaceProvider.jsx';
 import SidebarCreate from './SidebarCreate.jsx';
 import ProjectNavItem from './ProjectNavItem.jsx';
 import { employeeProfiles } from '../lib/employees.js';
-import { orderedSidebarEntries, sidebarNavigation, visibleSidebarNavigation, SIDEBAR_PINNED } from '../lib/sidebarNavigation.js';
+import { orderedSidebarEntries, visibleSidebarNavigation, SIDEBAR_PINNED } from '../lib/sidebarNavigation.js';
 
 const event = { label: 'New event', to: '/calendar?action=new' };
 const task = { label: 'New task', dialog: 'task' };
@@ -41,12 +42,11 @@ export default function BubbleNavigation() {
   const timer = useRef();
   const [menu, setMenu] = useState(null);
   const [edges, setEdges] = useState({ left: false, right: false });
-  const tree = sidebarNavigation({ projects: projects.rows, socials, socialFolders: prefs?.socialFolders });
-  const ordered = orderedSidebarEntries(visibleSidebarNavigation(tree, prefs?.sidebarVisibility), prefs?.sidebarOrder);
+  const tree = velvetNavigation({ projects: projects.rows, socials, socialFolders: prefs?.socialFolders });
+  const ordered = orderedSidebarEntries(visibleSidebarNavigation(tree, prefs?.velvetMenuVisibility), prefs?.velvetMenuOrder);
   const mobile = useMediaQuery(MOBILE_QUERY);
   const graph = ordered.find(entry => entry.to === '/context');
   const entries = ordered.filter(entry => entry !== graph && (mobile || !entry.dock));
-  const tools = ordered.filter(entry => entry !== graph && !mobile && entry.dock);
   const employees = employeeProfiles(prefs?.employees);
   const divider = entries.findIndex(entry => entry.id === SIDEBAR_PINNED);
   entries.splice(divider, 1, {
@@ -166,15 +166,12 @@ export default function BubbleNavigation() {
         {entries.map(entry => renderEntry(entry, create))}
       </div>
     </div>}</SidebarCreate>
-    {graph && <Link to={graph.to} aria-label={graph.label} title={graph.label}
+    {mobile && graph && <Link to={graph.to} aria-label={graph.label} title={graph.label}
       aria-current={location.pathname === graph.to ? 'page' : undefined}>
       <i className={'ti ' + graph.icon} aria-hidden="true" />
     </Link>}
-    {tools.map(entry => <Link key={entry.to} to={entry.to} aria-label={entry.label} title={entry.label}
-      aria-current={location.pathname === entry.to || location.pathname.startsWith(entry.to + '/') ? 'page' : undefined}>
-      <i className={'ti ' + entry.icon} aria-hidden="true" />
-    </Link>)}
-    <Link to="/settings" aria-label="Settings" title="Settings"><i className="ti ti-settings" /></Link>
+    {/* On a computer these are icons in the top bar (BarTools.jsx). */}
+    {mobile && <Link to="/settings" aria-label="Settings" title="Settings"><i className="ti ti-settings" /></Link>}
   </nav>;
 }
 

@@ -5,7 +5,8 @@ import { CSS } from '@dnd-kit/utilities';
 import GlassLens from './GlassLens.jsx';
 import { useAuth } from './AuthProvider.jsx';
 import { useWorkspace } from './WorkspaceProvider.jsx';
-import { SIDEBAR_PINNED, SIDEBAR_ROOT, mergeSidebarOrder, orderedSidebarEntries, sidebarEntryId, sidebarItemVisible, sidebarNavigation } from '../lib/sidebarNavigation.js';
+import { SIDEBAR_PINNED, SIDEBAR_ROOT, mergeSidebarOrder, orderedSidebarEntries, sidebarEntryId, sidebarItemVisible } from '../lib/sidebarNavigation.js';
+import { velvetNavigation } from '../lib/velvetNavigation.js';
 import '../styles/sidebarVisibility.css';
 
 function keyboardRowCoordinates(event, { context: { active, over, droppableRects } }) {
@@ -116,12 +117,12 @@ export default function SidebarVisibility({ autoFocus = false }) {
   );
 
   const preferences = settings?.ui_preferences;
-  const visibility = preferences?.sidebarVisibility || {};
-  const order = preferences?.sidebarOrder || {};
-  const draftVisibility = pending?.section === 'sidebarVisibility' ? { ...visibility, ...pending.patch } : visibility;
+  const visibility = preferences?.velvetMenuVisibility || {};
+  const order = preferences?.velvetMenuOrder || {};
+  const draftVisibility = pending?.section === 'velvetMenuVisibility' ? { ...visibility, ...pending.patch } : visibility;
   const shown = (id) => sidebarItemVisible(draftVisibility, id);
-  const entries = orderedSidebarEntries(sidebarNavigation({ projects: projects.rows, crmBoards: crmBoards.rows, socials, socialFolders: preferences?.socialFolders }),
-    pending?.section === 'sidebarOrder' ? { ...order, ...pending.patch } : order);
+  const entries = orderedSidebarEntries(velvetNavigation({ projects: projects.rows, crmBoards: crmBoards.rows, socials, socialFolders: preferences?.socialFolders }),
+    pending?.section === 'velvetMenuOrder' ? { ...order, ...pending.patch } : order);
   const locked = !settings || !!pending;
 
   useEffect(() => {
@@ -155,14 +156,14 @@ export default function SidebarVisibility({ autoFocus = false }) {
       <div className="sidebar-visibility-tools">
         <p className="body-text">Drag to reorder. Move items below the divider to pin them.</p>
         <button className="btn btn--sm" type="button" disabled={locked || !Object.values(visibility).includes(false)}
-          onClick={() => save('sidebarVisibility', Object.fromEntries(Object.keys(visibility).map((id) => [id, true])))}
+          onClick={() => save('velvetMenuVisibility', Object.fromEntries(Object.keys(visibility).map((id) => [id, true])))}
         >Show all</button>
       </div>
       <fieldset disabled={locked} aria-busy={!!pending}>
         <legend className="sr-only">Sidebar order and visibility</legend>
         <SidebarOrderList entries={entries} group={SIDEBAR_ROOT} sensors={sensors} locked={locked} autoFocus={autoFocus}
-          shown={shown} onToggle={(id, checked) => save('sidebarVisibility', { [id]: checked })}
-          onReorder={(group, ids) => save('sidebarOrder', { [group]: mergeSidebarOrder(order[group], ids) })} />
+          shown={shown} onToggle={(id, checked) => save('velvetMenuVisibility', { [id]: checked })}
+          onReorder={(group, ids) => save('velvetMenuOrder', { [group]: mergeSidebarOrder(order[group], ids) })} />
       </fieldset>
       <span className="list-row-meta" role="status">{settings ? status : 'Loading sidebar choices…'}</span>
       {error && <p className="text-red" role="alert">{error}</p>}

@@ -34,7 +34,7 @@ const atMin = (d, m) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 
  * the timeline too; the in-flight drag is shared through lib/taskDrag.js. Blocks that
  * overlap each other or a calendar event sit side by side (lanes from weekLayout.js).
  */
-export default function DayPlanPanel({ planner, cfg = {}, onCfg = () => {} }) {
+export default function DayPlanPanel({ planner, itemsRef, cfg = {}, onCfg = () => {} }) {
   const navigate = useNavigate();
   const { events, providers } = useCalendarSources();
   const timeline = useRef(null);
@@ -57,6 +57,8 @@ export default function DayPlanPanel({ planner, cfg = {}, onCfg = () => {} }) {
   const date = useMemo(() => addDays(today, offset), [today, offset]);
   const isToday = offset === 0;
   const items = useMemo(() => [...events, ...planner.items], [events, planner.items]);
+  // Today's planner reads the same events when it looks for free time.
+  useEffect(() => { if (itemsRef) itemsRef.current = items; }, [items, itemsRef]);
   const dayItems = useMemo(() => eventsForDay(items, date), [items, date]);
   const load = useMemo(() => dayLoad(items, date), [items, date]);
   const plan = upNext(dayItems, { now, isToday });

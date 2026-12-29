@@ -25,7 +25,7 @@ export default function BusinessList({ rows, data, signals, pinned, menuItems, o
       </div>
       {rows.map((project) => {
         const business = businessOf.get(project.id);
-        const tabs = business ? tabsOf(business).map(describeTab) : [];
+        const tabs = business ? tabsOf(business).map((tab) => describeTab(tab)) : [];
         const uses = (id) => tabs.some((tab) => tab.id === id);
         const stats = business && businessStats(data, { businessId: business.id });
         return (

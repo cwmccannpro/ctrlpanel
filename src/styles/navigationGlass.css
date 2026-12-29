@@ -216,6 +216,21 @@
   .app-topbar .topbar-search { min-width: 40px; }
 }
 
+/* Icon buttons on the right of the bar: + and the tools. */
+.bar-tools { display: flex; align-items: center; gap: 2px; }
+.bar-tool {
+  display: grid; place-items: center; flex: none; width: 30px; height: 28px; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; color: var(--text-secondary); font-size: 17px; text-decoration: none; cursor: pointer;
+}
+.bar-tool:is(:hover,[aria-expanded=true]) { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 10%, transparent); }
+.bar-tool[aria-current=page] { color: var(--accent-text); background: var(--accent-dim); }
+#capture-options { width: 190px; }
+#capture-options .cmdk-kbd { margin-left: auto; }
+@media (max-width: 760px), (pointer: coarse) {
+  .bar-tool { width: 40px; height: 40px; font-size: 19px; }
+  .pin-edit.is-empty span { display: none; }
+}
+
 /* With a mouse, a row's options button waits for hover or focus, so names get the full width.
    Touch screens have no hover and keep it visible. */
 @media (hover: hover) {

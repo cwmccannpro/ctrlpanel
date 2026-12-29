@@ -66,7 +66,7 @@ export default function PinnedLinks() {
     </div>}
     <button className={'pin-button pin-edit' + (hasLinks ? '' : ' is-empty')} onClick={edit}
       aria-label={hasLinks ? 'Edit pinned links' : 'Pin links'} title={hasLinks ? 'Edit pinned links' : 'Pin websites here'}>
-      <i className={'ti ' + (hasLinks ? 'ti-pencil' : 'ti-plus')} aria-hidden="true" />{!hasLinks && <span>Pin links</span>}
+      <i className={'ti ' + (hasLinks ? 'ti-pencil' : 'ti-pin')} aria-hidden="true" />{!hasLinks && <span>Pin links</span>}
     </button>
     {editing && <Suspense fallback={null}><PinnedLinksEditor items={items} names={names} onClose={() => setEditing(false)} /></Suspense>}
   </nav>;

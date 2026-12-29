@@ -1,19 +1,19 @@
 import useSectionSettings from '../lib/useSectionSettings.js';
 import { useEffect, useMemo, useState, useRef, lazy, Suspense } from 'react';
 import { useBlocker, useSearchParams } from 'react-router-dom';
-import { useWorkspace } from '../components/WorkspaceProvider.jsx';
-import KnowledgeGraph from '../components/KnowledgeGraph.jsx';
+import { useWorkspace } from './WorkspaceProvider.jsx';
+import KnowledgeGraph from './KnowledgeGraph.jsx';
 import { MOBILE_QUERY, useMediaQuery } from '../lib/useMediaQuery.js';
 import { cleanFolder, CONTEXT_TREE_ORDER } from '../lib/knowledgeTree.js';
 import { contextFolderCatalog, contextFolderSection, contextFolderTarget, contextTreePath, PROJECTS_FOLDER, projectFolderPath } from '../lib/contextFolders.js';
-import KnowledgeTree from '../components/KnowledgeTree.jsx';
+import KnowledgeTree from './KnowledgeTree.jsx';
 import { deleteNote, loadNotes, moveContextFolder, resolveNote, saveNote, subscribeKnowledge } from '../lib/knowledge.js';
 import '../styles/knowledge.css';
-import { useAuth } from '../components/AuthProvider.jsx';
-import KnowledgeSync from '../components/KnowledgeSync.jsx';
+import { useAuth } from './AuthProvider.jsx';
+import KnowledgeSync from './KnowledgeSync.jsx';
 
-const KnowledgeEditor = lazy(() => import('../components/KnowledgeEditor.jsx'));
-const ContextNotePreview = lazy(() => import('../components/ContextNotePreview.jsx'));
+const KnowledgeEditor = lazy(() => import('./KnowledgeEditor.jsx'));
+const ContextNotePreview = lazy(() => import('./ContextNotePreview.jsx'));
 
 export default function KnowledgeBase({ projectId = null }) {
   const { projects } = useWorkspace();
@@ -47,7 +47,7 @@ export default function KnowledgeBase({ projectId = null }) {
   const [error, setError] = useState('');
   const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(original);
   latest.current = { draft, original, dirty, saving };
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => (dirty || saving) && currentLocation.pathname !== nextLocation.pathname);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => (dirty || saving) && (currentLocation.pathname !== nextLocation.pathname || new URLSearchParams(nextLocation.search).get('view') === 'profile'));
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
     if (!saving && window.confirm('Discard unsaved changes and leave this note?')) blocker.proceed();

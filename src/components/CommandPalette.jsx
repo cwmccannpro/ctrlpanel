@@ -4,7 +4,9 @@ import { useWorkspace } from './WorkspaceProvider.jsx';
 import { useToast } from './Toaster.jsx';
 import { useMasterController } from './MasterController.jsx';
 import { PLATFORMS, socialSections } from '../lib/socialPlatforms.js';
-import { insert, remove, queryTable } from '../lib/supabase.js';
+import { useAuth } from './AuthProvider.jsx';
+import { ventureCapture } from '../lib/ventureCapture.js';
+import { insertScheduledTask, insert, remove, queryTable } from '../lib/supabase.js';
 import { saveNote } from '../lib/knowledge.js';
 import { notifyDataChanged } from '../lib/useData.js';
 import { projectForTask, todoColumnPath } from '../lib/links.js';
@@ -12,7 +14,7 @@ import { notePath, projectCrmPath, workspacePath } from '../lib/projectRoutes.js
 import { iconOf } from '../lib/projectKinds.js';
 import { AI_ACTIONS } from '../lib/prompts.js';
 import {
-  PAGES, dayKey, formatDue, parseCapture, rankItems, readCaptureBoard, writeCaptureBoard, taskRowFromCapture,
+  PAGES, dayKey, formatDue, rankItems, readCaptureBoard, writeCaptureBoard, taskRowFromCapture,
 } from '../lib/commandPalette.js';
 import '../styles/overlays.css';
 
@@ -100,6 +102,7 @@ export function CommandPaletteProvider({ children }) {
 function Palette({ onClose, modKey, cacheRef }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { refreshSettings } = useAuth();
   const toast = useToast();
   const mc = useMasterController();
   const { projects, crmBoards, todoBoards, socials } = useWorkspace();
@@ -144,19 +147,23 @@ function Palette({ onClose, modKey, cacheRef }) {
   }, [pathname, realBoards]);
 
   const createTask = (capture) => {
-    const row = taskRowFromCapture(capture, board);
-    const dest = board ? `/calendar/board/${board.id}` : '/calendar/board';
-    insert('tasks', [row]).then(({ data, error }) => {
+    const target = realBoards.find(b => b.id === capture.project?.todo_board_id) || board;
+    const row = taskRowFromCapture(capture,target);
+    if (capture.project) row.project_id=capture.project.id;
+    if (capture.project?.todo_board_id === target?.id && capture.project?.todo_column_name) row.column_name=capture.project.todo_column_name;
+    const dest = target ? '/calendar/board/'+target.id : '/calendar/board';
+    (capture.start ? insertScheduledTask(row,capture.start) : insert('tasks',[row])).then(({data,error}) => {
       if (error || !data?.[0]) {
         toast({ tone: 'error', message: `Couldn't add the task: ${error?.message || 'unknown error'}` });
         return;
       }
-      if (board) writeCaptureBoard(board.id);
+      if (target) writeCaptureBoard(target.id);
+      if (capture.start) refreshSettings();
       patchCache((c) => ({ ...c, tasks: [data[0], ...c.tasks] }));
       notifyDataChanged('tasks');
       const extras = [capture.priority, capture.due && formatDue(capture.due)].filter(Boolean).join(' · ');
       toast({
-        message: `Added to ${board?.name || 'Calendar tasks'}: ${capture.title}${extras ? ` (${extras})` : ''}`,
+        message: `Added to ${target?.name || 'Calendar tasks'}: ${capture.title}${extras ? ` (${extras})` : ''}`,
         action: { label: 'Open', onClick: () => navigate(dest) },
       });
     });
@@ -266,7 +273,7 @@ function Palette({ onClose, modKey, cacheRef }) {
   }, [projects.rows, realBoards, crmBoards.rows, socials.channels, socials.instagram.accounts, socials.x.accounts, remote, navigate, mc.send]);
 
   const trimmed = query.trim();
-  const capture = useMemo(() => parseCapture(trimmed), [trimmed]);
+  const capture = useMemo(() => ventureCapture(trimmed, projects.rows), [trimmed, projects.rows]);
 
   const groups = useMemo(() => {
     let out;
@@ -285,7 +292,7 @@ function Palette({ onClose, modKey, cacheRef }) {
     if (trimmed) {
       const create = [];
       if (capture.title) {
-        const extras = [capture.priority, capture.due && formatDue(capture.due), board && `→ ${board.name}`]
+        const extras = [capture.priority, capture.due && formatDue(capture.due), capture.start && new Date(capture.start).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}), capture.project?.name || (board && `→ ${board.name}`)]
           .filter(Boolean)
           .join(' · ');
         create.push({

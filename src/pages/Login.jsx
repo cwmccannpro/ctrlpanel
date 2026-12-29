@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../components/AuthProvider.jsx';
+import GoogleAccountButton from '../components/GoogleAccountButton.jsx';
 import AuthBrand from '../components/AuthBrand.jsx';
 import Spinner from '../components/shared/Spinner.jsx';
 
@@ -29,12 +30,11 @@ export default function Login({ afterSignIn = '/' }) {
         <AuthBrand />
 
         <h1 className="auth-title">Welcome back</h1>
-        <p className="auth-sub">Sign in to your Life OS.</p>
+        <p className="auth-sub">Sign in to Velvet Ox.</p>
 
         {!configured && (
           <div className="auth-notice">
-            Supabase isn't configured yet. Add <code>VITE_SUPABASE_URL</code> and{' '}
-            <code>VITE_SUPABASE_ANON_KEY</code> to <code>.env</code>, then restart the dev server.
+            Account sign-in is temporarily unavailable.
           </div>
         )}
 
@@ -53,6 +53,7 @@ export default function Login({ afterSignIn = '/' }) {
           {loading ? <Spinner /> : 'Sign In'}
         </button>
 
+        <GoogleAccountButton destination={destination || afterSignIn} />
         <p className="auth-foot">
           No account? <Link to="/register">Create one</Link>
         </p>

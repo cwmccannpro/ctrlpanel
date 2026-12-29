@@ -379,7 +379,7 @@ test('habitHeatmap does not count a habit before it existed', () => {
 
 /* ---------------- launcher links ---------------- */
 test('normalizeLink: only safe links get through', () => {
-  assert.deepEqual(normalizeLink('/todo'), { ok: true, url: '/todo', internal: true, host: 'CTRLpanel' });
+  assert.deepEqual(normalizeLink('/todo'), { ok: true, url: '/todo', internal: true, host: 'Velvet Ox' });
   assert.deepEqual(normalizeLink('example.com'), { ok: true, url: 'https://example.com/', internal: false, host: 'example.com' });
   assert.equal(normalizeLink('http://www.foo.org/a?b=1').host, 'foo.org');
   assert.equal(normalizeLink('localhost:3000').ok, true);

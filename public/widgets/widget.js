@@ -31,7 +31,7 @@
       });
     } catch { throw new Error('No connection.'); }
     const out = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(out.error || 'CTRLpanel didn’t answer. Try again.'), { status: res.status });
+    if (!res.ok) throw Object.assign(new Error(out.error || 'Velvet Ox didn’t answer. Try again.'), { status: res.status });
     return out;
   }
 
@@ -109,7 +109,7 @@
   $('forget').onclick = () => { key = ''; data = null; undo = null; draft = null; store.set('key', ''); say(''); render(); $('key').focus(); };
 
   render();
-  if (key) { load(); $('text').focus(); } else say('Create a key in CTRLpanel → Settings → Widgets.');
+  if (key) { load(); $('text').focus(); } else say('Create a key in Velvet Ox → Settings → Widgets.');
   setInterval(() => document.visibilityState !== 'hidden' && load(), 60000);
   document.addEventListener('visibilitychange', () => document.visibilityState !== 'hidden' && load());
   window.addEventListener('focus', load);

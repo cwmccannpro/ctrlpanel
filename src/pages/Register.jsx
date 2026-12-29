@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../components/AuthProvider.jsx';
+import GoogleAccountButton from '../components/GoogleAccountButton.jsx';
 import AuthBrand from '../components/AuthBrand.jsx';
 import Spinner from '../components/shared/Spinner.jsx';
 
@@ -30,8 +31,8 @@ export default function Register() {
       return;
     }
     // If email confirmation is disabled, a session is returned immediately.
-    if (data?.session) navigate('/');
-    else setNotice('Account created! If email confirmation is enabled in Supabase, confirm via the email we sent, then sign in.');
+    if (data?.session) navigate('/welcome', { replace: true });
+    else setNotice('Check your email to confirm your account.');
   };
 
   return (
@@ -40,12 +41,11 @@ export default function Register() {
         <AuthBrand />
 
         <h1 className="auth-title">Create your account</h1>
-        <p className="auth-sub">Your own private Life OS — start fresh.</p>
+        <p className="auth-sub">Set up your workspace and choose the accounts to connect.</p>
 
         {!configured && (
           <div className="auth-notice">
-            Supabase isn't configured yet. Add <code>VITE_SUPABASE_URL</code> and{' '}
-            <code>VITE_SUPABASE_ANON_KEY</code> to <code>.env</code>, then restart the dev server.
+            Account registration is temporarily unavailable.
           </div>
         )}
 
@@ -69,6 +69,7 @@ export default function Register() {
           {loading ? <Spinner /> : 'Create Account'}
         </button>
 
+        <GoogleAccountButton destination="/welcome" />
         <p className="auth-foot">
           Already have an account? <Link to="/login">Sign in</Link>
         </p>

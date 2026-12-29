@@ -15,6 +15,7 @@ import ProjectStepper from '../components/projects/ProjectStepper.jsx';
 import { projectPath, workspacePath } from '../lib/projectRoutes.js';
 import { saveRow } from '../lib/businessStore.js';
 import { notifyDataChanged } from '../lib/useData.js';
+import { defaultProjectTabs, normalizeTabs, projectTabTypes } from '../lib/businessTabs.js';
 import { PROJECT_TABS, businessRedirect, projectSections, sectionsVertical } from '../lib/projectSections.js';
 import { MOBILE_QUERY, useMediaQuery } from '../lib/useMediaQuery.js';
 import { BusinessScope, useBusinessScope } from '../components/business/BusinessScope.jsx';
@@ -26,9 +27,12 @@ import '../styles/projectsOverview.css';
 const ProjectDashboard = lazy(() => import('../components/ProjectDashboard.jsx'));
 const ProjectResources = lazy(() => import('../components/ProjectResources.jsx'));
 const ExcalidrawBoard = lazy(() => import('../components/ExcalidrawBoard.jsx'));
-const KnowledgeBase = lazy(() => import('./KnowledgeBase.jsx'));
+const Knowledge = lazy(() => import('./Knowledge.jsx'));
 const ProjectCrm = lazy(() => import('../components/ProjectCrm.jsx'));
 const BusinessTab = lazy(() => import('../components/business/BusinessTab.jsx'));
+const BusinessTasks = lazy(() => import('../components/business/BusinessTasks.jsx'));
+const VentureMarketing = lazy(() => import('../components/business/VentureMarketing.jsx'));
+const TabsEditor = lazy(() => import('../components/business/TabsEditor.jsx'));
 const ChannelTab = lazy(() => import('../components/business/ChannelTab.jsx'));
 
 export default function ProjectDetail() {
@@ -82,10 +86,13 @@ function ProjectWorkspace({ project: row, tab }) {
   const activeTab = tab;
   const mobile = useMediaQuery(MOBILE_QUERY);
   const vertical = sectionsVertical(settings?.ui_preferences?.navigation, mobile);
-  const sections = projectSections(project, tabs);
   const isBusiness = project.kind === 'business';
+  const ownTabs = settings?.ui_preferences?.projectTabs?.[id];
+  const sections = projectSections(project, isBusiness ? tabs : ownTabs);
+  const [editingTabs, setEditingTabs] = useState(false);
+  const editTabs = isBusiness ? scope?.data.business && scope.editTabs : () => setEditingTabs(true);
   const area = isBusiness ? { label: 'Businesses', to: '/businesses', icon: 'ti-building-store' } : { label: 'Projects', to: '/projects', icon: 'ti-briefcase' };
-  const businessTab = tab === 'business' || (isBusiness && ['crm', 'tasks', 'reviews', 'automations', 'setup'].includes(tab));
+  const businessTab = tab === 'business' || (isBusiness && ['crm', 'tasks', 'marketing', 'reviews', 'automations', 'setup'].includes(tab));
   const updateProject = projects.patch;
   const patch = useCallback(async (changes) => {
     const result = await updateProject(id, changes);
@@ -142,8 +149,8 @@ function ProjectWorkspace({ project: row, tab }) {
           <i className={`ti ${icon}`} aria-hidden="true" />{label}
         </Link>
       ))}
-      {isBusiness && scope?.data.business && (
-        <button type="button" className="tab project-tabs-edit" onClick={scope.editTabs} title="Add, remove or reorder tabs" aria-label="Edit tabs">
+      {editTabs && (
+        <button type="button" className="tab project-tabs-edit" onClick={editTabs} title="Add, remove or reorder tabs" aria-label="Edit tabs">
           <i className="ti ti-adjustments-horizontal" aria-hidden="true" />{vertical && 'Edit tabs'}
         </button>
       )}
@@ -154,12 +161,13 @@ function ProjectWorkspace({ project: row, tab }) {
       <Suspense fallback={<div className="placeholder project-loading"><Spinner large /></div>}>
         {activeTab === '' && <ProjectDashboard project={project} patch={patch} />}
         {businessTab && <BusinessTab project={project} view={activeTab} sheet={crm} />}
+        {!isBusiness && activeTab === 'tasks' && <BusinessTasks project={project} />}
+        {!isBusiness && activeTab === 'marketing' && <VentureMarketing project={project} />}
         {activeTab === 'contacts' && crm}
         {activeTab === 'channel' && <ChannelTab project={project} patch={patch} />}
         {activeTab === 'excalidraw' && <ExcalidrawBoard initialScene={project.excalidraw || null} onPersist={persistScene} />}
         {activeTab === 'context' && <div className="project-context">
-          <KnowledgeBase projectId={id} />
-          <ProjectResources project={project} patch={patch} />
+          <Knowledge project={project}><ProjectResources project={project} patch={patch} /></Knowledge>
         </div>}
       </Suspense>
     </div>
@@ -203,6 +211,8 @@ function ProjectWorkspace({ project: row, tab }) {
 
       {body}
       {settingsOpen && <ProjectSettings project={project} onSave={saveSettings} onDeleted={() => navigate(area.to)} onClose={closeSettings} />}
+      {editingTabs && <Suspense fallback={null}><TabsEditor project={project} types={projectTabTypes(project.kind)} emptyText="No tabs. Only Dashboard will show."
+        initial={() => normalizeTabs(ownTabs, defaultProjectTabs(project.kind), projectTabTypes(project.kind))} onSave={(next) => updateUiPreferences('projectTabs', { [id]: next })} onClose={() => setEditingTabs(false)} /></Suspense>}
       {deleting && <ProjectDelete projects={[project]} onClose={() => setDeleting(false)} onDeleted={() => navigate(area.to)} />}
     </div>
   );

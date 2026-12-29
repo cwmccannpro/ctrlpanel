@@ -57,9 +57,9 @@ export default function WidgetSettings() {
           </>}
           {device === 'iPhone' && <>
             <li>Install <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noreferrer">Scriptable</a> (free) from the App Store.</li>
-            <li>Copy the script, tap + in Scriptable, paste it and name it CTRLpanel. <button className="btn btn--sm" disabled={busy} onClick={copyIphone}>Copy script</button></li>
+            <li>Copy the script, tap + in Scriptable, paste it and name it Velvet Ox. <button className="btn btn--sm" disabled={busy} onClick={copyIphone}>Copy script</button></li>
             <li>Run it once and paste the key.</li>
-            <li>Hold your Home Screen, add a Scriptable widget, then edit it and choose CTRLpanel as the script. Tapping it opens the box to write in.</li>
+            <li>Hold your Home Screen, add a Scriptable widget, then edit it and choose Velvet Ox as the script. Tapping it opens the box to write in.</li>
           </>}
           {device === 'Other' && <>
             <li>Open <a href="/widget" target="_blank" rel="noreferrer">the capture page</a> and paste the key.</li>

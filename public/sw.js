@@ -18,9 +18,9 @@ const MAX_ASSET_ENTRIES = 160; // old deploys' hashed files age out instead of p
 
 const OFFLINE_HTML =
   '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-  '<title>CTRLpanel — offline</title>' +
+  '<title>Velvet Ox — offline</title>' +
   '<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#070809;color:#edf1f5;font:15px system-ui,sans-serif;text-align:center">' +
-  '<div><h1 style="font-size:18px;margin:0 0 8px">You’re offline</h1><p style="margin:0;color:#8a7070">Reconnect and reload to open CTRLpanel.</p></div>';
+  '<div><h1 style="font-size:18px;margin:0 0 8px">You’re offline</h1><p style="margin:0;color:#8a7070">Reconnect and reload to open Velvet Ox.</p></div>';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

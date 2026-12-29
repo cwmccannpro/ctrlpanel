@@ -15,7 +15,7 @@ import { handleInboxRequest, renewInboxConnections } from '../backend/inbox.js';
 import { handleBusinessRequest, runScheduledBusiness } from '../backend/business.js';
 import { runScheduledWorkspaceReview } from '../backend/workspaceReview.js';
 import { handleAgentUsage } from '../backend/agentUsage.js';
-import { contextRequest } from '../backend/knowledge.js';
+import { contextRequest, ventureRequest } from '../backend/knowledge.js';
 import { handleRoomRequest } from '../backend/room.js';
 export { RoomCamera } from '../backend/roomCamera.js';
 import { getPrices, getHistory, getPortfolioHistory } from '../backend/finance.js';
@@ -72,13 +72,13 @@ export default {
       if (pathname.startsWith('/api/room/')) return handleRoomRequest(request, { cameraBinding: env.ROOM_CAMERA });
       if (pathname.startsWith('/api/caldav/')) return handleCaldavRequest(request);
       if (pathname.startsWith('/api/widget/')) return handleWidgetRequest(request);
-      if (pathname === '/api/knowledge/notes') {
+      if (pathname === '/api/knowledge/notes' || pathname === '/api/knowledge/venture') {
         try {
           const raw = method === 'POST' ? await request.text() : '';
           if (new TextEncoder().encode(raw).length > 1048576) return json({error:'Request too large.'},413);
           let body;
           try { body = raw ? JSON.parse(raw) : undefined; } catch { return json({error:'Invalid JSON.'},400); }
-          return json(await contextRequest(method,url,request.headers,body));
+          return json(await (pathname.endsWith('/venture') ? ventureRequest : contextRequest)(method,url,request.headers,body));
         } catch(e) { return json({error:e.message||'Context sync failed.'},e.status||500); }
       }
       /* ---- health ---- */

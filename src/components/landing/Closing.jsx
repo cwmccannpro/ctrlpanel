@@ -4,10 +4,10 @@ import Arrow from './Arrow.jsx';
 import GetStarted from './GetStarted.jsx';
 
 const questions = [
-  ['Who is CTRLpanel for?', 'CTRLpanel is a personal workspace. Each account has its own dashboard, tasks and notes. There are no shared boards or team invitations.'],
+  ['Who is Velvet Ox for?', 'Velvet Ox is a personal workspace. Each account has its own dashboard, tasks and notes. There are no shared boards or team invitations.'],
   ['Can I change my dashboard?', 'Yes. Choose Customize to add panels, move them around and save up to eight layouts. Switch between layouts as your day changes.'],
-  ['Do I need to connect my calendar?', 'No. You can plan your day in CTRLpanel alone. Connect Google Calendar or iCloud when you want to see those events alongside your tasks.'],
-  ['Can I use it on my phone?', 'Yes. Open CTRLpanel in your mobile browser and sign in with the same account. You can also add it to your home screen.'],
+  ['Do I need to connect my calendar?', 'No. You can plan your day in Velvet Ox alone. Connect Google Calendar or iCloud when you want to see those events alongside your tasks.'],
+  ['Can I use it on my phone?', 'Yes. Open Velvet Ox in your mobile browser and sign in with the same account. You can also add it to your home screen.'],
 ];
 
 export default function Closing() {
@@ -39,9 +39,9 @@ export default function Closing() {
           </div>
         </div>
         <footer className="closing">
-          <div ref={word} className="lp-word mo-lt__type" data-moment="liquid-type" aria-hidden="true">CTRLpanel</div>
+          <div ref={word} className="lp-word mo-lt__type" data-moment="liquid-type" aria-hidden="true">Velvet Ox</div>
           <div className="lp-foot">
-            <span>CTRLpanel by ONYX</span>
+            <span>Velvet Ox</span>
             <a href="#overview">Back to top <Arrow direction="up" /></a>
           </div>
         </footer>

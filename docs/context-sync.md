@@ -53,6 +53,13 @@ Omit `expected_updated_at` for a new note. Reusing the same key and identical co
 
 `project_id` is optional. When present, it must be an owned project UUID or `null`; ownership is checked inside the same database transaction as the note write. Omitting it preserves an existing assignment.
 
+### Ventures
+
+- `GET /api/knowledge/venture` lists your ventures and the shared rules. Add `?venture=` with a name, a Content Factory folder or an id to get exactly the text shown under **What AI reads**, plus the field ids. Nothing from another venture is included.
+- `POST /api/knowledge/venture` with `{ "venture": "Dark Fables", "field": "voice", "value": "…" }` suggests a lasting rule. It waits as a card in Today and changes nothing until you press Save. Up to 50 can wait at once.
+
+The bridge offers these as `read_venture` and `suggest_rule`. They need `migrations/20261229-velvet-ox.sql`. Context keys made before this can use them too.
+
 ## Synchronization behavior
 
 - Editor changes autosave after one second of inactivity; typing remains available during requests.

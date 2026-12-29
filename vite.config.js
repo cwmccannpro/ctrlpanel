@@ -7,7 +7,7 @@ export default defineConfig({
   // Fixture servers can re-optimize their own dependencies while this app is open.
   // Sharing Vite's default cache leaves lazy routes requesting obsolete files.
   cacheDir: 'node_modules/.vite-ctrlpanel',
-  optimizeDeps: { entries: ['index.html', 'tablet.html'] },
+  optimizeDeps: { entries: ['index.html', 'tablet.html'], include: ['pmtiles', 'pbf', '@mapbox/vector-tile'] },
   build: {
     // Glass artwork stays in its own files: inlined, every visitor would download all of it.
     assetsInlineLimit: (file) => (/src[\\/]assets[\\/][\w-]+\.svg$/.test(file) ? false : undefined),

@@ -8,7 +8,7 @@ export function publicNutritionOrigin(value) {
       /(^|\.)(localhost|local|internal|test|invalid)$/.test(url.hostname) ||
       (url.pathname !== '/' && url.pathname !== '') || url.search || url.hash) throw new Error();
     return url.origin;
-  } catch { throw new Error('Enter your deployed CTRLpanel HTTPS address, without a page path (for example, https://ctrlpanel.example.com).'); }
+  } catch { throw new Error('Enter your deployed Velvet Ox HTTPS address, without a page path (for example, https://ctrlpanel.example.com).'); }
 }
 
 export function nutritionOpenApi(origin) {

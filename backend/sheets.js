@@ -195,7 +195,7 @@ async function classify(res, write) {
   if (res.status === 403 && write) {
     return new SheetsError(
       'read_only',
-      `This spreadsheet is shared as view-only. Share it with ${email} as an Editor to edit it from CTRLpanel.`,
+      `This spreadsheet is shared as view-only. Share it with ${email} as an Editor to edit it from Velvet Ox.`,
       403
     );
   }

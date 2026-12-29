@@ -29,7 +29,7 @@ function SetupSteps({ status, onRecheck, checking }) {
   return (
     <>
       <p className="body-text">
-        CTRLpanel reads your sheets through a <strong>Google service account</strong> — a robot login you create once.
+        Velvet Ox reads your sheets through a <strong>Google service account</strong> — a robot login you create once.
         It takes about five minutes and needs no consent screen.
       </p>
       {status.configError && <p className="body-text crm-error" role="alert">{status.configError}</p>}
@@ -74,7 +74,7 @@ export default function LinkSheetModal({ board, onClose, onLinked }) {
       // Credentials exist: prove they actually work (key valid, Sheets API enabled).
       setHealth(s.ready ? await sheets.check() : null);
     } catch (e) {
-      setError(e.message || 'Could not reach the CTRLpanel server.');
+      setError(e.message || 'Could not reach the Velvet Ox server.');
     } finally {
       setChecking(false);
     }
@@ -125,7 +125,7 @@ export default function LinkSheetModal({ board, onClose, onLinked }) {
           <p className="body-text">Share your spreadsheet with this address:</p>
           <Copyable label="sharing address" text={status.serviceEmail} />
           <ul className="crm-share-help">
-            <li><strong>Viewer</strong> — CTRLpanel shows the sheet; you edit it in Google Sheets.</li>
+            <li><strong>Viewer</strong> — Velvet Ox shows the sheet; you edit it in Google Sheets.</li>
             <li><strong>Editor</strong> — you can also edit cells, add rows and delete rows right here.</li>
           </ul>
           <div className="field">

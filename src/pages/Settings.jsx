@@ -227,7 +227,7 @@ export default function Settings() {
     ? [section.key, section.label, null, 'Manage this tab and its workspace preferences.']
     : categories.find(([id]) => id === requested) || categories[0];
   const sectionId = section?.id || section?.to;
-  const shown = sidebarItemVisible(settings?.ui_preferences?.sidebarVisibility, sectionId);
+  const shown = sidebarItemVisible(settings?.ui_preferences?.velvetMenuVisibility, sectionId);
   const saveTab = async (group, patch) => {
     setSavingNav(true);
     try { await updateUiPreferences(group, patch); }
@@ -238,6 +238,7 @@ export default function Settings() {
   return (
     <div className="settings-page fade-in">
       <h1 className="page-title">Settings</h1>
+      <a className="btn" href="/welcome">Account setup</a>
       <div className="settings-layout">
         <nav className="settings-rail" aria-label="Settings categories">
           {categories.map(([id, label, glyph]) => <Link key={id} to={'/settings#' + id} aria-current={id === key ? 'page' : undefined}>
@@ -463,7 +464,7 @@ export default function Settings() {
           {section && <Card className="card-section" static>
             {editors[key] && <Link className="btn btn--accent" to={settingsPath(section)}>{editors[key]} <i className="ti ti-arrow-up-right" /></Link>}
             {key !== 'employees' && <label className="spread body-text">Show in navigation
-              <input type="checkbox" checked={shown} disabled={savingNav} onChange={() => saveTab('sidebarVisibility', { [sectionId]: !shown })} />
+              <input type="checkbox" checked={shown} disabled={savingNav} onChange={() => saveTab('velvetMenuVisibility', { [sectionId]: !shown })} />
             </label>}
             {key !== 'drive' && <label className="spread body-text">Surface finish
               <select className="select" value={navigation?.['finish-' + key] || 'default'} disabled={savingNav}

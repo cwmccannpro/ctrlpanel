@@ -9,11 +9,25 @@
 export const TAB_TYPES = {
   crm: { id: 'crm', label: 'CRM', icon: 'ti-address-book', blurb: 'Pipeline, contacts and a lead form' },
   tasks: { id: 'tasks', label: 'Task board', icon: 'ti-layout-kanban', blurb: 'A board of its own: To do, In progress, Done' },
+  marketing: { id: 'marketing', label: 'Marketing', icon: 'ti-target', blurb: 'Find prospects and track your offer' },
   reviews: { id: 'reviews', label: 'Reviews', icon: 'ti-star', blurb: 'Google reviews and review requests' },
   automations: { id: 'automations', label: 'Automations', icon: 'ti-bolt', blurb: 'Follow-ups that run by themselves' },
-  context: { id: 'context', label: 'Notes', icon: 'ti-notebook', blurb: 'Notes, files and links' },
+  context: { id: 'context', label: 'Knowledge', icon: 'ti-topology-star-3', blurb: 'What it is about, notes and files' },
   excalidraw: { id: 'excalidraw', label: 'Canvas', icon: 'ti-pencil', blurb: 'An Excalidraw board' },
 };
+/** What a channel or project can show. The channel tab only fits a channel. */
+export const PROJECT_TAB_TYPES = {
+  contacts: { id: 'contacts', label: 'Contacts', icon: 'ti-users', blurb: 'People, from a linked sheet' },
+  channel: { id: 'channel', label: 'Channel', icon: 'ti-brand-youtube', blurb: 'Accounts and Content Factory setup' },
+  tasks: { id: 'tasks', label: 'Tasks', icon: 'ti-layout-kanban', blurb: 'Its own list of work' },
+  marketing: { id: 'marketing', label: 'Marketing', icon: 'ti-target', blurb: 'A posting goal and how you reach it' },
+  excalidraw: { id: 'excalidraw', label: 'Excalidraw', icon: 'ti-pencil', blurb: 'A drawing board' },
+  context: { id: 'context', label: 'Knowledge', icon: 'ti-topology-star-3', blurb: 'What it is about, notes and files' },
+};
+export const projectTabTypes = (kind) => Object.fromEntries(Object.entries(PROJECT_TAB_TYPES).filter(([id]) => id !== 'channel' || kind === 'channel'));
+/** The tabs a channel or project starts with. */
+export const defaultProjectTabs = (kind) => ['contacts', ...(kind === 'channel' ? ['channel'] : []), 'excalidraw', 'context'].map((id) => ({ id }));
+
 export const TAB_LIST = Object.values(TAB_TYPES);
 export const MAX_TABS = 14;
 export const MAX_TAB_LABEL = 24;
@@ -22,7 +36,7 @@ export const MAX_TAB_LABEL = 24;
 export const DEFAULT_TABS = TAB_LIST.map(({ id }) => ({ id }));
 
 export const TAB_PRESETS = [
-  { id: 'client', label: 'Client work', tabs: ['crm', 'tasks', 'context'] },
+  { id: 'client', label: 'Client work', tabs: ['crm', 'marketing', 'tasks', 'context'] },
   { id: 'local', label: 'Local service', tabs: ['crm', 'tasks', 'reviews', 'automations', 'context'] },
   { id: 'simple', label: 'Just tasks', tabs: ['tasks', 'context'] },
   { id: 'all', label: 'Everything', tabs: TAB_LIST.map(({ id }) => id) },
@@ -48,7 +62,7 @@ export function tabUrl(value) {
 const cleanLabel = (value) => (typeof value === 'string' ? value.trim().slice(0, MAX_TAB_LABEL) : '');
 
 /** Any saved value → a clean list. Drops unknown and repeated tabs and links that aren't web addresses. */
-export function normalizeTabs(saved, fallback = DEFAULT_TABS) {
+export function normalizeTabs(saved, fallback = DEFAULT_TABS, types = TAB_TYPES) {
   if (!Array.isArray(saved)) return fallback.map((tab) => ({ ...tab }));
   const seen = new Set();
   const tabs = [];
@@ -56,7 +70,7 @@ export function normalizeTabs(saved, fallback = DEFAULT_TABS) {
     const tab = typeof entry === 'string' ? { id: entry } : entry;
     if (!tab || seen.has(tab.id)) continue;
     const label = cleanLabel(tab.label);
-    if (Object.hasOwn(TAB_TYPES, tab.id)) tabs.push({ id: tab.id, ...(label && label !== TAB_TYPES[tab.id].label ? { label } : {}) });
+    if (Object.hasOwn(types, tab.id)) tabs.push({ id: tab.id, ...(label && label !== types[tab.id].label ? { label } : {}) });
     else if (isLinkTab(tab) && tabUrl(tab.url)) tabs.push({ id: tab.id, label: label || 'Link', url: tabUrl(tab.url) });
     else continue;
     seen.add(tab.id);
@@ -69,9 +83,9 @@ export const tabsOf = (business) => normalizeTabs(business?.settings?.tabs);
 export const hasTab = (tabs, id) => tabs.some((tab) => tab.id === id);
 
 /** The parts of the tab strip: label, icon, and `href` for a link tab. */
-export function describeTab(tab) {
+export function describeTab(tab, types = TAB_TYPES) {
   if (isLinkTab(tab)) return { id: tab.id, label: tab.label, icon: 'ti-external-link', href: tab.url };
-  const type = TAB_TYPES[tab.id];
+  const type = types[tab.id];
   return { id: tab.id, label: tab.label || type.label, icon: type.icon };
 }
 

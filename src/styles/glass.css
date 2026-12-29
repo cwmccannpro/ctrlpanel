@@ -162,11 +162,11 @@
 
     /* The frost is its own layer behind each sheet: a filter on the sheet itself would trap the
        dialogs and menus opened inside it. New sheets join both lists. */
-    :where(.has-glass) :where(.card, .projects-kpis, .inbox-workspace, .inbox-notice, .ctx-workspace, .health-section, .read-library-empty,
+    :where(.has-glass) :where(.vx-sheet:not(.vx-focus), .card, .projects-kpis, .inbox-workspace, .inbox-notice, .ctx-workspace, .health-section, .read-library-empty,
       .read-library-status, .project-widget, .employee-instructions, .employee-connection, .biz-numbers, .biz-funnel, .biz-needs, .biz-review-list,
       .biz-feedback, .biz-auto-list, .plist, .pgrid .pcard, .fin-section, .fin-welcome, .fin-hero, .pglance, .room-detail-fields, .room-light-row,
       .room-schedule-settings, .room-notice, .crm-page-list, .crm-empty, .crm-selectbar) { position: relative; }
-    .has-glass :is(.card, .projects-kpis, .inbox-workspace, .inbox-notice, .ctx-workspace, .health-section, .read-library-empty,
+    .has-glass :is(.vx-sheet:not(.vx-focus), .card, .projects-kpis, .inbox-workspace, .inbox-notice, .ctx-workspace, .health-section, .read-library-empty,
       .read-library-status, .project-widget, .employee-instructions, .employee-connection, .biz-numbers, .biz-funnel, .biz-needs, .biz-review-list,
       .biz-feedback, .biz-auto-list, .plist, .pgrid .pcard, .fin-section, .fin-welcome, .fin-hero, .pglance, .room-detail-fields, .room-light-row,
       .room-schedule-settings, .room-notice, .crm-page-list, .crm-empty, .crm-selectbar)::before {

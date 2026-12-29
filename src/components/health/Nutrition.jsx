@@ -112,7 +112,7 @@ export default function Nutrition({ embedded = false, overview, weights }) {
           {pastDays.length > past.days && <button className="btn btn--sm" onClick={() => setPast({ days: past.days + HISTORY_PAGE_DAYS })}>Show earlier days</button>}
         </>}
     </Modal>}
-    {editor && <NutritionMealEditor meal={editor.meal} photoMode={editor.photo} date={date} timeZone={timeZone} onClose={() => setEditor(null)} onSaved={(row) => { setEditor(null); setDate(nutritionDay(row.logged_at, timeZone)); toast('Meal saved to CTRLpanel'); }} />}
+    {editor && <NutritionMealEditor meal={editor.meal} photoMode={editor.photo} date={date} timeZone={timeZone} onClose={() => setEditor(null)} onSaved={(row) => { setEditor(null); setDate(nutritionDay(row.logged_at, timeZone)); toast('Meal saved to Velvet Ox'); }} />}
     {deleting && <Modal title="Delete meal?" onClose={() => !busy && setDeleting(null)} footer={<><button className="btn btn--ghost" onClick={() => setDeleting(null)} disabled={busy}>Cancel</button><button className="btn btn--danger" onClick={remove} disabled={busy}>{busy ? 'Deleting…' : 'Delete'}</button></>}><p className="body-text">Delete “{deleting.name || 'this meal'}” from your log?</p>{error && <p className="body-text text-red" role="alert">{error}</p>}</Modal>}
   </div>;
 }

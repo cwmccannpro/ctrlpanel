@@ -18,13 +18,13 @@ export function describeError(error) {
     return {
       chunk: true,
       title: 'This page couldn’t load',
-      message: 'You may be offline, or CTRLpanel was just updated. Reloading usually fixes it.',
+      message: 'You may be offline, or Velvet Ox was just updated. Reloading usually fixes it.',
     };
   }
   return {
     chunk: false,
     title: 'This page ran into a problem',
-    message: 'The rest of CTRLpanel is still working. Try again, or reload if it keeps happening.',
+    message: 'The rest of Velvet Ox is still working. Try again, or reload if it keeps happening.',
   };
 }
 

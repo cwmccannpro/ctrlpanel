@@ -21,7 +21,7 @@ const blank = (color) => ({ name: '', email: '', phone: '', description: '', col
  * New business: a name and the tabs it needs. Everything else is under More details and can
  * wait. "Create and add another" keeps the dialog open for adding several in a row.
  */
-export default function BusinessCreate({ onClose }) {
+export default function BusinessCreate({ onClose, stayOnPage = false }) {
   const formId = useId();
   const nameRef = useRef(null);
   const { settings, updateUiPreferences } = useAuth();
@@ -89,7 +89,7 @@ export default function BusinessCreate({ onClose }) {
       requestAnimationFrame(() => nameRef.current?.focus());
     } else {
       onClose();
-      navigate(businessPath(project.id));
+      if (!stayOnPage) navigate(businessPath(project.id));
     }
   }
 

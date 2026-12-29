@@ -17,7 +17,7 @@ export default function Employee() {
   const employee = employeeProfiles(settings?.ui_preferences?.employees).find(item => item.id === id);
   const close = () => setEditing(false);
   if (!settings) return <div className="employee-page" role="status">Loading employee…</div>;
-  if (!employee) return <div className="employee-page"><h1>Employee unavailable</h1><p>This employee may have been removed. Use the + beside CTRLpanel to create one.</p><Link className="btn btn--ghost" to="/">Back to dashboard</Link></div>;
+  if (!employee) return <div className="employee-page"><h1>Employee unavailable</h1><p>This employee may have been removed. Use the + in the sidebar to create one.</p><Link className="btn btn--ghost" to="/dashboard">Back to dashboard</Link></div>;
   async function remove() {
     if (!window.confirm(`Remove ${employee.name}?`)) return;
     setRemoving(true);

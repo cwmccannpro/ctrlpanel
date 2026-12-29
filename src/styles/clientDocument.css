@@ -1,0 +1,7 @@
+.client-document{max-width:820px;margin:0 auto;padding:clamp(16px,5vw,56px);min-height:100vh;color:var(--text-primary);background:var(--bg-surface)}
+.client-document h1{font-size:26px;line-height:1.2}
+.client-document header,.client-document footer{padding-block:18px;border-bottom:1px solid var(--border)}
+.document-copy{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;padding:24px 0}
+.client-document form{display:grid;gap:14px;margin:12px 0}
+.client-document label{display:block}
+@media print{.client-document{max-width:none;padding:0;background:white;color:black}.client-document form,.client-document .btn{display:none}body:has(.client-document){overflow:visible;height:auto}}

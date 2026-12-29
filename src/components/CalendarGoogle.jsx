@@ -47,7 +47,7 @@ export default function CalendarGoogle({ status, message, onDisconnected, onClos
           </div>
         )}
         {!status.ready ? (
-          <p className="cal-icloud-bad" role="alert">{status.error || 'Google Calendar setup is required on the CTRLpanel server.'}</p>
+          <p className="cal-icloud-bad" role="alert">{status.error || 'Google Calendar setup is required on the Velvet Ox server.'}</p>
         ) : (
           <>
             {!status.connected && <p className="cal-icloud-help">Sign in with Google to view your calendars and create, edit, or delete events on calendars you can manage.</p>}

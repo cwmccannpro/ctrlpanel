@@ -1,6 +1,15 @@
 import useSectionSettings from '../lib/useSectionSettings.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import CaptureDialog from '../components/CaptureDialog.jsx';
+import { useToast } from '../components/Toaster.jsx';
+import { useWorkspace } from '../components/WorkspaceProvider.jsx';
+import { primaryBoard } from '../lib/boards.js';
+import { taskRowFromCapture } from '../lib/commandPalette.js';
+import { dayKey } from '../lib/helpers.js';
+import { insert } from '../lib/supabase.js';
+import { senderParts } from '../lib/senderParts.js';
+import { notifyDataChanged } from '../lib/useData.js';
 import InboxConnections from '../components/InboxConnections.jsx';
 import { inboxApi, filterInbox, messageKey } from '../lib/inbox.js';
 import '../styles/inbox.css';
@@ -10,6 +19,28 @@ const dateLabel = date => {
   const d = new Date(date);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 };
+
+/** Turn a message into a to-do for today, or into a lead on one of your businesses. */
+function MessageActions({ message }) {
+  const { projects, todoBoards } = useWorkspace();
+  const toast = useToast();
+  const [lead, setLead] = useState(false);
+  const [state, setState] = useState('');
+  const person = senderParts(message.sender);
+  async function addTask() {
+    setState('saving');
+    const title = `Reply to ${person.name}: ${message.subject}`.slice(0, 200);
+    const row = { ...taskRowFromCapture({ title }, primaryBoard(todoBoards.rows, { projects: projects.rows }), dayKey(new Date())), description: message.url || null };
+    const { data, error } = await insert('tasks', [row]).catch((reason) => ({ error: reason }));
+    if (error || !data?.length) { setState(''); toast({ tone: 'error', message: 'Could not add the task. Try again.' }); return; }
+    setState('saved'); notifyDataChanged('tasks'); toast('Added to today’s tasks');
+  }
+  return <>
+    <button className="btn" disabled={!!state} onClick={addTask}><i className="ti ti-checkbox" aria-hidden="true" />{state === 'saved' ? 'Task added' : 'Task'}</button>
+    <button className="btn" onClick={() => setLead(true)}><i className="ti ti-user-plus" aria-hidden="true" />Lead</button>
+    {lead && <CaptureDialog kind="lead" initial={person} onClose={() => setLead(false)} />}
+  </>;
+}
 
 function MessageReader({ message, onBack, onReconnect }) {
   const [detail, setDetail] = useState(null);
@@ -25,6 +56,7 @@ function MessageReader({ message, onBack, onReconnect }) {
   }, [message.account_id, message.id, retry]);
   return <article className="inbox-reader">
     <div className="inbox-reader-bar"><button className="btn inbox-back" onClick={onBack}><i className="ti ti-arrow-left" /> Back to messages</button>
+      <MessageActions message={message} />
       {message.url && <a className="btn" href={message.url} target="_blank" rel="noreferrer">Open in {providerName[message.provider]} <i className="ti ti-external-link" /></a>}
     </div>
     <div className="inbox-reader-head"><span className="inbox-muted">{message.channel || providerName[message.provider]} · {message.address}</span>
@@ -65,7 +97,7 @@ export default function Inbox() {
       const result = await inboxApi.connect(provider, accountId);
       window.location.assign(result.url);
     } catch (e) {
-      setConnectionError(e.status === 401 ? 'Please sign in to CTRLpanel again to connect your accounts.' : 'We could not start sign-in. Please try again shortly.');
+      setConnectionError(e.status === 401 ? 'Please sign in to Velvet Ox again to connect your accounts.' : 'We could not start sign-in. Please try again shortly.');
     } finally { connectingRef.current = false; setConnecting(''); }
   };
   useEffect(() => {
@@ -95,7 +127,7 @@ export default function Inbox() {
       });
       setMessages(previous => [...fresh, ...previous.filter(m => failed.has(m.account_id))]);
       setErrors(problems); setUpdated(new Date());
-    } catch (e) { if (run === generation.current) { setError(e.status === 401 ? 'Please sign in to CTRLpanel again to load your Inbox.' : 'Your Inbox could not load. Please try again shortly.'); if (e.setup) setStatus(previous => previous || e.setup); } }
+    } catch (e) { if (run === generation.current) { setError(e.status === 401 ? 'Please sign in to Velvet Ox again to load your Inbox.' : 'Your Inbox could not load. Please try again shortly.'); if (e.setup) setStatus(previous => previous || e.setup); } }
     finally { if (run === generation.current) setLoading(false); }
   }, []);
   useEffect(() => { refresh(); return () => { generation.current++; }; }, [refresh]);

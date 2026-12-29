@@ -5,6 +5,27 @@
   `BUSINESS_OUTBOUND_ENABLED` release gate covers email, SMS, review requests and posting Google replies.
   No provider key, saved trigger or browser request may override it. Keep existing waiting work intact.
 
+## Velvet Ox (2026-12-29, branch `velvet-ox`)
+- The app shows the name **Velvet Ox**. Only visible text changed: package names, saved settings, the `_CTRLpanel` sheet tab,
+  tool prompts, user agents, the web address and the tablet app "CTRLpanel Drive" keep the old one on purpose.
+- Needs `migrations/20261229-velvet-ox.sql` (also in the schema) **before** this code is deployed: `studio_videos`,
+  `venture_documents`, deal next steps, `context_pages`, `context_suggestions` and their RPCs.
+- **Menu** (`lib/velvetNavigation.js`): Dashboard, Today, Ventures, Studio, Life. Knowledge, Room, Car and Settings are icons in the
+  top bar (`BarTools`; in the drawer on phones) and "+" is `CaptureMenu`. Old addresses still work.
+- **Today** (`pages/Today.jsx`): cards come from the pure `lib/todayActions.js`. A new kind of card needs a rule there and its
+  buttons in `actionsFor`, first button = Enter. Every action pushes an undo. Hidden cards: `ui_preferences.todayActions`.
+- **Setup** (`pages/Welcome.jsx`, rules in `lib/velvetSetup.js`): new accounts only. Reopening it must never lock anyone out of Today.
+- **Knowledge** (`pages/Knowledge.jsx`, model in `lib/ventureContext.js`): one row per venture in `context_pages`, plus You, All ventures
+  and All channels. A venture's Knowledge tab and `/context?view=profile` edit the same row. Save only through `saveContextPage`
+  (each field sends the value it started from; a clash is error 40001). `contextText()` makes both the preview and what
+  `GET /api/knowledge/venture` returns, so never build that text anywhere else, and never include another venture.
+  Claude and Codex only suggest (`suggest_rule`): a suggestion waits in Today until the owner saves it.
+- **Tabs**: channels and projects choose theirs too (`ui_preferences.projectTabs`, `PROJECT_TAB_TYPES`); `TabsEditor` is shared.
+  Never write `.map(describeTab)`: its second argument is the tab types, not an index.
+- **Studio** (`pages/Studio.jsx`): channel grid (`lib/channelGrid.js`) and the video board. Nothing here posts by itself.
+- Not built yet: the desktop worker that makes and posts videos, sending, cold email, invoicing, the minimal dashboard.
+- Tests: `tests/velvet.test.mjs`, `tests/velvetKnowledge.test.mjs`.
+
 ## Short top bar + pinned links (2026-12-27)
 - The top bar is one 40px line (46px on phones/touch): name, date and time, pinned links, search, account. Keep it one line.
 - **Pinned links** (`PinnedLinks.jsx`, `PinnedLinksEditor.jsx`, rules in `lib/pinnedLinks.js`): the owner's own websites plus

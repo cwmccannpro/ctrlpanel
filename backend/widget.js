@@ -60,7 +60,7 @@ async function mainBoard(db, userId) {
     mine('boards', 'id,name,columns,created_at'), mine('projects', 'todo_board_id'), mine('tasks', 'board_id,column_name'),
   ])).map(checked);
   const board = primaryBoard(boards, { projects, tasks });
-  if (!board) throw fail('Create a task board in CTRLpanel first.', 409, 'no_board');
+  if (!board) throw fail('Create a task board in Velvet Ox first.', 409, 'no_board');
   return { ...board, columns: columnsOf(board, KANBAN_COLUMNS) };
 }
 

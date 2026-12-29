@@ -87,7 +87,7 @@ test('a project uses its own layout, else the template for its kind, else the de
 
 test('a business page lists the tabs it chose in one flat list, opposite to the main navigation', () => {
   const ids = (project, tabs) => projectSections(project, tabs).map((s) => s.id);
-  assert.deepEqual(ids({ kind: 'business' }), ['', 'crm', 'tasks', 'reviews', 'automations', 'context', 'excalidraw', 'setup']);
+  assert.deepEqual(ids({ kind: 'business' }), ['', 'crm', 'tasks', 'marketing', 'reviews', 'automations', 'context', 'excalidraw', 'setup']);
   assert.deepEqual(ids({ kind: 'business' }, [{ id: 'tasks' }, { id: 'crm' }]), ['', 'tasks', 'crm', 'setup']);
   assert.deepEqual(ids({ kind: 'business' }, []), ['', 'setup']);
   assert.deepEqual(ids({ kind: 'business' }, null), ['', 'setup'], 'nothing is guessed while tabs load');
@@ -100,7 +100,7 @@ test('a business page lists the tabs it chose in one flat list, opposite to the 
   assert.equal(businessRedirect('business', 'settings'), 'setup');
   assert.equal(businessRedirect('business', 'reviews'), 'reviews');
   assert.equal(businessRedirect('nope'), '');
-  for (const tab of ['', 'crm', 'tasks', 'reviews', 'automations', 'context', 'excalidraw', 'setup']) assert.equal(businessRedirect(tab), null, tab);
+  for (const tab of ['', 'crm', 'tasks', 'marketing', 'reviews', 'automations', 'context', 'excalidraw', 'setup']) assert.equal(businessRedirect(tab), null, tab);
   assert.equal(sectionsVertical({ layout: 'bubbles' }, false), true);
   assert.equal(sectionsVertical({ layout: 'sidebar' }, false), false);
   assert.equal(sectionsVertical({ layout: 'bubbles' }, true), false);

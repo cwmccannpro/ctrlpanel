@@ -1,11 +1,10 @@
 // ============================================================
 // CTRLpanel — a project page's sections
-// One flat list per project. A plain project or channel has fixed sections: Dashboard,
-// Contacts (its linked CRM sheet), Channel, Excalidraw and Context. A business shows the tabs
-// chosen for it (lib/businessTabs.js) between Dashboard and Business setup.
+// One flat list per venture. Dashboard comes first, then the tabs chosen for it
+// (lib/businessTabs.js). A business ends with Business setup.
 // Pure so `node --test` can load it.
 // ============================================================
-import { TAB_TYPES, describeTab, normalizeTabs } from './businessTabs.js';
+import { PROJECT_TAB_TYPES, TAB_TYPES, defaultProjectTabs, describeTab, normalizeTabs, projectTabTypes } from './businessTabs.js';
 
 const CONTACTS = { id: 'contacts', label: 'Contacts', icon: 'ti-users' };
 export const BUSINESS_SETUP = { id: 'setup', label: 'Business setup', icon: 'ti-settings' };
@@ -16,22 +15,20 @@ export const CRM_VIEWS = [
 ];
 
 const DASHBOARD = { id: '', label: 'Dashboard', icon: 'ti-layout-dashboard' };
-const CHANNEL = { id: 'channel', label: 'Channel', icon: 'ti-brand-youtube' };
-const CANVAS = { id: 'excalidraw', label: 'Excalidraw', icon: 'ti-pencil' };
-const CONTEXT = { id: 'context', label: 'Context', icon: 'ti-notebook' };
 
 /** Route segments a plain project or channel answers to ('business' turns it into one, 'crm' is an old link). */
-export const PROJECT_TABS = new Set(['', 'business', 'crm', CONTACTS.id, CHANNEL.id, CANVAS.id, CONTEXT.id]);
+export const PROJECT_TABS = new Set(['', 'business', 'crm', ...Object.keys(PROJECT_TAB_TYPES)]);
 /** Route segments a business answers to. Hidden tabs still open by link. */
 export const BUSINESS_TABS = new Set(['', ...Object.keys(TAB_TYPES), BUSINESS_SETUP.id]);
 
-/** `tabs` is a business's own list; `null` while it is still loading shows only the fixed ends. */
+/** `tabs` is the venture's own list. For a business, `null` while it is still loading shows only the fixed ends. */
 export function projectSections(project, tabs) {
   if (project?.kind === 'business') {
     const chosen = tabs === null ? [] : normalizeTabs(tabs);
-    return [DASHBOARD, ...chosen.map(describeTab), BUSINESS_SETUP];
+    return [DASHBOARD, ...chosen.map((tab) => describeTab(tab)), BUSINESS_SETUP];
   }
-  return [DASHBOARD, CONTACTS, ...(project?.kind === 'channel' ? [CHANNEL] : []), CANVAS, CONTEXT];
+  const types = projectTabTypes(project?.kind);
+  return [DASHBOARD, ...normalizeTabs(tabs, defaultProjectTabs(project?.kind), types).map((tab) => describeTab(tab, types))];
 }
 
 /**

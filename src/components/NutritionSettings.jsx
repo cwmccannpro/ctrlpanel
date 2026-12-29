@@ -96,7 +96,7 @@ export default function NutritionSettings() {
         <span>Nutrition</span>
         <Link className="btn btn--sm" to="/health/nutrition"><i className="ti ti-arrow-up-right" aria-hidden="true" /> Open log</Link>
       </div>
-      <p className="body-text">Take a photo or describe a meal in CTRLpanel, or use your private nutrition GPT. All save to the same meal log.</p>
+      <p className="body-text">Take a photo or describe a meal in Velvet Ox, or use your private nutrition GPT. All save to the same meal log.</p>
 
       <div className="nutrition-setup-section">
         <div className="nutrition-setup-heading"><i className="ti ti-camera" aria-hidden="true" /><h3>Photo or text logging in the app</h3></div>
@@ -106,7 +106,7 @@ export default function NutritionSettings() {
           <Link className="btn" to="/health/nutrition?log=text">Describe a meal</Link>
           <span className="list-row-meta">{status?.photoReady ? 'Meal analyzer ready' : status ? 'Enable Anthropic in Connectors above, or connect your desktop model below' : 'Checking meal analyzer…'}</span>
         </div>
-        <p className="list-row-meta">Estimates use your desktop model when available. Cloud estimates show the provider and estimated API cost. CTRLpanel saves the reviewed nutrition numbers and notes.</p>
+        <p className="list-row-meta">Estimates use your desktop model when available. Cloud estimates show the provider and estimated API cost. Velvet Ox saves the reviewed nutrition numbers and notes.</p>
       </div>
 
       <LocalAiSetup local={status?.local} cloudProvider={status?.cloudProvider} refresh={refresh} />
@@ -130,8 +130,8 @@ export default function NutritionSettings() {
         </div>
         <ol className="nutrition-steps">
           <li>
-            <strong>Use your live CTRLpanel address</strong>
-            <label className="sr-only" htmlFor="nutrition-origin">Deployed CTRLpanel address</label>
+            <strong>Use your live Velvet Ox address</strong>
+            <label className="sr-only" htmlFor="nutrition-origin">Deployed Velvet Ox address</label>
             <input id="nutrition-origin" className="input" type="url" value={form.publicOrigin} onChange={(e) => setField('publicOrigin', e.target.value)} placeholder="https://ctrlpanel.cwmccann.pro" />
             <p className="list-row-meta">GPT Actions need a public HTTPS address. A localhost address cannot receive ChatGPT uploads.</p>
           </li>
@@ -157,7 +157,7 @@ export default function NutritionSettings() {
               {origin && <p className="list-row-meta">You can also import the schema from <a href={`${origin}/api/nutrition/openapi.json`} target="_blank" rel="noreferrer">your schema URL</a> after deployment.</p>}
             </details>
           </li>
-          <li><strong>Verify, then send a meal photo</strong><p className="body-text">Use Test beside checkNutritionConnection in the GPT editor. Then send a meal photo with “Log this meal.” The GPT estimates the food and sends the numbers to CTRLpanel. It confirms only after your log accepts the meal.</p></li>
+          <li><strong>Verify, then send a meal photo</strong><p className="body-text">Use Test beside checkNutritionConnection in the GPT editor. Then send a meal photo with “Log this meal.” The GPT estimates the food and sends the numbers to Velvet Ox. It confirms only after your log accepts the meal.</p></li>
         </ol>
         <p className="list-row-meta"><a href="https://developers.openai.com/api/docs/actions/authentication" target="_blank" rel="noreferrer">GPT Action authentication</a> · <a href="https://developers.openai.com/api/docs/actions/production" target="_blank" rel="noreferrer">Action requirements</a>. ChatGPT may ask you to allow the action the first time.</p>
       </div>

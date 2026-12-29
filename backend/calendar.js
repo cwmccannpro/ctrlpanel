@@ -54,7 +54,7 @@ export async function handleCalendarRequest(request, { verify = verifyUserToken,
     if (!ready) return json({ error: 'Google Calendar is not configured on the server.' }, 503);
     if (pathname === `${root}/connect` && method === 'POST') {
       const redirect = googleRedirectUri();
-      if (redirect.hostname !== url.hostname) return json({ error: 'Open CTRLpanel on the hostname registered for its Google Calendar callback.' }, 400);
+      if (redirect.hostname !== url.hostname) return json({ error: 'Open Velvet Ox on the hostname registered for its Google Calendar callback.' }, 400);
       // A successful state exchange will also need working per-user token storage.
       await getStatus(user.id);
       const state = signState(user.id);

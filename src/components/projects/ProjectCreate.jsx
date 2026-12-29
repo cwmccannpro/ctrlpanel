@@ -19,7 +19,7 @@ import '../../styles/business.css';
  * but is what lights up the open / overdue / next-task signals on the overview. A channel also
  * gets Content Factory setup tasks.
  */
-export default function ProjectCreate({ initialStatus = 'Active', kind: initialKind = 'project', onCreate, onClose }) {
+export default function ProjectCreate({ initialStatus = 'Active', kind: initialKind = 'project', onCreate, onClose, stayOnPage = false }) {
   const formId = useId();
   const { user, updateUiPreferences } = useAuth();
   const { todoBoards } = useWorkspace();
@@ -65,7 +65,8 @@ export default function ProjectCreate({ initialStatus = 'Active', kind: initialK
       // Content Factory setup tasks land in the channel's list (a new column on the Channels
       // board when none is linked).
       const setup = kind === 'channel' ? createChannel(created, { boards: todoBoards.rows }) : null;
-      setup?.then(() => navigate(projectPath(created.id, kind)))
+      if (stayOnPage) onClose();
+      setup?.then(() => { if (!stayOnPage) navigate(projectPath(created.id, kind)); })
         .catch((reason) => toast({ tone: 'error', message: reason.message }));
     } catch (reason) {
       setError(reason.message || `Could not create the ${noun}.`);

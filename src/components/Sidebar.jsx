@@ -1,3 +1,4 @@
+import { velvetNavigation } from '../lib/velvetNavigation.js';
 import { settingsPath } from '../lib/sectionSettings.js';
 import { lazy, Suspense, useState, useEffect, useRef, useCallback, Fragment } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,7 +9,7 @@ import Modal from './shared/Modal.jsx';
 import SidebarCreate from './SidebarCreate.jsx';
 import ProjectNavItem from './ProjectNavItem.jsx';
 import { employeeProfiles } from '../lib/employees.js';
-import { SIDEBAR_PINNED, SOCIAL_FOLDER_PREFIX, orderedSidebarEntries, sidebarNavigation, visibleSidebarNavigation } from '../lib/sidebarNavigation.js';
+import { SIDEBAR_PINNED, SOCIAL_FOLDER_PREFIX, orderedSidebarEntries, visibleSidebarNavigation } from '../lib/sidebarNavigation.js';
 
 const SidebarVisibility = lazy(() => import('./SidebarVisibility.jsx'));
 
@@ -99,6 +100,7 @@ function Folder({ folder, collapsed, nested = false, isOpen, onToggle }) {
       <NavLink to={folder.to} end={folder.end} className={navClass} title={folder.label}><i className={"ti " + folder.icon} /><span>{folder.label}</span></NavLink>
       <button aria-label={folder.label + " options"} aria-expanded={open} onClick={() => setExpanded(!expanded)}><i className={"ti ti-chevron-" + (open ? "down" : "right")} /></button>
     </div>
+    {open && links}
     {open && settingsLink}
   </div>;
 
@@ -221,9 +223,11 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
   const preferences = settings?.ui_preferences;
   const location = useLocation();
   const employees = employeeProfiles(preferences?.employees);
-  const navigation = sidebarNavigation({ projects: projects.rows, socials, socialFolders: preferences?.socialFolders });
-  const visible = visibleSidebarNavigation(navigation, preferences?.sidebarVisibility);
-  const entries = orderedSidebarEntries(visible, preferences?.sidebarOrder);
+  const navigation = velvetNavigation({ projects: projects.rows, socials, socialFolders: preferences?.socialFolders });
+  const shown = visibleSidebarNavigation(navigation, preferences?.velvetMenuVisibility);
+  // Knowledge, Room and Car are top-bar icons on a computer; the phone drawer lists them.
+  const visible = drawer ? shown : { ...shown, links: shown.links.filter((link) => !link.dock) };
+  const entries = orderedSidebarEntries(visible, preferences?.velvetMenuOrder);
   const pinnedAt = entries.findIndex((entry) => entry.id === SIDEBAR_PINNED);
   const pinned = entries.slice(pinnedAt + 1);
   // Read starts the reading/driving/home group, so it gets a separator wherever it sits.
@@ -275,10 +279,10 @@ export default function Sidebar({ collapsed = false, drawer = false, open = fals
           <i className="ti ti-adjustments" aria-hidden="true" />
           {!collapsed && <span>Customize sidebar</span>}
         </button>
-        <NavLink to="/settings" className={navClass} title="Settings" aria-label="Settings">
+        {drawer && <NavLink to="/settings" className={navClass} title="Settings" aria-label="Settings">
           <i className="ti ti-settings" aria-hidden="true" />
-          {!collapsed && <span>Settings</span>}
-        </NavLink>
+          <span>Settings</span>
+        </NavLink>}
       </div>
 
       {!collapsed && !drawer && (

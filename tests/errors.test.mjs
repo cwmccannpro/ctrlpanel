@@ -22,7 +22,7 @@ test('chunk errors get reload advice; real bugs get "the rest still works"', () 
   assert.match(chunk.message, /offline|updated/i);
   const bug = describeError(new Error('boom'));
   assert.equal(bug.chunk, false);
-  assert.match(bug.message, /rest of CTRLpanel/i);
+  assert.match(bug.message, /rest of Velvet Ox/i);
 });
 
 test('an automatic reload happens at most once per 30 seconds', () => {

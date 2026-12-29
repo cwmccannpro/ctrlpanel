@@ -19,9 +19,9 @@ async function api(path, body) {
   r.timeoutInterval = 15;
   if (body) { r.method = 'POST'; r.body = JSON.stringify(body); }
   let out;
-  try { out = await r.loadJSON(); } catch (e) { throw new Error('No connection to CTRLpanel.'); }
+  try { out = await r.loadJSON(); } catch (e) { throw new Error('No connection to Velvet Ox.'); }
   if (r.response.statusCode === 401) forget(KEY);
-  if (r.response.statusCode >= 400) throw new Error(out.error || 'CTRLpanel didn’t answer. Try again.');
+  if (r.response.statusCode >= 400) throw new Error(out.error || 'Velvet Ox didn’t answer. Try again.');
   return out;
 }
 async function tell(title, message) {
@@ -29,7 +29,7 @@ async function tell(title, message) {
 }
 async function connect() {
   const a = new Alert();
-  a.title = 'Connect CTRLpanel'; a.message = 'Paste the key from Settings → Widgets.';
+  a.title = 'Connect Velvet Ox'; a.message = 'Paste the key from Settings → Widgets.';
   a.addSecureTextField('ctpw_…'); a.addAction('Connect'); a.addCancelAction('Cancel');
   if ((await a.present()) < 0) return false;
   const key = a.textFieldValue(0).trim();
@@ -103,10 +103,10 @@ async function widget() {
   }
   let data; let note = '';
   try {
-    if (!read(KEY)) throw new Error('Tap to connect CTRLpanel.');
+    if (!read(KEY)) throw new Error('Tap to connect Velvet Ox.');
     data = await api('tasks'); Keychain.set(CACHE, JSON.stringify(data));
   } catch (e) { note = e.message; data = read(KEY) && read(CACHE) ? JSON.parse(read(CACHE)) : null; }
-  const name = data ? pick(data, wanted) : 'CTRLpanel';
+  const name = data ? pick(data, wanted) : 'Velvet Ox';
   const tasks = data ? data.tasks.filter((t) => t.column === name) : [];
   const ink = lock ? Color.white() : new Color('#edf1f5');
   if (lock) w.addAccessoryWidgetBackground = true;

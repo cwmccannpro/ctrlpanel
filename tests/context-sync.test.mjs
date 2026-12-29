@@ -62,6 +62,6 @@ test('MCP bridge handshakes, lists tools and reports missing setup as tool error
   await new Promise((resolve,reject)=>{child.on('exit',code=>code===0?resolve():reject(new Error(`exit ${code}`)));child.on('error',reject);});
   const responses=output.trim().split('\n').map(JSON.parse);
   assert.equal(responses.length,3);assert.equal(responses[0].result.serverInfo.name,'ctrlpanel-context');
-  assert.deepEqual(responses[1].result.tools.map(t=>t.name),['read_context','save_context','initialize_prompts']);
+  assert.deepEqual(responses[1].result.tools.map(t=>t.name),['read_venture','suggest_rule','read_context','save_context','initialize_prompts']);
   assert.equal(responses[2].result.isError,true);
 });

@@ -27,7 +27,7 @@ export default function FinanceConnection({ finance, initialUrl = '', onClose })
         <li>{status?.ready ? <>Share the workbook as an <strong>Editor</strong> with <code className="fin-service-email">{status.serviceEmail}</code></> : status ? status.configError || 'Configure a Google Sheets service account on the server before connecting.' : error ? 'Google Sheets connection status is unavailable.' : 'Checking the Google Sheets connection…'}</li>
       </ol>
       <label className="field"><span className="field-label">Google Sheets link</span><input className="input" type="text" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" autoFocus /></label>
-      <p className="fin-caption">Row 1 defines the fields. Permanent IDs keep edits safe when you sort rows or move columns. Existing CTRLpanel finance records are retained.</p>
+      <p className="fin-caption">Row 1 defines the fields. Permanent IDs keep edits safe when you sort rows or move columns. Finance records saved before this are retained.</p>
       {error && <p className="fin-error" role="alert">{error}</p>}
       <div className="fin-form-actions"><button className="btn btn--ghost" type="button" disabled={busy} onClick={onClose}>Cancel</button><button className="btn btn--accent" disabled={busy || !status?.ready}>{busy ? 'Connecting…' : 'Connect workbook'}</button></div>
     </form>

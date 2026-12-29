@@ -40,7 +40,7 @@ export default function InboxConnections({ status, problems, checking, checked, 
     <p ref={contentRef} className="inbox-muted">Choose a service, sign in, and approve access. You can add more than one account.</p>
     {(error || localError) && <p className="inbox-notice" role="alert">{localError || error}</p>}
     <div className="inbox-sign-ins" aria-label="Add an account">
-      {INBOX_SIGN_INS.map(provider => {
+      {INBOX_SIGN_INS.filter(provider => status?.providers?.some(p => p.id === provider.id && p.ready)).map(provider => {
         const available = status?.providers?.find(p => p.id === provider.id)?.ready === true;
         return <div className="inbox-provider" key={provider.id}>
           <div className="inbox-connection-row">

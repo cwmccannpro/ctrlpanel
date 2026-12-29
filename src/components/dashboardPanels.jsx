@@ -843,7 +843,7 @@ function TodayHabitsPanel() {
 export const PANELS = [
   { id: 'codex_usage', title: 'ChatGPT · Codex usage', description: 'Codex usage windows and reset times from your desktop.', icon: 'ti-brand-openai', group: 'Work', usesAgentUsage: true, Component: CodexUsage },
   { id: 'claude_usage', title: 'Claude Code usage', description: 'Claude Code usage windows and reset times from your desktop.', icon: 'ti-chart-bar', group: 'Work', usesAgentUsage: true, Component: ClaudeUsage },
-  { id: 'drive', title: 'CTRLpanel Drive', description: 'Open the landscape tablet dashboard with your synced center display.', icon: 'ti-car', group: 'Home', Component: DrivePanel },
+  { id: 'drive', title: 'Car', description: 'Open the landscape tablet dashboard with your synced center display.', icon: 'ti-car', group: 'Home', Component: DrivePanel },
   { id: 'room_control', title: 'Room Control', description: 'Room lights, desktop connection, and all-on / all-off controls.', icon: 'ti-bulb', group: 'Home', Component: RoomControlPanel },
   // Today
   { id: 'today_tasks', title: 'Today', description: 'Tasks due today, overdue work, and your next priorities.', icon: 'ti-sun', group: 'Today', usesTasks: true, Component: TodayTasksPanel },

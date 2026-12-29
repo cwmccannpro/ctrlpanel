@@ -46,7 +46,7 @@ async function sessionClient(headers) {
   const token = apiKeyFromHeaders((name) => headers.get(name));
   const { url, anon } = credentials();
   if (!url || !anon) throw fail('Supabase authentication is not configured on the server.', 503);
-  if (!token || token.startsWith('ctp_')) throw fail('Sign in to CTRLpanel to use this feature.', 401);
+  if (!token || token.startsWith('ctp_')) throw fail('Sign in to Velvet Ox to use this feature.', 401);
   const client = createClient(url, anon, {
     auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${token}` } },
   });

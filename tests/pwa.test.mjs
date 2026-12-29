@@ -47,7 +47,7 @@ test('shortcuts stay inside the app scope', () => {
 test('index.html links the manifest, icons and theme-color', () => {
   assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(html, /<link rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png"/);
-  assert.match(html, /<link rel="icon" href="\/favicon\.svg"/);
+  assert.match(html, /<link rel="icon" href="\/icons\/velvet-ox-192\.png"/);
   assert.match(html, /<meta name="theme-color" content="#[0-9a-f]{6}"/i);
   assert.match(html, /<meta name="viewport"/);
 });

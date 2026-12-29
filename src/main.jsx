@@ -12,11 +12,12 @@ import { registerServiceWorker } from './lib/registerSW.js';
 
 import { AuthProvider, useAuth } from './components/AuthProvider.jsx';
 import Spinner from './components/shared/Spinner.jsx';
-import App from './App.jsx';
+const App = React.lazy(() => import('./App.jsx'));
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
-import { appChildren, Landing, PublicForm, PublicReview } from './routes.jsx';
+import { appChildren, Landing, PublicForm, PublicReview, ClientDocument } from './routes.jsx';
 import { RouteError } from './components/ErrorBoundary.jsx';
+import { needsSetup } from './lib/velvetSetup.js';
 
 // Installable app + offline shell (production only; never in dev).
 registerServiceWorker();
@@ -29,7 +30,7 @@ loadDisplayPrefs();
 // Gate the app behind authentication.
 function RequireAuth({ children }) {
   const location = useLocation();
-  const { loading, session } = useAuth();
+  const { loading, session, user, settings } = useAuth();
   if (loading) {
     return (
       <div className="auth-wrap">
@@ -41,6 +42,20 @@ function RequireAuth({ children }) {
     return <React.Suspense fallback={<div className="auth-wrap"><Spinner large /></div>}><Landing /></React.Suspense>;
   }
   if (!session) return <Navigate to="/login" state={{ returnTo: location.pathname + location.search + location.hash }} replace />;
+  const setup = settings?.ui_preferences?.velvetSetup;
+  const marker = sessionStorage.getItem('velvet-setup-return');
+  if (marker && ['/calendar','/inbox'].includes(location.pathname) && location.search) {
+    try {
+      const intent = JSON.parse(marker);
+      if (intent.user === user.id && intent.path === location.pathname && Date.now() - intent.at < 1800000) {
+        return <Navigate to={'/welcome' + location.search} replace />;
+      }
+    } catch { /* Ignore expired browser state. */ }
+  }
+  if (location.pathname === '/welcome' && marker) sessionStorage.removeItem('velvet-setup-return');
+  if ((location.pathname === '/' || location.pathname === '/today') && settings && needsSetup(user, setup)) {
+    return <Navigate to="/welcome" replace />;
+  }
   return children;
 }
 
@@ -50,12 +65,13 @@ const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
   { path: '/f/:slug', element: publicPage(<PublicForm />) },
   { path: '/r/:token', element: publicPage(<PublicReview />) },
+  { path: '/document', element: publicPage(<ClientDocument />) },
   { path: '/register', element: <Register /> },
   {
     path: '/',
     element: (
       <RequireAuth>
-        <App />
+        <React.Suspense fallback={<div className="auth-wrap"><Spinner large /></div>}><App /></React.Suspense>
       </RequireAuth>
     ),
     errorElement: <RouteError />,

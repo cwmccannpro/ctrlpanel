@@ -243,7 +243,7 @@ export async function exchangeCode(userId, code) {
   const calendars = await fetch(`${CAL_API}/users/me/calendarList?maxResults=1`, {
     headers: { Authorization: `Bearer ${tokens.access_token}` },
   });
-  if (!calendars.ok) throw new Error('Google Calendar could not be accessed. Check that the Calendar API is enabled for CTRLpanel.');
+  if (!calendars.ok) throw new Error('Google Calendar could not be accessed. Check that the Calendar API is enabled for Velvet Ox.');
 
   let email = null;
   try {

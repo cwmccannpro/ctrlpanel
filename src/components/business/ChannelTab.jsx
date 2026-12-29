@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { useWorkspace } from '../WorkspaceProvider.jsx';
 import { useToast } from '../Toaster.jsx';
 import { todoColumnPath } from '../../lib/links.js';
+import { contextText } from '../../lib/ventureContext.js';
+import { useRows } from '../../lib/useData.js';
+import { channelAccountIds } from '../../lib/channelAccounts.js';
 import { socialSections } from '../../lib/socialPlatforms.js';
 import { CHANNEL_ENGINES, CHANNEL_PLATFORMS, channelDefaults, contentFactoryPrompt } from '../../lib/projectKinds.js';
 import '../../styles/business.css';
@@ -13,12 +16,14 @@ import '../../styles/business.css';
  * Content Factory runs on the desktop (no API), so setup is the prompt plus the task list.
  */
 export default function ChannelTab({ project, patch, compact = false }) {
-  const { socials } = useWorkspace();
+  const { socials, projects } = useWorkspace();
   const toast = useToast();
   const channel = useMemo(() => ({ ...channelDefaults({ name: project.name, ...project.channel }), accounts: project.channel?.accounts || {} }), [project]);
   const [showPrompt, setShowPrompt] = useState(!compact && !project.channel?.setupCopied);
   const sections = socialSections(socials);
-  const prompt = contentFactoryPrompt(project.name, channel);
+  const pages = useRows('context_pages');
+  const context = contextText({ pages: pages.rows, project });
+  const prompt = contentFactoryPrompt(project.name, channel) + (context ? `\n\nUse this for CHANNEL.md and STYLE.md:\n\n${context}` : '');
 
   const save = (fields) => patch({ channel: { ...project.channel, ...fields } })
     .catch(() => toast({ tone: 'error', message: 'Could not save the channel.' }));
@@ -47,18 +52,15 @@ export default function ChannelTab({ project, patch, compact = false }) {
       <section className="channel-accounts" aria-label="Accounts">
         {channel.platforms.map((id) => {
           const platform = CHANNEL_PLATFORMS.find((p) => p.id === id);
-          const options = sections.filter((s) => s.platform === id);
-          const linked = options.find((s) => s.id === channel.accounts[id]);
+          const ids = channelAccountIds(project,id);
+          const options = sections.filter(s => s.platform === id && !projects.rows.some(p=>p.id !== project.id && channelAccountIds(p,id).includes(s.id)));
+          const linked = options.filter(s=>ids.includes(s.id));
           return (
             <div key={id} className="channel-account">
               <i className={`ti ${platform.icon}`} aria-hidden="true" />
-              {linked ? <Link to={linked.to}>{linked.label}</Link> : <span className="biz-muted">{platform.label}</span>}
+              <span className="biz-muted">{platform.label}</span>{linked.map(a=><Link key={a.key} to={a.to}>{a.label}</Link>)}
               {options.length > 0 ? (
-                <select className="select select--sm" aria-label={`${platform.label} account`} value={channel.accounts[id] || ''}
-                  onChange={(event) => save({ accounts: { ...channel.accounts, [id]: event.target.value || undefined } })}>
-                  <option value="">Not linked</option>
-                  {options.map((s) => <option key={s.key} value={s.id}>{s.label}</option>)}
-                </select>
+                <div>{options.map(a=><label className="vx-row" key={a.key}><input type="checkbox" checked={ids.includes(a.id)} onChange={e=>save({accounts:{...channel.accounts,[id]:e.target.checked ? [...ids,a.id] : ids.filter(v=>v!==a.id)}})} />{a.label}</label>)}</div>
               ) : <Link className="biz-muted" to="/socials">Connect</Link>}
             </div>
           );

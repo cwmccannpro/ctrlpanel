@@ -7,12 +7,14 @@ import SocialConnectionSetup from '../../components/SocialConnectionSetup.jsx';
 import SocialAnalyticsOverview from '../../components/SocialAnalyticsOverview.jsx';
 import { useAuth } from '../../components/AuthProvider.jsx';
 import { useWorkspace } from '../../components/WorkspaceProvider.jsx';
+import { personalAccounts } from '../../lib/channelAccounts.js';
 import { socialApi } from '../../lib/api.js';
 import { SOCIAL_FOLDER_PREFIX, socialSidebarFolders } from '../../lib/sidebarNavigation.js';
 import { PLATFORMS, PLATFORM_LIST, accountLabel, socialSections } from '../../lib/socialPlatforms.js';
 
 export default function Socials({ manage = false }) {
-  const { socials } = useWorkspace();
+  const { socials: allSocials, projects } = useWorkspace();
+  const socials = manage ? allSocials : personalAccounts(allSocials,projects.rows);
   const { settings, updateUiPreferences } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -121,7 +123,7 @@ export default function Socials({ manage = false }) {
         {(manage || !total || selected) && <Card className="card-section" static>
           <h2 className="social-overview-title">Connect an account</h2>
           <div className="social-connect-options">
-            {PLATFORM_LIST.map(meta => (
+            {platforms.filter(({state})=>state.ready).map(({meta}) => (
               <button key={meta.id} className="btn social-connect-button"
                 onClick={() => connect(meta.id)}>
                 <i className={`ti ${meta.icon}`} aria-hidden="true" />
@@ -131,6 +133,7 @@ export default function Socials({ manage = false }) {
               </button>
             ))}
           </div>
+          {socials.loaded && !platforms.some(({state})=>state.ready) && <p>No social connections are available yet.</p>}
           {error && <p className="social-connect-error" role="alert">{error}</p>}
           {selected && <SocialConnectionSetup key={selected.meta.id} platform={selected.meta.id}
             setup={setupPanel.setup || selected.state.setup} error={setupPanel.setup ? '' : selected.state.error}

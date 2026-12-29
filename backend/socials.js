@@ -119,7 +119,7 @@ export async function handleSocialRequest(request) {
       const setup = await socialSetup(platform, user.id);
       if (!setup.ready) return response({ error: 'Finish the connection setup before signing in.', setup }, 503);
       // OAuth cookies are host scoped. Reject cross-host callbacks before sign-in.
-      if (new URL(setup.redirectUri).hostname !== url.hostname) return response({ error: 'Open CTRLpanel on the same hostname as its registered callback URL before connecting.' }, 400);
+      if (new URL(setup.redirectUri).hostname !== url.hostname) return response({ error: 'Open Velvet Ox on the same hostname as its registered callback URL before connecting.' }, 400);
       const state = p.sign(user.id);
       const verifier = randomBytes(32).toString('base64url');
       return response({ url: p.auth(state, verifier) }, 200, {

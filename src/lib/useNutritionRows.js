@@ -13,7 +13,7 @@ export function useNutritionRows(table, select = '*', order = 'logged_at', range
   const reload = useCallback(async () => {
     const current = ++version.current;
     try {
-      if (!supabase) throw new Error('Sign in to a configured CTRLpanel account.');
+      if (!supabase) throw new Error('Sign in to a configured Velvet Ox account.');
       let query = supabase.from(table).select(select).order(order, { ascending: true });
       // A daily dashboard requests only its day, rather than the oldest rows in
       // a large meal history. Callers without a range retain the full log query.

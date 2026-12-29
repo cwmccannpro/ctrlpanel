@@ -19,8 +19,8 @@ const GUIDES = {
   x: {
     url: 'https://console.x.com/', label: 'X Developer Console',
     steps: ['Create an X developer app and enable OAuth 2.0 for a Web App with Read permissions.',
-      'Register the callback URL below exactly and set the app website to CTRLpanel’s URL. Use the OAuth 2.0 Client ID and Client Secret.',
-      'Enable access to read posts and users; CTRLpanel requests tweet.read, users.read and offline.access.',
+      'Register the callback URL below exactly and set the app website to Velvet Ox’s URL. Use the OAuth 2.0 Client ID and Client Secret.',
+      'Enable access to read posts and users; Velvet Ox requests tweet.read, users.read and offline.access.',
       'Check API credits and set a spending limit in the developer console. Content analytics load when requested; each request can consume credits.',
       'Connect each X account separately. Switch accounts on X before connecting another account if X reuses your current sign-in.'],
   },

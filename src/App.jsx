@@ -1,10 +1,11 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './components/Sidebar.jsx';
 import BubbleNavigation from './components/BubbleNavigation.jsx';
 import './styles/navigationGlass.css';
 import './styles/workspace.css';
 import './styles/glass.css';
+import './styles/velvet.css';
 import './styles/pageRhythm.css';
 import { applyClarity, glassBackground, glassClarity } from './lib/glass.js';
 import NativeDragPreview from './components/NativeDragPreview.jsx';
@@ -22,6 +23,8 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import PageLoading from './components/PageLoading.jsx';
 import PinnedLinks from './components/PinnedLinks.jsx';
 import AccountMenu from './components/AccountMenu.jsx';
+import BarTools from './components/BarTools.jsx';
+import CaptureMenu from './components/CaptureMenu.jsx';
 import { pageLoaders } from './routes.jsx';
 import { prefetchPages } from './lib/prefetch.js';
 
@@ -55,9 +58,28 @@ function DateClock() {
   </div>;
 }
 
-function Topbar({ showMenu, navOpen, onMenu, showIdentity }) {
+function Topbar({ tools, showMenu, navOpen, onMenu, showIdentity }) {
 
   const palette = useCommandPalette();
+  const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('capture') !== '1') return;
+    params.delete('capture');palette.open();
+    navigate({pathname:location.pathname,search:params.toString(),hash:location.hash},{replace:true});
+  }, [location,navigate,palette]);
+  useEffect(() => {
+    function shortcut(e) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat ||
+          e.target.closest?.('input,textarea,select,[contenteditable="true"],[role="dialog"]') || document.querySelector('[aria-modal="true"]')) return;
+      const path = ['/dashboard', '/today', '/ventures', '/studio', '/life'][Number(e.key) - 1];
+      if (path) { e.preventDefault(); navigate(path); }
+      if (e.key.toLowerCase() === 'c') { e.preventDefault(); palette.open(); }
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [navigate, palette]);
   return (
     <header className="app-topbar">
 
@@ -73,6 +95,8 @@ function Topbar({ showMenu, navOpen, onMenu, showIdentity }) {
         <span className="topbar-search-label">Search</span>
         <kbd className="cmdk-kbd">{palette.modKey}+K</kbd>
       </button>
+      <CaptureMenu />
+      {tools && <BarTools />}
       <AccountMenu />
     </header>
   );
@@ -123,7 +147,7 @@ export default function App() {
               {!bubbles && isMobile && navOpen && <div className="nav-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
               <main className="app-main">
                 <OfflineBanner />
-                <Topbar showIdentity={!identityInSidebar} showMenu={isMobile && !bubbles} navOpen={navOpen} onMenu={() => setNavOpen((v) => !v)} />
+                <Topbar tools={!isMobile} showIdentity={!identityInSidebar} showMenu={isMobile && !bubbles} navOpen={navOpen} onMenu={() => setNavOpen((v) => !v)} />
                 {bubbles && <BubbleNavigation />}
                 <div className="app-content" ref={content}>
                   {/* A page that crashes or is still loading never takes the sidebar/topbar down. */}

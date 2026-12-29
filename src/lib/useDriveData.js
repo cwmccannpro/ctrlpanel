@@ -22,7 +22,7 @@ export function useDriveData(userId) {
       const snapshot = await loadDriveSnapshot(supabase, controller.signal);
       if (version === generation.current) setState({ ...snapshot, userId, loading: false, error: '', updated: new Date() });
     } catch {
-      if (version === generation.current) setState(s => ({ ...s, loading: false, error: s.updated ? 'Sync unavailable. Showing the last successful update.' : 'Could not sync CTRLpanel. Check your connection and retry.' }));
+      if (version === generation.current) setState(s => ({ ...s, loading: false, error: s.updated ? 'Sync unavailable. Showing the last successful update.' : 'Could not sync Velvet Ox. Check your connection and retry.' }));
     } finally { clearTimeout(timeout); if (version === generation.current) { busy.current = false; request.current = null; } }
   }, [userId]);
   useEffect(() => {

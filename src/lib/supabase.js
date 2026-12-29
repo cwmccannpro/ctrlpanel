@@ -20,13 +20,34 @@ export async function signUp({ email, password, fullName }) {
   return supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName } },
+    options: { data: { full_name: fullName, velvet_setup: true }, emailRedirectTo: new URL("/welcome", window.location.origin).href },
   });
+}
+
+export async function googleAccountAvailable(signal) {
+  if (!isConfigured) return false;
+  const response = await fetch(new URL('/auth/v1/settings', url), { headers: { apikey: anonKey }, signal });
+  return response.ok && (await response.json()).external?.google === true;
+}
+
+export async function signInWithGoogle(destination) {
+  const target = new URL(destination || '/', window.location.origin);
+  const redirectTo = target.origin === window.location.origin ? target.href : window.location.origin;
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+  if (error) throw error;
 }
 
 export async function signIn({ email, password }) {
   if (!supabase) return { data: null, error: { message: 'Supabase is not configured.' } };
   return supabase.auth.signInWithPassword({ email, password });
+}
+
+export async function insertScheduledTask(row, start) {
+  const {data,error} = await supabase.rpc('capture_scheduled_task', {
+    task_title:row.title,task_priority:row.priority,task_day:row.due_date,board:row.board_id,
+    list_name:row.column_name,venture:row.project_id || null,starts_at:start,
+  });
+  return {data:data ? [Array.isArray(data) ? data[0] : data] : [],error};
 }
 
 export async function signOut() {
@@ -89,6 +110,12 @@ export async function saveUiPreferences(section, patch) {
 }
 
 /* ---------------- Generic CRUD (RLS-scoped) ---------------- */
+
+/** changes: { field: { from, to } }. Fails with code 40001 when a field changed elsewhere since `from`. */
+export async function saveContextPage(scope, projectId, changes) {
+  if (!supabase) return { data: null, error: new Error('Supabase is not configured.') };
+  return supabase.rpc('save_context_page', { p_scope: scope, p_project: projectId || null, p_changes: changes });
+}
 
 export async function insert(table, rows) {
   if (!supabase) return { data: null, error: { message: 'supabase-not-configured' } };

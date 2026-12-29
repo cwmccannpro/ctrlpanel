@@ -16,9 +16,9 @@ const FullApp = lazy(() => import('./FullApp.jsx'));
 loadTheme(); loadAccent(); loadDisplayPrefs();
 function Tablet() {
   const { session, loading } = useAuth();
-  if (loading) return <div className="auth-wrap">Connecting to CTRLpanel…</div>;
+  if (loading) return <div className="auth-wrap">Connecting to Velvet Ox…</div>;
   if (!session) return <Routes><Route path="/register" element={<Register />} /><Route path="*" element={<Login afterSignIn="/drive" />} /></Routes>;
-  return <ErrorBoundary><Suspense fallback={<div className="auth-wrap">Opening CTRLpanel…</div>}><Routes><Route path="/drive" element={<Drive />} /><Route path="/login" element={<Navigate to="/drive" replace />} /><Route path="*" element={<FullApp />} /></Routes></Suspense></ErrorBoundary>;
+  return <ErrorBoundary><Suspense fallback={<div className="auth-wrap">Opening Velvet Ox…</div>}><Routes><Route path="/drive" element={<Drive />} /><Route path="/login" element={<Navigate to="/drive" replace />} /><Route path="*" element={<FullApp />} /></Routes></Suspense></ErrorBoundary>;
 }
 // Deliberately no web service worker: the APK owns its offline code and updates.
 createRoot(document.getElementById('root')).render(<React.StrictMode><AuthProvider><ToastProvider><BrowserRouter><Tablet /></BrowserRouter></ToastProvider></AuthProvider></React.StrictMode>);

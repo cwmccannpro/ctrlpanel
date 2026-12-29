@@ -4,6 +4,7 @@ import { businessStats, needsAttention } from '../../lib/business.js';
 import { useBusinessScope } from './BusinessScope.jsx';
 import BusinessEnable from './BusinessEnable.jsx';
 import BusinessCrm from './BusinessCrm.jsx';
+import Marketing from './Marketing.jsx';
 import BusinessTasks from './BusinessTasks.jsx';
 import BusinessReviews from './BusinessReviews.jsx';
 import BusinessAutomations from './BusinessAutomations.jsx';
@@ -29,6 +30,7 @@ export default function BusinessTab({ project, view, sheet }) {
   const shared = { business, project, data, onOpenContact: scope.openContact };
   return (
     <div className="biz">
+      {view === 'marketing' && <Marketing {...shared} />}
       {view === 'crm' && <BusinessCrm {...shared} stats={stats} needs={needs} sheet={sheet} />}
       {view === 'tasks' && <BusinessTasks project={project} />}
       {view === 'reviews' && <BusinessReviews {...shared} />}
