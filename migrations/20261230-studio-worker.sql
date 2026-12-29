@@ -78,7 +78,8 @@ begin
     update public.studio_render_jobs set status='failed',lease=null,error=left(result,240) where video_id=job;
   elsif action='complete' and length(result) between 32 and 2500000 and substring(decode(result,'base64') from 5 for 4)=decode('66747970','hex') then
     update public.studio_render_jobs set status='review',lease=null,preview=result,error=null where video_id=job;
-    update public.studio_videos set stage='Needs approval',script=coalesce(draft,v.script),rendered_preview=true,preview_url=null where id=job;
+    update public.studio_videos set stage='Needs approval',script=coalesce(draft,v.script),
+      feedback=case when draft is null then v.feedback else '' end,rendered_preview=true,preview_url=null where id=job;
   else raise exception 'Invalid worker result'; end if;
   return 'true'::jsonb;
 end $$;

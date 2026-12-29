@@ -118,6 +118,27 @@ test('rehearse schema and restore in memory', async t => {
     assert.equal(await value('select stage from studio_videos where id=$1',[video]),'Needs approval');
     assert.equal(await value('select preview from studio_render_jobs where video_id=$1',[video]),sample);
     await assert.rejects(worker('complete',next.lease,sample));
+    // A requested change is used once: the note clears with the revised draft, so later edits render as written.
+    const revised = JSON.stringify({ script: 'Shorter script', preview: sample });
+    const saved = async () => (await query('select script,feedback from studio_videos where id=$1',[video]))[0];
+    await signIn(owner);
+    await query("update studio_videos set stage='Making',feedback='Make it shorter' where id=$1",[video]);
+    await queue();
+    const early = await worker('poll');
+    assert.equal(early.feedback,'Make it shorter');
+    await query("update studio_videos set feedback='Make it funnier' where id=$1",[video]);
+    assert.equal(await worker('complete_draft',early.lease,revised),false);
+    assert.deepEqual(await saved(),{ script: 'Revised', feedback: 'Make it funnier' });
+    await queue();
+    assert.equal(await worker('complete_draft',(await worker('poll')).lease,revised),true);
+    assert.deepEqual(await saved(),{ script: 'Shorter script', feedback: '' });
+    await query("update studio_videos set script='Edited by hand' where id=$1",[video]);
+    await queue();
+    const last = await worker('poll');
+    assert.equal(last.script,'Edited by hand');
+    assert.equal(last.feedback,'');
+    assert.equal(await worker('complete',last.lease,sample),true);
+    assert.equal((await saved()).script,'Edited by hand');
     await signIn(second);
     assert.deepEqual(await query('select preview from studio_render_jobs'),[]);
     await signIn(owner);
